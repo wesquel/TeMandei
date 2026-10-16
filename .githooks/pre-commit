@@ -1,10 +1,17 @@
 #!/bin/sh
 # Hook de pre-commit: procura segredos nos arquivos em stage. Ative com `make hooks`.
+# Usa o gitleaks instalado; se nao houver, usa a imagem Docker (mais lento); sem nenhum dos dois, avisa e segue.
 if command -v gitleaks >/dev/null 2>&1; then
-  gitleaks protect --staged --no-banner || {
+  gitleaks protect --staged --no-banner --redact || {
+    echo "pre-commit: possivel segredo detectado. Commit abortado." >&2
+    exit 1
+  }
+elif command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
+  ROOT=$(pwd -W 2>/dev/null || pwd)
+  MSYS_NO_PATHCONV=1 docker run --rm -v "$ROOT:/repo" zricethezav/gitleaks:latest protect --source /repo --staged --no-banner --redact || {
     echo "pre-commit: possivel segredo detectado. Commit abortado." >&2
     exit 1
   }
 else
-  echo "pre-commit: gitleaks nao instalado; verificacao de segredos ignorada." >&2
+  echo "pre-commit: gitleaks e Docker indisponiveis; verificacao de segredos ignorada." >&2
 fi

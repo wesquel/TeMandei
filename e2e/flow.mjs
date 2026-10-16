@@ -1,0 +1,173 @@
+/*
+ * Fluxo completo no navegador: cadastro -> 2FA -> codigos de recuperacao -> sair -> login com codigo
+ * -> codigo reutilizado -> login com codigo de recuperacao, mais cookies, fontes e layout de celular.
+ *
+ * Pre-requisitos: `make up`, o backend (perfil local) e `npx ng serve office-app` em execucao.
+ * Uso:  make e2e            (BASE=http://localhost:4200 por padrao; SHOTS=pasta salva capturas de tela)
+ */
+import { chromium } from 'playwright';
+import crypto from 'node:crypto';
+
+const BASE = process.env.BASE ?? 'http://localhost:4200';
+const SHOTS = process.env.SHOTS;
+const email = `e2e-${Date.now()}@teste.com`;
+const password = 'Cafe-com-leite-2026';
+
+const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+function base32decode(text) {
+  let bits = 0, value = 0; const out = [];
+  for (const ch of text.replace(/[\s=-]/g, '').toUpperCase()) {
+    value = (value << 5) | ALPHABET.indexOf(ch); bits += 5;
+    if (bits >= 8) { out.push((value >>> (bits - 8)) & 255); bits -= 8; }
+  }
+  return Buffer.from(out);
+}
+function totp(secret, step) {
+  const buf = Buffer.alloc(8); buf.writeBigUInt64BE(BigInt(step));
+  const h = crypto.createHmac('sha1', base32decode(secret)).update(buf).digest();
+  const o = h[h.length - 1] & 15;
+  const bin = ((h[o] & 0x7f) << 24) | (h[o + 1] << 16) | (h[o + 2] << 8) | h[o + 3];
+  return String(bin % 1_000_000).padStart(6, '0');
+}
+const nowStep = () => Math.floor(Date.now() / 1000 / 30);
+
+const results = [];
+function check(name, ok, extra = '') { results.push({ name, ok }); console.log(`${ok ? 'OK  ' : 'FALHA'}  ${name}${extra ? '  -> ' + extra : ''}`); }
+
+const browser = await chromium.launch();
+const context = await browser.newContext({ viewport: { width: 1100, height: 800 } });
+const page = await context.newPage();
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+// O navegador registra todo 4xx como erro de console. Os dois esperados aqui: o 401 do /api/auth/me anonimo
+// na carga da pagina e o 400 da senha comum que o proprio roteiro provoca.
+page.on('console', (m) => { if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) errors.push(m.text()); });
+const shot = async (name) => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png` }); };
+
+// 1. Anônimo cai no login
+await page.goto(BASE + '/');
+await page.waitForURL('**/entrar');
+check('anônimo é levado para /entrar', page.url().endsWith('/entrar'));
+await shot('01-entrar');
+
+// 2. Cadastro com senha fraca mostra a mensagem do servidor
+await page.getByRole('link', { name: 'Criar conta' }).click();
+await page.waitForURL('**/cadastrar');
+await page.getByLabel('Nome do escritório').fill('Escritório Silva');
+await page.getByLabel('Seu nome').fill('Ana Silva');
+await page.getByLabel('E-mail').fill(email);
+await page.getByLabel('Senha').fill('1234567890');
+await page.getByRole('button', { name: 'Criar conta' }).click();
+await page.getByText('Essa senha é muito comum').waitFor();
+check('senha comum é rejeitada com mensagem em português', true);
+await shot('02-cadastro-erro');
+
+// 3. Cadastro correto leva ao 2FA
+await page.getByLabel('Senha').fill(password);
+await page.getByRole('button', { name: 'Criar conta' }).click();
+await page.waitForURL('**/ativar-2fa');
+check('cadastro leva a /ativar-2fa', true);
+await page.locator('img[alt^="Código QR"]').waitFor();
+const secret = (await page.locator('.mono').first().innerText()).trim();
+check('QR e chave exibidos', /^[A-Z2-7]{32}$/.test(secret), secret.slice(0, 6) + '…');
+await shot('03-ativar-2fa');
+
+// 4. Rotas protegidas: sem concluir o 2FA não abre a home
+await page.goto(BASE + '/');
+await page.waitForURL('**/ativar-2fa');
+check('sem 2FA a home redireciona para /ativar-2fa', true);
+
+// 5. Código errado, depois o certo
+await page.getByLabel('Código do aplicativo').fill('000000');
+await page.getByRole('button', { name: 'Ativar verificação' }).click();
+await page.getByText('Código inválido ou expirado').waitFor();
+check('código errado mostra erro', true);
+const confirmStep = nowStep();
+await page.getByLabel('Código do aplicativo').fill(totp(secret, confirmStep));
+await page.getByRole('button', { name: 'Ativar verificação' }).click();
+await page.getByRole('heading', { name: 'Guarde seus códigos de recuperação' }).waitFor();
+const recovery = await page.locator('.code-grid span').allInnerTexts();
+check('8 códigos de recuperação exibidos', recovery.length === 8, recovery[0]);
+await shot('04-codigos');
+const continuar = page.getByRole('button', { name: 'Continuar' });
+check('"Continuar" começa desabilitado', await continuar.isDisabled());
+await page.getByLabel('Guardei os códigos').check();
+await continuar.click();
+await page.getByRole('heading', { name: /Olá, Ana Silva/ }).waitFor();
+check('home exibe o usuário logado', true);
+await shot('05-home');
+
+// 6. Cookies: sessão HttpOnly, CSRF legível
+const cookies = await context.cookies();
+const session = cookies.find((c) => c.name === 'SESSION');
+check('cookie SESSION é HttpOnly', !!session?.httpOnly);
+check('cookie SESSION é SameSite=Lax', session?.sameSite === 'Lax', session?.sameSite);
+check('JavaScript não enxerga o SESSION', !(await page.evaluate(() => document.cookie)).includes('SESSION'));
+check('cookie XSRF-TOKEN existe', cookies.some((c) => c.name === 'XSRF-TOKEN'));
+
+// 7. Recarregar mantém a sessão
+await page.reload();
+await page.getByRole('heading', { name: /Olá, Ana Silva/ }).waitFor();
+check('recarregar a página mantém a sessão', true);
+
+// 8. Sair e entrar de novo exige o código
+await page.getByRole('button', { name: 'Sair' }).click();
+await page.waitForURL('**/entrar');
+check('sair volta para /entrar', true);
+await page.getByLabel('E-mail').fill(email);
+await page.getByLabel('Senha').fill('senha-errada-123');
+await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+await page.getByText('E-mail ou senha incorretos').waitFor();
+check('senha errada mostra mensagem genérica', true);
+await page.getByLabel('Senha').fill(password);
+await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+await page.waitForURL('**/verificacao');
+check('login com senha certa pede o código', true);
+await shot('06-verificacao');
+
+// 9. Código reutilizado é recusado; o do passo seguinte entra
+await page.getByLabel('Código do aplicativo').fill(totp(secret, confirmStep));
+await page.getByRole('button', { name: 'Confirmar código' }).click();
+await page.getByText('Código inválido ou expirado').waitFor();
+check('código já usado é recusado', true);
+await page.getByLabel('Código do aplicativo').fill(totp(secret, nowStep() + 1));
+await page.getByRole('button', { name: 'Confirmar código' }).click();
+await page.getByRole('heading', { name: /Olá, Ana Silva/ }).waitFor();
+check('código do passo seguinte entra', true);
+
+// 10. Código de recuperação funciona uma vez
+await page.getByRole('button', { name: 'Sair' }).click();
+await page.waitForURL('**/entrar');
+await page.getByLabel('E-mail').fill(email);
+await page.getByLabel('Senha').fill(password);
+await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+await page.waitForURL('**/verificacao');
+await page.getByRole('button', { name: 'Usar um código de recuperação' }).click();
+await page.getByLabel('Código de recuperação').fill(recovery[0]);
+await page.getByRole('button', { name: 'Confirmar código' }).click();
+await page.getByRole('heading', { name: /Olá, Ana Silva/ }).waitFor();
+check('código de recuperação entra', true);
+
+// 11. Layout no celular
+const mobile = await browser.newContext({ viewport: { width: 375, height: 667 }, deviceScaleFactor: 2 });
+const m = await mobile.newPage();
+await m.goto(BASE + '/cadastrar');
+await m.getByRole('heading', { name: 'Criar conta' }).waitFor();
+const overflow = await m.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+check('sem rolagem horizontal no celular (375 px)', !overflow);
+const inputHeight = await m.getByLabel('Seu nome').evaluate((el) => el.getBoundingClientRect().height);
+check('campos com 48 px de altura (alvo de toque)', Math.round(inputHeight) === 48, `${inputHeight}px`);
+const font = await m.getByLabel('Seu nome').evaluate((el) => getComputedStyle(el).fontFamily);
+check('fonte Atkinson (hospedada no projeto)', font.includes('Atkinson'), font.slice(0, 40));
+if (SHOTS) await m.screenshot({ path: `${SHOTS}/07-cadastro-celular.png` });
+
+const external = [];
+page.on('request', (r) => { if (!r.url().startsWith(BASE)) external.push(r.url()); });
+await page.goto(BASE + '/entrar');
+check('nenhuma requisição a domínio externo (sem Google Fonts)', external.length === 0, external.join(','));
+check('sem erros no console do navegador', errors.length === 0, errors.slice(0, 2).join(' | '));
+
+await browser.close();
+const failed = results.filter((r) => !r.ok);
+console.log(`\n${results.length - failed.length}/${results.length} verificações passaram`);
+process.exit(failed.length ? 1 : 0);

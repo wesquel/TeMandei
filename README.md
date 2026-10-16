@@ -10,6 +10,7 @@ O cliente final recebe um link sem login; o sistema cobra sozinho só o que falt
 - Design system: [design system/readme.md](design%20system/readme.md)
 
 **Regra do projeto:** a nuvem é a última etapa. A Fase A roda toda na máquina local, atrás de portas e adaptadores.
+**Regra de interface:** toda tela parte dos componentes e tokens do design system.
 
 ## Estrutura
 
@@ -17,35 +18,86 @@ O cliente final recebe um link sem login; o sistema cobra sozinho só o que falt
 backend/     Spring Boot 4.1 + Java 25, monolito modular (identity, clients, templates, requests,
              files, notifications, billing, platform) + shared
 frontend/    Workspace Angular 22: office-app (painel do contador) e client-page (link do cliente final)
+             shared/design: tokens e componentes do design system, fontes hospedadas no projeto
+e2e/         Fluxo completo no navegador (Playwright) e auxiliar de código 2FA
 docker/      Inicialização do Postgres (papéis do RLS) e Nginx de desenvolvimento
 docs/adr/    Decisões de arquitetura
 ```
 
 ## Pré-requisitos
 
-JDK 25 (`JAVA_HOME`), Maven 3.9+, Node 24+, Docker Desktop (para Postgres, Mailpit e Nginx), `make`.
+JDK 25 (`JAVA_HOME`), Maven 3.9+, Node 24+, Docker Desktop **ligado**, `make`.
 
-## Como rodar
+## Testar localmente (estado da semana 1)
+
+A semana 1 entrega **cadastro, login com sessão, verificação em duas etapas (2FA) e isolamento entre
+escritórios no banco (RLS)**. O painel "Hoje" e as demais telas chegam nas próximas semanas.
+
+### 1. Subir tudo
 
 ```
-cp .env.example .env     # opcional: os padrões já servem ao desenvolvimento local
-make up                  # Postgres (5432), Mailpit (UI 8025, SMTP 1025) e gateway Nginx (8000)
-make hooks               # ativa o pre-commit (usa gitleaks se instalado)
-make check               # testes do backend (inclui ArchUnit) + build de producao dos dois fronts
-
-# em terminais separados:
-cd backend  && mvn spring-boot:run -Dspring-boot.run.profiles=local     # http://localhost:8080
-cd frontend && npx ng serve office-app                                  # http://localhost:4200
-cd frontend && npx ng serve client-page                                 # http://localhost:4201/r/
+make up         # Postgres (5432), Mailpit (UI 8025) e gateway Nginx (8000)
+make backend    # terminal 1 — API em http://localhost:8080  (aguarde "Started ColetaApplication")
+make front      # terminal 2 — painel em http://localhost:4200
 ```
 
-Tudo acessível na mesma origem por `http://localhost:8000` (`/` painel, `/r/` cliente final, `/api/` backend).
+Conferência rápida: `http://localhost:8080/actuator/health` deve responder `{"status":"UP"}`.
+
+### 2. Percorrer o fluxo à mão (http://localhost:4200)
+
+1. Abra o endereço: você é levado para **Entrar**. Clique em **Criar conta**.
+2. Teste uma senha fraca (`1234567890`): deve aparecer "Essa senha é muito comum". Depois use uma senha boa
+   (10+ caracteres) e crie a conta.
+3. Você cai em **Ative a verificação em duas etapas** (administradores são obrigados a ativar). Escaneie o QR com
+   Google Authenticator, Microsoft Authenticator ou Authy.
+   *Sem celular:* copie a **chave** mostrada na tela e rode `node e2e/totp.mjs SUACHAVE` no terminal.
+4. Digite o código de 6 dígitos. A tela seguinte mostra **8 códigos de recuperação** (aparecem uma única vez). Marque
+   "Guardei os códigos" e clique em **Continuar**.
+5. Você chega à tela inicial, logado. Recarregue a página: a sessão continua.
+6. Clique em **Sair** e entre de novo: agora ele pede o **código do aplicativo**. Tente repetir o código que você acabou
+   de usar: é recusado (cada código só vale uma vez); o código do próximo passo (30 s) entra.
+7. Sair e entrar usando **Usar um código de recuperação**: entra uma vez; o mesmo código depois é recusado.
+8. Erre a senha 5 vezes seguidas: a conta é bloqueada por alguns minutos ("Muitas tentativas…"), e o tempo cresce a cada nova falha.
+
+### 3. Conferir o que o banco guardou (e o RLS)
+
+```
+# Como superusuário (ignora o RLS): vê tudo
+docker compose exec postgres psql -U postgres -d coleta -c "select email, papel, totp_confirmado, tentativas_falhas from usuario"
+# Senha e segredo do 2FA nunca ficam em texto puro:
+docker compose exec postgres psql -U postgres -d coleta -c "select left(senha_hash, 30) as senha, left(segredo_2fa, 20) as segredo from usuario"
+
+# Como o papel da aplicação, SEM contexto de escritório: o RLS devolve zero linhas
+docker compose exec -e PGPASSWORD=app_dev postgres psql -h localhost -U coleta_app -d coleta -c "select count(*) from usuario"
+```
+
+No navegador (F12 → Application → Cookies): `SESSION` deve ser **HttpOnly** e `SameSite=Lax`; `XSRF-TOKEN` fica legível
+para o Angular. Em Network, nenhuma requisição vai a domínio externo (as fontes são do próprio projeto).
+
+### 4. Testes automáticos
+
+```
+make check      # backend (64 testes: arquitetura, TOTP, RLS e fluxo completo por HTTP; sobe um Postgres
+                # em contêiner, então precisa do Docker) + build de produção dos dois frontends
+make e2e        # fluxo completo no navegador (25 verificações); precisa de make up, make backend e make front
+make secrets    # procura segredos no histórico e nos arquivos (gitleaks via Docker)
+make scan       # vulnerabilidades em dependências Maven e npm (Trivy via Docker); falha se houver HIGH/CRITICAL
+```
+
+### 5. Mais
+
+- Outro ponto de entrada, com a mesma origem de produção: `http://localhost:8000` (Nginx → painel e `/api`).
+- Ver e-mails de teste (a partir da semana 2): `http://localhost:8025` (Mailpit).
+- Recomeçar do zero: `make reset-db && make up`.
+- Ativar o hook de pré-commit (procura segredos): `make hooks`.
 
 ## Banco de dados e RLS (decisão 3)
 
-`docker/postgres/init/01-roles.sh` cria três papéis: `coleta_owner` (migrações), `coleta_app` (requisições,
-sem privilégio de dono, então o RLS vale) e `coleta_system` (jobs e painel do operador, ignora o RLS).
-Senhas de desenvolvimento em `.env.example`. Para recriar o banco do zero: `make reset-db && make up`.
+`docker/postgres/init/01-roles.sh` cria três papéis: `coleta_owner` (migrações), `coleta_app` (requisições, sem
+privilégio de dono, então o RLS vale) e `coleta_system` (jobs e painel do operador, ignora o RLS). Cada transação
+recebe o escritório com `set_config('app.escritorio_id', …, true)` (equivalente a `SET LOCAL`), feito pelo
+`TenantAwareTransactionManager`; sem contexto, as consultas devolvem zero linhas. Senhas de desenvolvimento em
+`.env.example`.
 
 ## Regras de arquitetura (ArchUnit)
 
@@ -55,5 +107,4 @@ que exigem `EscritorioId` (ou `@SystemScope`). Cada regra tem um teste que prova
 
 ## Estado atual
 
-Esqueleto da semana 0 e da semana 1 (tarefas 1.1 a 1.6, 1.11 parcial). Veja o que já foi feito e o que falta em
-[TAREFAS_POR_SEMANA.md](TAREFAS_POR_SEMANA.md).
+Semanas 0 e 1 concluídas. Veja o que falta em [TAREFAS_POR_SEMANA.md](TAREFAS_POR_SEMANA.md).

@@ -1,14 +1,17 @@
-.PHONY: help up down logs reset-db build test front-install front-build check secrets scan hooks
+.PHONY: help up down logs reset-db backend front build test front-install front-build check e2e secrets scan hooks
 
 help:
 	@echo "make up        sobe Postgres, Mailpit e o gateway Nginx (requer Docker em execucao)"
 	@echo "make down      derruba os conteineres (mantem os dados)"
 	@echo "make reset-db  derruba e APAGA o volume do banco local"
+	@echo "make backend    sobe o backend com o perfil local (http://localhost:8080)"
+	@echo "make front      sobe o painel em modo desenvolvimento (http://localhost:4200)"
 	@echo "make build     compila o backend"
 	@echo "make test      roda os testes do backend"
 	@echo "make check     build + testes + regras de arquitetura (use antes de cada commit)"
-	@echo "make secrets   procura segredos no repositorio (requer gitleaks instalado)"
-	@echo "make scan      varre dependencias com Trivy via Docker (requer Docker em execucao)"
+	@echo "make e2e       fluxo completo no navegador (requer make up, backend e ng serve em execucao)"
+	@echo "make secrets   procura segredos no historico e nos arquivos (gitleaks via Docker)"
+	@echo "make scan      varre dependencias (Maven e npm) com Trivy via Docker; falha se houver HIGH/CRITICAL"
 	@echo "make hooks     ativa o hook de pre-commit do repositorio"
 
 up:
@@ -22,6 +25,12 @@ logs:
 
 reset-db:
 	docker compose down -v
+
+backend:
+	mvn -f backend/pom.xml spring-boot:run -Dspring-boot.run.profiles=local
+
+front:
+	cd frontend && npx ng serve office-app
 
 build:
 	mvn -f backend/pom.xml -B -ntp -DskipTests compile
@@ -40,11 +49,15 @@ check:
 	mvn -f backend/pom.xml -B -ntp verify
 	$(MAKE) front-build
 
+e2e:
+	cd e2e && npm install --no-audit --no-fund && npx playwright install chromium && node flow.mjs
+
 secrets:
-	gitleaks detect --source . --no-banner
+	docker run --rm -v "$(CURDIR):/repo" zricethezav/gitleaks:latest detect --source /repo --no-banner --redact
 
 scan:
-	docker run --rm -v "$(CURDIR):/src" aquasec/trivy:latest fs --scanners vuln,secret --severity HIGH,CRITICAL /src/backend
+	# Usa o ~/.m2 (evita 429 do Maven Central) e um volume para o banco de vulnerabilidades (~130 MB, baixado uma vez).
+	docker run --rm -v "$(CURDIR):/src" -v "$(HOME)/.m2:/root/.m2" -v trivy-cache:/root/.cache/trivy aquasec/trivy:latest fs --quiet --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --skip-dirs /src/frontend/node_modules --skip-dirs /src/e2e/node_modules --skip-dirs /src/backend/target --skip-dirs /src/frontend/dist /src
 
 hooks:
 	git config core.hooksPath .githooks

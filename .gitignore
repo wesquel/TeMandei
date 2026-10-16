@@ -26,3 +26,7 @@ backups/
 *.iml
 .DS_Store
 Thumbs.db
+
+# E2E
+e2e/node_modules/
+e2e/shots/
