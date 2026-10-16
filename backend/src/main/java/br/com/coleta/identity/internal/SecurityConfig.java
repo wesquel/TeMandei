@@ -64,6 +64,9 @@ class SecurityConfig {
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/auth/csrf").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/convites/*").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/convites/*/aceitar").permitAll()
+                        .requestMatchers("/api/usuarios/**").hasRole("ADMIN")
                         .requestMatchers("/api/auth/me", "/api/auth/logout").authenticated()
                         .requestMatchers("/api/auth/2fa/verify").hasAuthority(AuthStage.AUTHORITY_VERIFY)
                         // status, setup, confirm e disable caem na regra abaixo: exigem login completo

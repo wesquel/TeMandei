@@ -55,6 +55,20 @@ class UserStore {
                 .query(MAPPER).optional();
     }
 
+    record UserSummary(UUID id, String nome, String email, Papel papel, boolean doisFatoresAtivo,
+                       Instant ultimoAcesso) {
+    }
+
+    List<UserSummary> listByOffice(UUID escritorioId) {
+        return jdbc.sql("select * from usuario where escritorio_id = :e order by lower(nome)")
+                .param("e", escritorioId)
+                .query((rs, rowNum) -> new UserSummary(
+                        rs.getObject("id", UUID.class), rs.getString("nome"), rs.getString("email"),
+                        Papel.valueOf(rs.getString("papel")), rs.getBoolean("totp_confirmado"),
+                        toInstant(rs.getObject("ultimo_acesso", OffsetDateTime.class))))
+                .list();
+    }
+
     void insertEscritorio(UUID id, String nome) {
         jdbc.sql("insert into escritorio (id, nome) values (:id, :nome)")
                 .param("id", id).param("nome", nome).update();

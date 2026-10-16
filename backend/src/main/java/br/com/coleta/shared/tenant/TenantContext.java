@@ -25,15 +25,26 @@ public final class TenantContext {
      * @param escritorioId escritorio da requisicao (nulo antes da autenticacao)
      * @param loginEmail   e-mail que esta tentando entrar; so permite ler a linha de {@code usuario}
      *                     com esse e-mail, para localizar a conta antes de saber o escritorio
+     * @param lookupHash   hash SHA-256 de um token secreto (convite ou link de solicitacao); so permite ler a
+     *                     linha da tabela cujo {@code token_hash} seja esse, para descobrir o escritorio
+     *                     antes de abrir a transacao "de verdade" naquele escritorio
      */
-    public record Scope(UUID escritorioId, String loginEmail) {
+    public record Scope(UUID escritorioId, String loginEmail, String lookupHash) {
+
+        public Scope(UUID escritorioId, String loginEmail) {
+            this(escritorioId, loginEmail, null);
+        }
 
         public static Scope ofEscritorio(UUID escritorioId) {
-            return new Scope(escritorioId, null);
+            return new Scope(escritorioId, null, null);
         }
 
         public static Scope ofLogin(String email) {
-            return new Scope(null, email == null ? null : email.trim().toLowerCase());
+            return new Scope(null, email == null ? null : email.trim().toLowerCase(), null);
+        }
+
+        public static Scope ofLookup(String tokenHash) {
+            return new Scope(null, null, tokenHash);
         }
     }
 

@@ -1,0 +1,29 @@
+package br.com.coleta.shared.config;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.bind.DefaultValue;
+
+/**
+ * Enderecos publicos usados em links enviados por e-mail e entregues aos clientes finais
+ * ({@code coleta.public.*}). Em producao apontam para o dominio do produto.
+ *
+ * @param officeUrl endereco do painel do escritorio (convites)
+ * @param clientUrl endereco da pagina do cliente final (links de solicitacao: {@code <clientUrl>/r/<token>})
+ */
+@ConfigurationProperties("coleta.public")
+public record PublicUrls(
+        @DefaultValue("http://localhost:4200") String officeUrl,
+        @DefaultValue("http://localhost:4201") String clientUrl) {
+
+    public String inviteLink(String token) {
+        return trim(officeUrl) + "/convite/" + token;
+    }
+
+    public String requestLink(String token) {
+        return trim(clientUrl) + "/r/" + token;
+    }
+
+    private static String trim(String url) {
+        return url.endsWith("/") ? url.substring(0, url.length() - 1) : url;
+    }
+}

@@ -9,6 +9,16 @@ spring:
     jdbc:
       # O schema vem da migracao V2 (Flyway), nao da criacao automatica.
       initialize-schema: never
+  mail:
+    host: localhost
+    port: 1025            # Mailpit (docker-compose); em producao vira o Amazon SES
+  messages:
+    basename: messages
+    encoding: UTF-8
+  servlet:
+    multipart:
+      max-file-size: 2MB      # importacao de planilhas de clientes; os arquivos dos clientes finais nao passam por aqui
+      max-request-size: 2MB
 
 server:
   port: 8080
@@ -20,6 +30,12 @@ server:
         # secure: true so em producao (HTTPS); o perfil local roda em http://localhost
 
 coleta:
+  public:
+    # Enderecos usados nos links enviados por e-mail e entregues aos clientes finais.
+    office-url: http://localhost:4200
+    client-url: http://localhost:4201
+  mail:
+    from: "Coleta <nao-responda@coleta.local>"
   identity:
     session-max-age: 12h
     lockout-threshold: 5

@@ -1,5 +1,6 @@
 package br.com.coleta.support;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.net.CookieManager;
 import java.net.HttpCookie;
@@ -7,7 +8,9 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.Map;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -54,9 +57,76 @@ public final class ApiClient {
         return send(request);
     }
 
+    public Response put(String path, Object body) {
+        ensureCsrfCookie();
+        return send(withCsrf(HttpRequest.newBuilder(URI.create(baseUrl + path))
+                .header("Content-Type", "application/json")
+                .PUT(HttpRequest.BodyPublishers.ofString(body == null ? "{}" : json.writeValueAsString(body)))));
+    }
+
+    public Response delete(String path) {
+        ensureCsrfCookie();
+        return send(withCsrf(HttpRequest.newBuilder(URI.create(baseUrl + path)).DELETE()));
+    }
+
+    /** Envia um formulario multipart com campos de texto e um arquivo (importacao de planilhas). */
+    public Response postMultipart(String path, Map<String, String> fields, String fileField, String filename,
+                                  byte[] content) {
+        ensureCsrfCookie();
+        String boundary = "----coleta" + System.nanoTime();
+        String crlf = "\r\n";
+        ByteArrayOutputStream body = new ByteArrayOutputStream();
+        try {
+            for (Map.Entry<String, String> field : fields.entrySet()) {
+                body.write(("--" + boundary + crlf
+                        + "Content-Disposition: form-data; name=\"" + field.getKey() + "\"" + crlf + crlf
+                        + field.getValue() + crlf).getBytes(StandardCharsets.UTF_8));
+            }
+            body.write(("--" + boundary + crlf
+                    + "Content-Disposition: form-data; name=\"" + fileField + "\"; filename=\"" + filename + "\"" + crlf
+                    + "Content-Type: text/csv" + crlf + crlf).getBytes(StandardCharsets.UTF_8));
+            body.write(content);
+            body.write((crlf + "--" + boundary + "--" + crlf).getBytes(StandardCharsets.UTF_8));
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+        return send(withCsrf(HttpRequest.newBuilder(URI.create(baseUrl + path))
+                .header("Content-Type", "multipart/form-data; boundary=" + boundary)
+                .POST(HttpRequest.BodyPublishers.ofByteArray(body.toByteArray()))));
+    }
+
+    /** Envia bytes crus (por exemplo para uma URL assinada de upload), sem CSRF. */
+    public Response putBytes(String pathOrUrl, byte[] content, String contentType) {
+        String url = pathOrUrl.startsWith("http") ? pathOrUrl : baseUrl + pathOrUrl;
+        return send(HttpRequest.newBuilder(URI.create(url)).header("Content-Type", contentType)
+                .PUT(HttpRequest.BodyPublishers.ofByteArray(content)));
+    }
+
+    /** GET sem tratar o corpo como JSON, para baixar arquivos. */
+    public HttpResponse<byte[]> getBytes(String pathOrUrl) {
+        String url = pathOrUrl.startsWith("http") ? pathOrUrl : baseUrl + pathOrUrl;
+        try {
+            return http.send(HttpRequest.newBuilder(URI.create(url)).GET().build(),
+                    HttpResponse.BodyHandlers.ofByteArray());
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
+        }
+    }
+
     public String cookie(String name) {
         return cookies.getCookieStore().getCookies().stream()
                 .filter(c -> c.getName().equals(name)).map(HttpCookie::getValue).findFirst().orElse(null);
+    }
+
+    private HttpRequest.Builder withCsrf(HttpRequest.Builder request) {
+        String token = cookie("XSRF-TOKEN");
+        if (token != null) {
+            request.header("X-XSRF-TOKEN", token);
+        }
+        return request;
     }
 
     private void ensureCsrfCookie() {

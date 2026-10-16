@@ -1,32 +1,31 @@
-package br.com.coleta.identity.internal;
+package br.com.coleta.shared.web;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
 
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 
-/** Erros da API em ProblemDetail: {@code detail} em portugues para exibir, {@code code} estavel para o front. */
+/** Converte erros em ProblemDetail com {@code code} e {@code detail} em portugues para toda a API. */
 @RestControllerAdvice
 @Order(Ordered.HIGHEST_PRECEDENCE)
-class ApiExceptionHandler {
+class SharedExceptionAdvice {
 
-    @ExceptionHandler(AuthException.class)
-    ResponseEntity<ProblemDetail> handleAuth(AuthException e) {
-        ProblemDetail problem = problem(e.status(), e.code(), e.getMessage());
+    @ExceptionHandler(ApiException.class)
+    ResponseEntity<ProblemDetail> handleApi(ApiException e) {
         ResponseEntity.BodyBuilder response = ResponseEntity.status(e.status());
-        if (e instanceof AccountLockedException locked) {
-            response.header(HttpHeaders.RETRY_AFTER, String.valueOf(Math.max(1, locked.retryAfter().toSeconds())));
-        }
-        return response.body(problem);
+        e.headers().forEach(response::header);
+        return response.body(problem(e.status(), e.code(), e.getMessage()));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -44,6 +43,18 @@ class ApiExceptionHandler {
     ResponseEntity<ProblemDetail> handleUnreadable(HttpMessageNotReadableException e) {
         return ResponseEntity.badRequest().body(
                 problem(HttpStatus.BAD_REQUEST, "CORPO_INVALIDO", "Não foi possível ler os dados enviados."));
+    }
+
+    @ExceptionHandler({MissingServletRequestPartException.class, MissingServletRequestParameterException.class})
+    ResponseEntity<ProblemDetail> handleMissing(Exception e) {
+        return ResponseEntity.badRequest().body(
+                problem(HttpStatus.BAD_REQUEST, "DADOS_INVALIDOS", "Faltou enviar algum dado obrigatório."));
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    ResponseEntity<ProblemDetail> handleTooLarge(MaxUploadSizeExceededException e) {
+        return ResponseEntity.status(HttpStatus.CONTENT_TOO_LARGE).body(
+                problem(HttpStatus.CONTENT_TOO_LARGE, "ARQUIVO_GRANDE_DEMAIS", "O arquivo é maior que o permitido."));
     }
 
     private static ProblemDetail problem(HttpStatus status, String code, String detail) {

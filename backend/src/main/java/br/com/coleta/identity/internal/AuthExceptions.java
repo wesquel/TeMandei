@@ -1,27 +1,17 @@
 package br.com.coleta.identity.internal;
 
 import java.time.Duration;
+import java.util.Map;
+
+import br.com.coleta.shared.web.ApiException;
 
 import org.springframework.http.HttpStatus;
 
-/** Erros de autenticacao. Cada um sabe seu status HTTP, um codigo estavel e a mensagem em portugues. */
-abstract class AuthException extends RuntimeException {
-
-    private final HttpStatus status;
-    private final String code;
+/** Erros de autenticacao: cada um tem status HTTP, codigo estavel e mensagem em portugues. */
+abstract class AuthException extends ApiException {
 
     AuthException(HttpStatus status, String code, String message) {
-        super(message);
-        this.status = status;
-        this.code = code;
-    }
-
-    HttpStatus status() {
-        return status;
-    }
-
-    String code() {
-        return code;
+        super(status, code, message);
     }
 }
 
@@ -48,8 +38,9 @@ final class AccountLockedException extends AuthException {
         this.retryAfter = retryAfter;
     }
 
-    Duration retryAfter() {
-        return retryAfter;
+    @Override
+    public Map<String, String> headers() {
+        return Map.of("Retry-After", String.valueOf(Math.max(1, retryAfter.toSeconds())));
     }
 
     private static String humanize(Duration duration) {

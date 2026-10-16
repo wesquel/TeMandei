@@ -28,6 +28,7 @@
         <tomcat.version>11.0.27</tomcat.version>
         <jackson-bom.version>3.1.7</jackson-bom.version>
         <bouncycastle.version>1.86</bouncycastle.version>
+        <commons-csv.version>1.14.1</commons-csv.version>
         <openpdf.version>3.0.5</openpdf.version>
     </properties>
 
@@ -87,6 +88,19 @@
             <groupId>com.github.librepdf</groupId>
             <artifactId>openpdf</artifactId>
             <version>${openpdf.version}</version>
+        </dependency>
+
+        <!-- E-mail (SMTP): Mailpit no ambiente local, SES na Fase B -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-mail</artifactId>
+        </dependency>
+
+        <!-- Importacao de clientes por planilha CSV -->
+        <dependency>
+            <groupId>org.apache.commons</groupId>
+            <artifactId>commons-csv</artifactId>
+            <version>${commons-csv.version}</version>
         </dependency>
 
         <!-- Agendador: um unico disparo por vez entre instancias -->

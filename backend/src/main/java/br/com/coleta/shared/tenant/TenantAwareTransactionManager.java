@@ -21,8 +21,8 @@ import org.springframework.transaction.TransactionDefinition;
  */
 public class TenantAwareTransactionManager extends JpaTransactionManager {
 
-    private static final String SQL =
-            "select set_config('app.escritorio_id', ?, true), set_config('app.login_email', ?, true)";
+    private static final String SQL = "select set_config('app.escritorio_id', ?, true), "
+            + "set_config('app.login_email', ?, true), set_config('app.lookup_hash', ?, true)";
 
     public TenantAwareTransactionManager(EntityManagerFactory entityManagerFactory, DataSource dataSource) {
         super(entityManagerFactory);
@@ -36,11 +36,13 @@ public class TenantAwareTransactionManager extends JpaTransactionManager {
         TenantContext.Scope scope = TenantContext.current().orElse(null);
         String escritorio = scope == null || scope.escritorioId() == null ? "" : scope.escritorioId().toString();
         String email = scope == null || scope.loginEmail() == null ? "" : scope.loginEmail();
+        String lookup = scope == null || scope.lookupHash() == null ? "" : scope.lookupHash();
 
         Connection connection = DataSourceUtils.getConnection(dataSource);
         try (PreparedStatement statement = connection.prepareStatement(SQL)) {
             statement.setString(1, escritorio);
             statement.setString(2, email);
+            statement.setString(3, lookup);
             statement.execute();
         } catch (SQLException e) {
             throw new CannotCreateTransactionException("Nao foi possivel definir o contexto do escritorio", e);

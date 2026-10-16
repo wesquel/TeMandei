@@ -173,6 +173,27 @@ class RlsIntegrationTest extends PostgresTestBase {
                 .hasMessageContaining("dentro de uma transacao");
     }
 
+    @Test
+    void theSharedLibraryIsReadableByEveryoneButNeverWritable() {
+        Fixture f = twoOffices();
+
+        long visible = TenantContext.callWith(TenantContext.Scope.ofEscritorio(f.officeA()), () -> tx().execute(status ->
+                jdbc.sql("select count(*) from modelo where escritorio_id is null").query(Long.class).single()));
+        int updated = TenantContext.callWith(TenantContext.Scope.ofEscritorio(f.officeA()), () -> tx().execute(status ->
+                jdbc.sql("update modelo set nome = 'hackeado' where escritorio_id is null").update()));
+        int deleted = TenantContext.callWith(TenantContext.Scope.ofEscritorio(f.officeA()), () -> tx().execute(status ->
+                jdbc.sql("delete from modelo_item where escritorio_id is null").update()));
+
+        assertThat(visible).isGreaterThanOrEqualTo(4);
+        assertThat(updated).isZero();
+        assertThat(deleted).isZero();
+        assertThatThrownBy(() -> TenantContext.callWith(TenantContext.Scope.ofEscritorio(f.officeA()), () ->
+                tx().execute(status -> jdbc.sql("""
+                                insert into modelo (id, escritorio_id, nome) values (:id, null, 'Pirata')""")
+                        .param("id", UUID.randomUUID()).update())))
+                .isInstanceOf(DataAccessException.class);
+    }
+
     // ---------------------------------------------------- papeis do banco
 
     @Test
