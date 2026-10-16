@@ -1,0 +1,18 @@
+spring:
+  application:
+    name: coleta
+  jpa:
+    open-in-view: false
+  session:
+    jdbc:
+      # O schema vem da migracao V2 (Flyway), nao da criacao automatica.
+      initialize-schema: never
+
+server:
+  port: 8080
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

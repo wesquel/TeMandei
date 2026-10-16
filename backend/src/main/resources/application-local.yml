@@ -1,0 +1,12 @@
+# Perfil local (Fase A). Senhas iguais as de .env.example; servem so ao Postgres do docker-compose.
+spring:
+  datasource:
+    # A aplicacao usa o papel sem privilegio de dono, para o RLS valer.
+    url: jdbc:postgresql://localhost:5432/coleta
+    username: coleta_app
+    password: app_dev
+  flyway:
+    # As migracoes usam o papel dono do schema.
+    url: jdbc:postgresql://localhost:5432/coleta
+    user: coleta_owner
+    password: owner_dev
