@@ -1,0 +1,252 @@
+# Tarefas por semana
+
+Detalhamento de `PLANO_DESENVOLVIMENTO.md`, com as 9 decisões fechadas. As horas são **estimativas minhas**, para uma pessoa só. Cada tarefa termina em algo verificável.
+
+**Legenda:** `[x]` feito e verificado · `[~]` escrito, mas ainda não validado (depende do Docker em execução, de ferramenta a instalar ou de telas) · `[ ]` por fazer.
+
+**Convenções:** `h` = horas estimadas · `dep.` = depende de · **[corte]** = candidata a sair se a semana estourar.
+
+> **Aviso de calendário.** Somando as tarefas, a Fase A dá cerca de **197 h**, acima da faixa de 120 a 160 h do documento. A 15–20 h por semana, isso são **10 a 13 semanas**, e não 8. Ou seja, as 2 semanas de reserva já estão comprometidas. As semanas 1, 3, 5 e 7 são as mais carregadas. A lista de cortes possíveis está no fim da Fase A.
+
+| Semana | Horas | Tema |
+|---|---|---|
+| 0 | 6 | Preparação |
+| 1 | 24 | Fundação, autenticação, RLS |
+| 2 | 21,5 | Clientes e modelos |
+| 3 | 26 | Solicitação, link e upload |
+| 4 | 24,5 | Validação de arquivos e painel |
+| 5 | 25 | Lembretes e notificações |
+| 6 | 20 | ZIP, protocolo, retenção |
+| 7 | 25,5 | Cobrança simulada e operador |
+| 8 | 24,5 | Endurecimento e ensaio |
+| **Fase A** | **≈ 197** | |
+| B1–B4 | ≈ 84 | Nuvem |
+
+---
+
+# FASE A — local
+
+## Semana 0 — Preparação (≈ 6 h)
+
+- [x] **0.1** (0,5) Conferir o ambiente: o PATH mostra JDK 17 e **25 (decisão: usar o 25)**. Garantir que `JAVA_HOME` e o `mvn` apontem para o 25 neste projeto. Conferir Docker e Node; o Maven instalado é o 3.9.2, então atualizar os plugins (compilador, surefire) para versões que aceitem `--release 25`, e considerar atualizar o próprio Maven.
+- [x] **0.2** (0,5) Escolher o build (sugestão: **Maven**, já instalado) e como rodar o `Makefile` no Windows (Git Bash/MinGW) ou trocar por scripts PowerShell/Taskfile.
+- [x] **0.3** (0,5) `git init`, `.gitignore`, `.editorconfig`, `README` com o `make up`.
+- [x] **0.4** (1,5) Registrar em `/docs/adr` as 9 decisões fechadas (uma página curta cada).
+- [x] **0.5** (0,5) Definir nome provisório do produto, pacote base Java e domínio de teste local (`*.localhost`). — *nome provisório "Coleta", pacote `br.com.coleta`; renomear quando o nome sair*
+- [ ] **0.6** (1) Combinar com um advogado de privacidade e um contador revisor (as entregas chegam nas semanas 7–8).
+- [~] **0.7** (1,5) **Spike de compatibilidade:** projeto mínimo com Java 25 e Spring Boot 4.1.x rodando com Spring Security, Spring Session JDBC, Flyway, ShedLock, Testcontainers, ArchUnit (≥ 1.4.1), Mockito (≥ 5.19), OpenPDF e Argon2 (Bouncy Castle). Anotar qualquer biblioteca que ainda não suporte Spring Framework 7 ou Java 25 e escolher a alternativa antes da semana 1. — *parcial: Spring Boot 4.1.1, Java 25, Security, Session JDBC, Flyway, Data JPA, ShedLock 7.10.1, Testcontainers e ArchUnit 1.5.1 resolvem e compilam, e o ArchUnit roda no Java 25. Faltam: subir o contexto contra o Postgres (precisa do Docker) e testar OpenPDF e Argon2 (Bouncy Castle), que ainda não foram adicionados.*
+
+**Pronto quando:** `java -version` mostra 25, Docker roda, o repositório existe com os ADRs e o spike compila e passa nos testes.
+
+---
+
+## Semana 1 — Fundação, autenticação e RLS (≈ 24 h)
+
+- [x] **1.1** (1,5) Esqueleto do backend: Spring Boot 4.1.x, Java 25, pacotes por módulo (`identity`, `clients`, `templates`, `requests`, `files`, `notifications`, `billing`, `platform`), perfil `local`. — *feito: Spring Boot 4.1.1 + Java 25, módulos e `internal`*
+- [~] **1.2** (1,5) `docker-compose`: Postgres, Mailpit, Nginx (`/` e `/api/*` na mesma origem), healthchecks e volumes. — *escrito e `docker compose config` válido; falta subir com o Docker Desktop em execução*
+- [~] **1.3** (2) Flyway com baseline e convenção de migração. Script de inicialização com **3 papéis**: dono (migrações), aplicação (sem privilégio de dono) e sistema (jobs e operador). *dep. 1.2* — *script de papéis (`docker/postgres/init/01-roles.sh`) e `V1__rls_helpers.sql` escritos; falta rodar contra o Postgres*
+- [x] **1.4** (1) Interfaces das portas (`FileStorage`, `EmailSender`, `VirusScanner`, `PaymentGateway`, `NotificationChannel`, `Clock`) com adaptadores vazios (`NoopVirusScanner`). — *portas `FileStorage`, `VirusScanner`, `EmailSender`, `NotificationChannel`, `PaymentGateway` e `Clock`; `NoopVirusScanner`*
+- [x] **1.5** (1,5) ArchUnit com as 5 regras da decisão 4; teste que **falha** de propósito ao violar cada regra. — *regras + 7 testes que provam que elas falham quando violadas*
+- [~] **1.6** (2) `make check`: build, testes, varredura de dependências, gitleaks e hook de pré-commit. — *`make check`, `make secrets`, `make scan` e hook de pré-commit prontos; falta instalar gitleaks e rodar a varredura de dependências*
+- [ ] **1.7** (2) Cadastro de escritório + administrador. Entidades `escritorio` e `usuario`, senha com Argon2id.
+- [ ] **1.8** (3) Login e logout com Spring Session JDBC, cookie `HttpOnly`/`SameSite=Lax`, CSRF (integração com Angular), expiração por inatividade e por tempo máximo, bloqueio progressivo. *dep. 1.7*
+- [ ] **1.9** (3) TOTP: ativar com QR, verificar, códigos de recuperação, segredo cifrado. 2FA obrigatória para administradores. *dep. 1.8*
+- [ ] **1.10** (3) Contexto do tenant e RLS: política padrão por migração para toda tabela com `escritorio_id`, `FORCE ROW LEVEL SECURITY`, interceptor transacional com `SET LOCAL app.escritorio_id`. Teste: consulta sem filtro devolve só as linhas do próprio escritório. *dep. 1.3, 1.7*
+- [~] **1.11** (3,5) Workspace Angular com `office-app` e `client-page` (vazio, com o orçamento de ~120 KB gzip no `angular.json`), proxy de desenvolvimento e telas de cadastro, login e 2FA. — *workspace Angular 22 com `office-app` e `client-page`, portas 4200/4201, tokens do design system e orçamento da `client-page`; faltam as telas*
+
+**Pronto quando:** `make up` sobe tudo; dois escritórios criados e isolados no código **e** no banco; login com 2FA funciona; `make check` verde.
+**[corte]** Códigos de recuperação do 2FA e as telas (1.11) vão para o início da semana 2.
+
+---
+
+## Semana 2 — Clientes e modelos (≈ 21,5 h)
+
+- [ ] **2.1** (2,5) Convite de usuário por e-mail (Mailpit), papéis `ADMIN` e `COLAB`, aceite do convite com definição de senha e 2FA.
+- [ ] **2.2** (1) Migrações `cliente` e `contato` com RLS.
+- [ ] **2.3** (2,5) API de clientes e contatos, com telefone em E.164, etiquetas e arquivar (sem apagar o histórico).
+- [ ] **2.4** (4) Importação por planilha: upload, mapeamento de colunas, validação linha a linha, relatório de erros, repetição segura (idempotente). Começar por **CSV**; XLSX é **[corte]**.
+- [ ] **2.5** (1) Migrações `modelo`, `modelo_item` e `recorrencia` (esqueleto).
+- [ ] **2.6** (3) API de modelos e itens: tipos (arquivo, texto, valor, data, sim/não), obrigatório, sensível, ordem, sequência de lembretes por modelo.
+- [ ] **2.7** (2,5) Seed da biblioteca em pt-BR: IRPF, fechamento mensal, admissão e abertura de empresa, a partir dos modelos A, B e C do documento. Marcar como "a revisar por contador".
+- [ ] **2.8** (1) Transloco no `office-app`; nenhum texto fixo no código.
+- [ ] **2.9** (4) Telas: lista e formulário de clientes, importação, lista e edição de modelos.
+
+**Pronto quando:** o escritório importa 100 clientes e edita um modelo; um colaborador convidado entra com 2FA.
+
+---
+
+## Semana 3 — Solicitação, link e upload (≈ 26 h) — a mais pesada
+
+- [ ] **3.1** (2) Migrações `solicitacao`, `solicitacao_item`, `link_acesso`, `arquivo` e `evento`. Em `evento`, **revogar UPDATE e DELETE** do papel da aplicação.
+- [ ] **3.2** (2,5) Criar solicitação a partir de um modelo (copia os itens), validações e evento "criada".
+- [ ] **3.3** (2) Token de 32 bytes (base64url), só o hash SHA-256 no banco, validade prazo + 30 dias, revogar e renovar. *dep. 3.2*
+- [ ] **3.4** (1) Registrar `cliente_ativo_mes` ao criar a solicitação (a regra de limite vem na semana 7).
+- [ ] **3.5** (4) `FileStorage` local: URLs assinadas por HMAC (operação, chave, tamanho, validade de 15 min para PUT e 1–5 min para GET), endpoint de arquivos, gravação em disco com chave aleatória.
+- [ ] **3.6** (1,5) `FileStorageContractTest` (URL expirada, tamanho divergente, chave inexistente, assinatura adulterada). *dep. 3.5*
+- [ ] **3.7** (4) API pública: `GET /public/r/{token}`, `POST .../uploads`, `POST .../uploads/{id}/complete`, resposta em texto, "não se aplica". *dep. 3.3, 3.5*
+- [ ] **3.8** (1,5) Rate limit por link e por IP.
+- [ ] **3.9** (4) `client-page`: itens com status, upload por item (câmera ou arquivos, vários arquivos), progresso, nova tentativa, resposta em texto, confirmação.
+- [ ] **3.10** (1) Medir a `client-page` (Lighthouse, 4G lento, CPU reduzida). Se estourar o orçamento, decidir pelo plano B (Preact/TypeScript puro).
+- [ ] **3.11** (2,5) Tela do escritório "Nova solicitação" (cliente, modelo, prazo) e botão de copiar o link. **[corte]** → semana 4.
+
+**Pronto quando:** um arquivo enviado de um celular, na rede local, fica gravado com chave aleatória e metadados no banco, e o `FileStorageContractTest` passa.
+**[corte]** 3.4 e 3.11.
+
+---
+
+## Semana 4 — Validação de arquivos e painel (≈ 24,5 h)
+
+- [ ] **4.1** (2) Lista de tipos permitidos e conferência por bytes (magic bytes).
+- [ ] **4.2** (2) XLSX: rejeitar macros (`vbaProject.bin`) e zip bomb (tamanho descompactado e razão de compressão).
+- [ ] **4.3** (2) PDF: detectar senha; rejeitar `/JavaScript`, `/JS`, `/Launch` e `/EmbeddedFile`.
+- [ ] **4.4** (3) Imagens: decodificar e recodificar (remove EXIF e carga embutida), limitar dimensões. **HEIC:** fazer um teste rápido; a decodificação em Java pode exigir biblioteca nativa, então a alternativa é converter no navegador antes do envio.
+- [ ] **4.5** (1) Duplicidade por hash.
+- [ ] **4.6** (3) Máquina de estados de item e de solicitação (Pendente → Enviado → Aceito | Correção pedida | Não se aplica; Aberta → Parcial → Completa → Concluída; Atrasada derivado do prazo), com testes.
+- [ ] **4.7** (2) Aceitar e pedir correção (com motivo), com evento.
+- [ ] **4.8** (3,5) API do painel "Hoje", lista com filtros e detalhe com linha do tempo.
+- [ ] **4.9** (1,5) Auditoria de visualização e download; download por URL curta e sempre como anexo.
+- [ ] **4.10** (4,5) Telas do escritório: Hoje, lista, detalhe, aceitar e corrigir. *dep. 3.11 (se foi adiada, incluir aqui)*
+
+**Pronto quando:** um `.pdf` que é executável, um XLSX com macro, um PDF com JavaScript e um zip bomb são rejeitados com mensagem clara; uma foto sai recodificada sem EXIF; o fluxo enviar → aceitar/corrigir funciona nas duas pontas.
+
+---
+
+## Semana 5 — Lembretes e notificações (≈ 25 h)
+
+- [ ] **5.1** (1,5) Migrações `lembrete`, `notificacao_envio` e `feriado` (seed de feriados nacionais 2026–2027).
+- [ ] **5.2** (3) Gerador de lembretes a partir da sequência do modelo (dia 0, +2 dias, véspera, no prazo, +1, +3), ajustado a dia útil e horário.
+- [ ] **5.3** (4) Job com ShedLock e `SKIP LOCKED`. **Reavalia no envio:** ainda há pendência? solicitação pausada? contato recusou? dia útil, 8h–20h no fuso do contato? limite semanal? Se não, reagenda ou cancela.
+- [ ] **5.4** (2,5) `EmailSender` por SMTP para o Mailpit, templates pt-BR em `MessageSource`, remetente configurável por escritório.
+- [ ] **5.5** (1,5) Texto do lembrete "só o que falta" com link.
+- [ ] **5.6** (3) Notificação imediata ao escritório (cliente completou) e resumo diário às 8h.
+- [ ] **5.7** (2) WhatsApp "um clique": texto pronto e link `wa.me`, endpoint `/wa-link`, botão na interface.
+- [ ] **5.8** (2) Processar bounce e reclamação (com fixtures); marcar contato como inválido.
+- [ ] **5.9** (3,5) Recorrência mensal: job diário idempotente por (recorrência, competência) e telas de recorrência.
+- [ ] **5.10** (2) Testes com `Clock` acelerado: sequência completa e parada ao completar.
+
+**Pronto quando:** uma solicitação percorre toda a sequência com relógio acelerado, os e-mails aparecem no Mailpit só com o que falta, e tudo para ao completar.
+**[corte]** Resumo diário (5.6 parcial) e telas de recorrência (5.9) para a reserva.
+
+---
+
+## Semana 6 — ZIP, protocolo e ciclo de vida (≈ 20 h)
+
+- [ ] **6.1** (3) ZIP em streaming com nomes padronizados (`Cliente / 2026-09 Fechamento / 01 Extrato Banco X.pdf`), sanitização e colisões.
+- [ ] **6.2** (4) Protocolo em PDF (OpenPDF): o que foi pedido, quando, quantos lembretes, o que chegou e o que ficou pendente.
+- [ ] **6.3** (3) Retenção: job diário apaga arquivos vencidos, aviso 7 dias antes, `apagado_em`, evento. O protocolo permanece.
+- [ ] **6.4** (1,5) Cancelamento: 30 dias para exportar e depois exclusão total (por enquanto acionada por flag; a ligação com a assinatura vem na semana 7).
+- [ ] **6.5** (3) Configurações do escritório: logo (pelo `FileStorage`), fuso, horários de lembrete, retenção, usuários.
+- [ ] **6.6** (1,5) Página do cliente com nome e logo do escritório e aviso de retenção ("seus arquivos são apagados em N dias").
+- [ ] **6.7** (3) Telas: baixar ZIP e protocolo, configurações.
+- [ ] **6.8** (1) Teste de memória: ZIP de 300 MB sem estourar a JVM.
+
+**Pronto quando:** ZIP de 300 MB sai sem estourar memória; arquivo vencido é apagado do disco e do banco; o PDF do protocolo bate com a linha do tempo.
+
+---
+
+## Semana 7 — Cobrança simulada e painel do operador (≈ 25,5 h)
+
+- [ ] **7.1** (1,5) Migrações `assinatura` e `plano` (limites por plano em tabela).
+- [ ] **7.2** (4) `FakeGateway`: criar assinatura, trial de 14 dias, pagamento aprovado, falha, atraso, cancelamento.
+- [ ] **7.3** (3) Webhooks assinados com idempotência pelo `id` do evento e tolerância a campos novos. Receber, gravar, responder 200 e processar de forma assíncrona.
+- [ ] **7.4** (3,5) Simulações do comportamento real do Asaas: entrega "pelo menos uma vez", eventos fora de ordem (`OVERDUE` antes de `CONFIRMED`), fila pausada após falhas seguidas, job de **reconciliação**.
+- [ ] **7.5** (1) Eventos simulados de nota fiscal (`INVOICE_AUTHORIZED` e `INVOICE_ERROR`).
+- [ ] **7.6** (2) Estados `trial/ativa/atrasada/cancelada`, bloqueio por inadimplência (atrasada volta a ativa ao pagar), gatilho do cancelamento (6.4).
+- [ ] **7.7** (3) Limites por plano: clientes ativos (decisão 5), usuários e armazenamento; avisos a 80% e 100%, tolerância de 10%, bloqueio só para clientes novos no mês.
+- [ ] **7.8** (3) Telas: assinatura, uso ("112 de 150"), troca de plano e tela de simulação do `FakeGateway`.
+- [ ] **7.9** (3) Painel do operador com o papel de sistema: escritórios, assinaturas, uso, erros e funil, **sem acesso a conteúdo**.
+- [ ] **7.10** (1,5) Páginas legais do app (rascunho até o advogado): Termos, Privacidade, DPA, suboperadores, retenção e segurança, **sem prometer antivírus**.
+
+**Pronto quando:** simular assinar, falhar pagamento, atrasar, pagar e cancelar altera o acesso corretamente; repetir ou embaralhar os webhooks não corrompe o estado.
+**[corte]** Painel do operador reduzido a 3 consultas (7.9).
+
+---
+
+## Semana 8 — Endurecimento e ensaio local (≈ 24,5 h)
+
+- [ ] **8.1** (4) Suíte de acesso cruzado em todas as rotas, incluindo a execução **com o filtro do código desligado** para provar o RLS.
+- [ ] **8.2** (2) Revisão manual de cada rota que devolve arquivo.
+- [ ] **8.3** (3) Testes de segurança: token inválido, expirado e revogado, rate limit, URL assinada expirada, tipo falso.
+- [ ] **8.4** (2,5) Carga com k6: uploads concorrentes e job de lembretes.
+- [ ] **8.5** (1,5) Backup e restauração do Postgres local (`pg_dump`/restore), documentado.
+- [ ] **8.6** (4) E2E no Playwright: criar solicitação → abrir o link em celular emulado → enviar → escritório vê completo → ZIP.
+- [ ] **8.7** (1,5) Conta de demonstração com dados de exemplo.
+- [ ] **8.8** (2,5) Onboarding: checklist de 3 passos e e-mails dos dias 0, 1, 3, 7 e 12 (no Mailpit).
+- [ ] **8.9** (2) Runbooks e plano de resposta a incidente (primeiras 24 horas).
+- [ ] **8.10** (1,5) Conferir logs sem dados pessoais, segredos fora do git, e fechar o checklist da Fase A.
+
+**Pronto quando:** `make up`, `make check` e `make e2e` verdes de ponta a ponta e o checklist da Fase A (seção 9 do plano) completo.
+
+---
+
+## Reserva (semanas 9 a 12, conforme necessário)
+
+Absorve o que estourou. Ordem de prioridade para o que sobrar: (1) tudo que toca segurança e isolamento; (2) fluxo ponta a ponta; (3) acabamento de telas; (4) cortes listados abaixo.
+
+**Cortes possíveis para voltar perto das 8 semanas** (≈ 20 h no total, estimativa):
+- importação em XLSX, mantendo só CSV (≈ 2 h);
+- resumo diário por e-mail (≈ 2 h);
+- telas de recorrência avançadas (≈ 2 h);
+- painel do operador reduzido a 3 consultas (≈ 2 h);
+- HEIC no servidor, convertendo no navegador (≈ 2 h);
+- E2E em um único cenário (≈ 2 h);
+- códigos de recuperação do 2FA, deixados para depois (≈ 1 h);
+- onboarding só com a conta demo e dois e-mails (≈ 2 h);
+- Nova solicitação em lote e extras de interface (≈ 5 h).
+
+---
+
+# FASE B — nuvem (≈ 84 h, 4 semanas)
+
+**Antes de começar:** abrir os pedidos com prazo externo (domínio, saída do sandbox do SES, conta Asaas, e opcionalmente a verificação da Meta), só como solicitação, no fim da Fase A.
+
+## B1 — Base na AWS (≈ 21 h)
+
+- [ ] **B1.1** (2) Contas AWS separadas (produção e testes), MFA, AWS Budgets e alertas de custo.
+- [ ] **B1.2** (1,5) Domínio e zona no Route 53.
+- [ ] **B1.3** (2) Estado do Terraform (bucket e trava) e estrutura de módulos em `/infra`.
+- [ ] **B1.4** (2) Rede simples e grupos de segurança.
+- [ ] **B1.5** (3) RDS PostgreSQL (1 AZ, backup de 7 a 14 dias, criptografado) e criação dos 3 papéis do banco.
+- [ ] **B1.6** (3) Buckets S3 privados (arquivos e front): KMS, bloqueio de acesso público na conta, política só TLS, expiração de versões em 7 dias.
+- [ ] **B1.7** (3) IAM com menor privilégio, perfil da instância e OIDC do GitHub.
+- [ ] **B1.8** (3) EC2 Graviton com Docker, Nginx e agente SSM; repositório ECR. Dimensionar **sem** ClamAV.
+- [ ] **B1.9** (1,5) `terraform apply` reproduz o ambiente de testes do zero.
+
+**Pronto quando:** o ambiente de testes sobe do zero com um comando.
+
+## B2 — Adaptadores de produção (≈ 22 h)
+
+- [ ] **B2.1** (4) `S3Storage`: SSE-KMS, URLs pré-assinadas com tamanho fixado.
+- [ ] **B2.2** (1,5) `FileStorageContractTest` verde no S3.
+- [ ] **B2.3** (3) `SesEmailSender`, identidade do domínio, SPF, DKIM e DMARC.
+- [ ] **B2.4** (3) Webhook de bounce e reclamação (SNS → endpoint) ligado ao processamento já testado (5.8).
+- [ ] **B2.5** (2,5) Segredos no SSM Parameter Store e perfil `prod`.
+- [ ] **B2.6** (3,5) CloudFront: `/` para o Angular no S3, `/api/*` para o servidor, certificado ACM, HSTS.
+- [ ] **B2.7** (2) Configuração do Nginx de produção e primeiro deploy manual.
+- [ ] **B2.8** (2,5) Fluxo completo em staging: criar solicitação → enviar → validar → baixar.
+
+## B3 — Pagamento real e CI/CD (≈ 24 h)
+
+- [ ] **B3.1** (5) Adaptador do **Asaas**: clientes, assinaturas, cobranças, autenticação do webhook.
+- [ ] **B3.2** (3) Mapear os eventos reais para os eventos do `FakeGateway`; reconciliação contra o sandbox.
+- [ ] **B3.3** (2) Validar o trial de 14 dias no sandbox e ajustar o modelo, se necessário.
+- [ ] **B3.4** (4) NFS-e por assinatura e tratamento dos eventos `INVOICE_*` (confirmar município e código de serviço com o contador).
+- [ ] **B3.5** (5) GitHub Actions: build, testes, scans, imagem arm64, ECR, deploy via SSM com OIDC e rollback para a imagem anterior.
+- [ ] **B3.6** (1,5) Sentry.
+- [ ] **B3.7** (3,5) Logs no CloudWatch e alarmes (5xx, falha de lembrete, taxa anormal de arquivos rejeitados, custo).
+
+**Pronto quando:** um `git push` na branch principal implanta em staging; uma assinatura de teste ativa e cancela a conta.
+
+## B4 — Endurecimento e produção (≈ 17 h)
+
+- [ ] **B4.1** (3) Revisão do IAM; verificação diária da configuração do S3 (nenhum bucket público); CloudTrail ativo.
+- [ ] **B4.2** (2) Restauração do RDS testada.
+- [ ] **B4.3** (2) Teste de carga em staging e conferência dos custos reais.
+- [ ] **B4.4** (1,5) Suíte de acesso cruzado rodando contra staging.
+- [ ] **B4.5** (1) Agendar o pentest externo.
+- [ ] **B4.6** (3) Ambiente de produção e virada do DNS.
+- [ ] **B4.7** (2) Migração dos pilotos.
+- [ ] **B4.8** (1,5) Ensaio de incidente (24 h) e fechamento do checklist da Fase B.
+- [ ] **B4.9** (1) Reavaliação do antivírus (decisão 8) com os dados reais de arquivos rejeitados.
+
+**Pronto quando:** o checklist da Fase B (seção 9 do plano) está completo.
