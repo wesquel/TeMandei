@@ -1,0 +1,14 @@
+:root{
+  --paper:oklch(0.985 0.007 85);--surface:#ffffff;--surface-sunken:oklch(0.965 0.01 85);
+  --ink-1:oklch(0.28 0.02 60);--ink-2:oklch(0.46 0.018 60);--ink-3:oklch(0.56 0.015 60);
+  --line:oklch(0.91 0.012 80);--line-strong:oklch(0.84 0.014 80);
+  --primary:oklch(0.5 0.085 165);--primary-hover:oklch(0.44 0.085 165);--primary-soft:oklch(0.95 0.03 165);--primary-ink:oklch(0.4 0.08 165);
+  /* status do item */
+  --pendente-bg:oklch(0.96 0.045 85);--pendente-fg:oklch(0.47 0.1 70);--pendente-dot:oklch(0.75 0.14 75);
+  --enviado-bg:oklch(0.95 0.025 240);--enviado-fg:oklch(0.45 0.09 245);--enviado-dot:oklch(0.62 0.11 245);
+  --aceito-bg:oklch(0.95 0.03 165);--aceito-fg:oklch(0.4 0.08 165);--aceito-dot:oklch(0.6 0.11 160);
+  --correcao-bg:oklch(0.95 0.03 40);--correcao-fg:oklch(0.48 0.13 35);--correcao-dot:oklch(0.63 0.15 35);
+  --na-bg:oklch(0.95 0.005 80);--na-fg:oklch(0.48 0.01 70);--na-dot:oklch(0.7 0.01 70);
+  /* aliases */
+  --text-body:var(--ink-1);--text-muted:var(--ink-2);--surface-page:var(--paper);--surface-card:var(--surface);--border-default:var(--line);
+}
