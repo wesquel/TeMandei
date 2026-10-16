@@ -1,20 +1,21 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { TranslocoPipe } from '@jsverse/transloco';
 import { ApiError } from '../core/api-error';
 import { AuthService } from '../core/auth.service';
 
 @Component({
   selector: 'app-login-page',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="auth-page">
       <span class="auth-page__brand">Coleta</span>
       <form class="card auth-card" [formGroup]="form" (ngSubmit)="entrar()" novalidate>
         <header class="auth-card__header">
-          <h1>Entrar</h1>
-          <p class="text-muted">Acesse o painel do seu escritório.</p>
+          <h1>{{ 'auth.login.titulo' | transloco }}</h1>
+          <p class="text-muted">{{ 'auth.login.subtitulo' | transloco }}</p>
         </header>
 
         @if (erro()) {
@@ -22,28 +23,31 @@ import { AuthService } from '../core/auth.service';
         }
 
         <div class="field" [class.field--error]="invalido('email')">
-          <label class="field__label" for="email">E-mail</label>
+          <label class="field__label" for="email">{{ 'auth.login.email' | transloco }}</label>
           <input id="email" class="field__input" type="email" formControlName="email"
                  autocomplete="username" inputmode="email" autofocus />
           @if (invalido('email')) {
-            <span class="field__error">Informe um e-mail válido.</span>
+            <span class="field__error">{{ 'auth.login.emailInvalido' | transloco }}</span>
           }
         </div>
 
         <div class="field" [class.field--error]="invalido('senha')">
-          <label class="field__label" for="senha">Senha</label>
+          <label class="field__label" for="senha">{{ 'auth.login.senha' | transloco }}</label>
           <input id="senha" class="field__input" type="password" formControlName="senha"
                  autocomplete="current-password" />
           @if (invalido('senha')) {
-            <span class="field__error">Informe a senha.</span>
+            <span class="field__error">{{ 'auth.login.senhaObrigatoria' | transloco }}</span>
           }
         </div>
 
         <button class="btn btn--primary btn--block" type="submit" [disabled]="enviando()">
-          {{ enviando() ? 'Entrando…' : 'Entrar' }}
+          {{ (enviando() ? 'auth.login.entrando' : 'auth.login.entrar') | transloco }}
         </button>
 
-        <p class="text-sm text-muted">Ainda não tem conta? <a routerLink="/cadastrar">Criar conta</a></p>
+        <p class="text-sm text-muted">
+          {{ 'auth.login.semConta' | transloco }}
+          <a routerLink="/cadastrar">{{ 'auth.login.criarConta' | transloco }}</a>
+        </p>
       </form>
     </main>
   `,

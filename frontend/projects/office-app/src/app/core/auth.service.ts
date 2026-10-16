@@ -73,6 +73,11 @@ export class AuthService {
     this.apply(await this.call(this.http.post<SessionResponse>('/api/auth/login', { email, senha })));
   }
 
+  /** Aceita um convite: define nome e senha e já entra com a conta nova. */
+  async acceptInvite(token: string, nome: string, senha: string): Promise<void> {
+    this.apply(await this.call(this.http.post<SessionResponse>(`/api/convites/${token}/aceitar`, { nome, senha })));
+  }
+
   async verify(codigo: string): Promise<void> {
     this.apply(await this.call(this.http.post<SessionResponse>('/api/auth/2fa/verify', { codigo })));
   }

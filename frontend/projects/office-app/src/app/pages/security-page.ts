@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { ApiError } from '../core/api-error';
 import { AuthService, TwoFactorStatus } from '../core/auth.service';
 
@@ -10,74 +11,68 @@ import { AuthService, TwoFactorStatus } from '../core/auth.service';
  */
 @Component({
   selector: 'app-security-page',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <main class="auth-page">
-      <span class="auth-page__brand">Coleta</span>
-      <section class="card auth-card">
-        <header class="auth-card__header">
-          <h1>Segurança</h1>
-          <p class="text-muted">Proteja o acesso ao painel e aos documentos dos seus clientes.</p>
-        </header>
+    <section class="page page--narrow">
+      <header class="page-header">
+        <div class="page-header__text">
+          <h1>{{ 'seguranca.titulo' | transloco }}</h1>
+          <p class="text-muted">{{ 'seguranca.subtitulo' | transloco }}</p>
+        </div>
+      </header>
 
+      <div class="card stack">
         @if (aviso()) {
           <p class="alert alert--ok" role="status">{{ aviso() }}</p>
         }
 
         @if (carregando()) {
-          <p class="text-muted">Carregando…</p>
+          <p class="text-muted">{{ 'comum.carregando' | transloco }}</p>
         } @else if (status()?.ativo) {
           <p class="alert alert--ok">
-            Verificação em duas etapas <strong>ativada</strong>. Códigos de recuperação restantes:
-            <strong>{{ status()?.codigosRecuperacaoRestantes }}</strong>.
+            {{ 'seguranca.ativada' | transloco: { n: status()?.codigosRecuperacaoRestantes } }}
           </p>
 
           <form class="stack" [formGroup]="form" (ngSubmit)="desativar()" novalidate>
-            <h2>Desativar</h2>
-            <p class="text-muted">
-              Para desativar, confirme a sua senha e digite um código do aplicativo ou um código de recuperação.
-            </p>
+            <h2>{{ 'seguranca.desativarTitulo' | transloco }}</h2>
+            <p class="text-muted">{{ 'seguranca.desativarDica' | transloco }}</p>
 
             @if (erro()) {
               <p class="alert alert--erro" role="alert">{{ erro() }}</p>
             }
 
             <div class="field">
-              <label class="field__label" for="senha">Senha</label>
+              <label class="field__label" for="senha">{{ 'seguranca.senha' | transloco }}</label>
               <input id="senha" class="field__input" type="password" formControlName="senha"
                      autocomplete="current-password" />
             </div>
             <div class="field">
-              <label class="field__label" for="codigo">Código</label>
+              <label class="field__label" for="codigo">{{ 'seguranca.codigo' | transloco }}</label>
               <input id="codigo" class="field__input" type="text" formControlName="codigo"
-                     autocomplete="off" placeholder="000000 ou XXXXX-XXXXX" />
+                     autocomplete="off" [placeholder]="'seguranca.placeholderCodigo' | transloco" />
             </div>
 
             <button class="btn btn--secondary btn--block" type="submit" [disabled]="enviando()">
-              {{ enviando() ? 'Desativando…' : 'Desativar verificação' }}
+              {{ (enviando() ? 'seguranca.desativando' : 'seguranca.desativar') | transloco }}
             </button>
           </form>
         } @else if (status()) {
-          <p class="alert alert--aviso">
-            A verificação em duas etapas está <strong>desativada</strong>. Ao ativá-la, mesmo que alguém descubra
-            a sua senha, não consegue entrar sem o seu celular.
-          </p>
+          <p class="alert alert--aviso">{{ 'seguranca.desativada' | transloco }}</p>
           <button class="btn btn--primary btn--block" type="button" (click)="ativar()">
-            Ativar verificação em duas etapas
+            {{ 'seguranca.ativar' | transloco }}
           </button>
         } @else if (erro()) {
           <p class="alert alert--erro" role="alert">{{ erro() }}</p>
         }
-
-        <a routerLink="/" class="text-sm">Voltar para o início</a>
-      </section>
-    </main>
+      </div>
+    </section>
   `,
 })
 export class SecurityPage implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly i18n = inject(TranslocoService);
 
   protected readonly form = inject(NonNullableFormBuilder).group({
     senha: ['', Validators.required],
@@ -100,7 +95,7 @@ export class SecurityPage implements OnInit {
   protected async desativar(): Promise<void> {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
-      this.erro.set('Informe a senha e o código.');
+      this.erro.set(this.i18n.translate('seguranca.informe'));
       return;
     }
     this.erro.set('');
@@ -109,7 +104,7 @@ export class SecurityPage implements OnInit {
       const { senha, codigo } = this.form.getRawValue();
       this.status.set(await this.auth.disableTwoFactor(senha, codigo));
       this.form.reset();
-      this.aviso.set('Verificação em duas etapas desativada.');
+      this.aviso.set(this.i18n.translate('seguranca.desativadaAviso'));
     } catch (error) {
       this.erro.set((error as ApiError).detail);
     } finally {

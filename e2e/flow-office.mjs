@@ -1,0 +1,233 @@
+/*
+ * Fluxo do painel no navegador (semana 2): convite de colaborador por e-mail (lido no Mailpit), cliente com
+ * contato, importação de planilha CSV (validar, importar e repetir sem duplicar) e modelos (biblioteca,
+ * cópia, edição e ordem dos itens).
+ *
+ * Pré-requisitos: `make up`, o backend (perfil local) e `npx ng serve office-app` em execução.
+ * Uso:  node e2e/flow-office.mjs        (BASE e MAILPIT mudam os endereços; SHOTS salva capturas de tela)
+ */
+import { chromium } from 'playwright';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const BASE = process.env.BASE ?? 'http://localhost:4200';
+const MAILPIT = process.env.MAILPIT ?? 'http://localhost:8025';
+const SHOTS = process.env.SHOTS;
+const stamp = Date.now();
+const adminEmail = `adm-${stamp}@teste.com`;
+const colabEmail = `colab-${stamp}@teste.com`;
+const password = 'Cafe-com-leite-2026';
+
+const results = [];
+function check(name, ok, extra = '') {
+  results.push({ name, ok });
+  console.log(`${ok ? 'OK  ' : 'FALHA'}  ${name}${extra ? '  -> ' + extra : ''}`);
+}
+
+async function mailTo(address) {
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const search = await (await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent('to:' + address)}`)).json();
+    if (search.messages?.length) {
+      return await (await fetch(`${MAILPIT}/api/v1/message/${search.messages[0].ID}`)).json();
+    }
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  return null;
+}
+
+const browser = await chromium.launch();
+const errors = [];
+const watch = (page) => {
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => {
+    if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) errors.push(m.text());
+  });
+};
+
+const admin = await (await browser.newContext({ viewport: { width: 1200, height: 900 } })).newPage();
+watch(admin);
+const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true }); };
+
+// ------------------------------------------------------------------ conta do administrador
+await admin.goto(BASE + '/cadastrar');
+await admin.getByLabel('Nome do escritório').fill('Escritório Silva');
+await admin.getByLabel('Seu nome').fill('Ana Silva');
+await admin.getByLabel('E-mail').fill(adminEmail);
+await admin.getByLabel('Senha').fill(password);
+await admin.getByRole('button', { name: 'Criar conta' }).click();
+await admin.getByRole('heading', { name: /Olá, Ana Silva/ }).waitFor();
+check('menu lateral com as áreas do painel', (await admin.locator('.nav__link').allInnerTexts()).join('|') === 'Início|Solicitações|Clientes|Modelos|Equipe|Segurança');
+check('título da aba é traduzido', (await admin.title()) === 'Início · Coleta', await admin.title());
+
+// ------------------------------------------------------------------------- equipe e convite
+await admin.getByRole('link', { name: 'Equipe', exact: true }).click();
+await admin.getByRole('heading', { name: 'Equipe' }).waitFor();
+await admin.getByLabel('E-mail').fill('isto-nao-e-email');
+await admin.getByRole('button', { name: 'Enviar convite' }).click();
+await admin.getByText('Informe um e-mail válido.').waitFor();
+check('e-mail inválido é recusado antes de enviar', true);
+await admin.getByLabel('E-mail').fill(colabEmail);
+await admin.getByRole('button', { name: 'Enviar convite' }).click();
+await admin.getByText(/Convite enviado para/).waitFor();
+await shot(admin, '11-equipe-convite');
+const mail = await mailTo(colabEmail);
+check('o convite chegou ao Mailpit', !!mail, mail?.Subject);
+const link = mail?.Text?.match(/https?:\/\/\S+\/convite\/\S+/)?.[0] ?? '';
+check('o e-mail traz o link do convite', link.startsWith(`${BASE}/convite/`), link.slice(0, 50));
+check('o convite mostra o convite pendente na lista', (await admin.locator('table').nth(1).innerText()).includes(colabEmail));
+
+// ----------------------------------------------------------- o convidado aceita em outro navegador
+const guest = await (await browser.newContext({ viewport: { width: 1200, height: 900 } })).newPage();
+watch(guest);
+await guest.goto(link);
+await guest.getByRole('heading', { name: 'Você foi convidado' }).waitFor();
+check('página do convite mostra o escritório', (await guest.locator('main').innerText()).includes('Escritório Silva'));
+await guest.getByLabel('Seu nome').fill('Caio Colaborador');
+await guest.getByLabel('Crie uma senha').fill('1234567890');
+await guest.getByRole('button', { name: 'Aceitar convite' }).click();
+await guest.getByText(/muito comum/).waitFor();
+check('senha comum é recusada no convite', true);
+await guest.getByLabel('Crie uma senha').fill(password);
+await guest.getByRole('button', { name: 'Aceitar convite' }).click();
+await guest.getByRole('heading', { name: /Olá, Caio Colaborador/ }).waitFor();
+check('o convidado entra logado como colaborador', (await guest.locator('main').innerText()).includes('colaborador'));
+check('o colaborador não vê "Equipe" no menu', (await guest.locator('.nav__link').allInnerTexts()).every((t) => t !== 'Equipe'));
+await guest.goto(BASE + '/equipe');
+await guest.getByRole('heading', { name: /Olá, Caio Colaborador/ }).waitFor();
+check('o colaborador é barrado na tela de equipe', new URL(guest.url()).pathname === '/');
+const reuse = await (await browser.newContext()).newPage();
+await reuse.goto(link);
+await reuse.getByRole('heading', { name: 'Convite indisponível' }).waitFor();
+check('o mesmo link não vale uma segunda vez', true);
+
+await admin.reload();
+await admin.getByRole('heading', { name: 'Equipe' }).waitFor();
+await admin.getByText('Caio Colaborador').waitFor();
+check('o administrador vê o novo colaborador e nenhum convite pendente', (await admin.getByText('Nenhum convite pendente.').count()) === 1);
+
+// -------------------------------------------------------------------------------- clientes
+await admin.getByRole('link', { name: 'Clientes', exact: true }).click();
+await admin.getByText(/Você ainda não tem clientes/).waitFor();
+check('lista de clientes vazia mostra o convite para começar', true);
+await admin.getByRole('link', { name: 'Novo cliente' }).click();
+await admin.getByLabel('Nome do cliente').fill('Padaria Pão Nosso');
+await admin.getByLabel('Etiquetas').fill('Simples');
+await admin.getByLabel('Etiquetas').press('Enter');
+await admin.getByLabel('Etiquetas').fill('Varejo');
+await admin.getByLabel('Etiquetas').press('Enter');
+await admin.getByRole('button', { name: 'Salvar', exact: true }).click();
+await admin.getByText('Cliente criado. Agora adicione um contato.').waitFor();
+check('cliente criado leva para a edição com aviso', true);
+
+await admin.getByLabel('Nome do contato').fill('Sr. João');
+await admin.getByLabel('E-mail').fill('joao@padaria.com');
+await admin.getByLabel('Telefone (WhatsApp)').fill('(11) 91234-5678');
+await admin.getByLabel('Avisar por').selectOption('WHATSAPP');
+await admin.getByRole('button', { name: 'Adicionar contato' }).click();
+await admin.waitForFunction(() => [...document.querySelectorAll('input[type="tel"]')].some((el) => el.value === '+5511912345678'));
+check('telefone é guardado em E.164', true);
+check('o primeiro contato vira o principal', (await admin.locator('.pill', { hasText: 'Principal' }).count()) === 1);
+await admin.getByRole('button', { name: 'Adicionar contato' }).click();
+await admin.getByText('Informe o e-mail ou o telefone do contato.').waitFor().catch(() => {});
+await shot(admin, '12-cliente');
+
+// -------------------------------------------------------------------------------- importação
+const dir = mkdtempSync(join(tmpdir(), 'coleta-'));
+const csvPath = join(dir, 'clientes.csv');
+writeFileSync(
+  csvPath,
+  Buffer.from(
+    [
+      'Razão Social;Responsável;E-mail;Celular;Grupo',
+      'Clínica Sorriso;Dra. Lúcia;lucia@sorriso.com;;Saúde',
+      'Mercado Beta;;;(21) 98888-7777;Simples|Varejo',
+      'Oficina Gama;Seu Zé;ze@gama.com;(31) 97777-6666;Simples',
+      'Sem Email;Fulano;isso-nao-e-email;;',
+    ].join('\n') + '\n',
+    'latin1',
+  ),
+);
+await admin.getByRole('link', { name: 'Clientes', exact: true }).click();
+await admin.getByRole('link', { name: 'Importar planilha' }).click();
+await admin.locator('#arquivo').setInputFiles(csvPath);
+await admin.getByRole('heading', { name: '2. Confira as colunas' }).waitFor();
+check('as colunas são reconhecidas pelo nome do cabeçalho (acentos e Windows-1252)',
+  (await admin.locator('#campo-nome').inputValue()) === '0' && (await admin.locator('#campo-email').inputValue()) === '2' &&
+  (await admin.locator('#campo-telefone').inputValue()) === '3' && (await admin.locator('#campo-etiquetas').inputValue()) === '4');
+await admin.getByRole('button', { name: 'Só validar (não grava)' }).click();
+await admin.getByRole('heading', { name: 'Resultado da validação' }).waitFor();
+check('a validação conta 3 novos e 1 com problema', (await admin.getByText('3 novos').count()) === 1 && (await admin.getByText('1 com problema').count()) === 1);
+check('o problema aponta a linha da planilha', (await admin.locator('table').last().innerText()).includes('E-mail inválido'));
+await shot(admin, '13-importacao-validacao');
+await admin.getByRole('button', { name: 'Importar clientes' }).click();
+await admin.getByRole('heading', { name: 'Resultado da importação' }).waitFor();
+check('a importação cria 3 clientes', (await admin.getByText('3 novos').count()) === 1);
+await admin.getByRole('button', { name: 'Importar clientes' }).click();
+await admin.getByText('3 sem mudança').waitFor();
+check('importar de novo não duplica nada', (await admin.getByText('0 novos').count()) === 1);
+await admin.getByRole('link', { name: 'Ver clientes' }).click();
+await admin.locator('table tbody tr').first().waitFor();
+check('a lista passa a ter os 4 clientes', (await admin.locator('table tbody tr').count()) === 4);
+await admin.getByLabel('Buscar').fill('Clínica');
+await admin.waitForFunction(() => document.querySelectorAll('table tbody tr').length === 1);
+check('a busca filtra a lista', (await admin.locator('table tbody tr').first().innerText()).includes('Clínica Sorriso'));
+await admin.getByLabel('Buscar').fill('');
+await admin.getByLabel('Etiqueta', { exact: true }).selectOption('Varejo');
+await admin.waitForFunction(() => document.querySelectorAll('table tbody tr').length === 2);
+check('o filtro por etiqueta funciona', true);
+await shot(admin, '14-clientes');
+
+// ----------------------------------------------------------------------------------- modelos
+await admin.getByRole('link', { name: 'Modelos', exact: true }).click();
+await admin.getByRole('heading', { name: 'Biblioteca de modelos' }).waitFor();
+await admin.waitForFunction(() => document.querySelectorAll('article').length === 4);
+check('a biblioteca mostra os 4 modelos prontos, a revisar por contador',
+  (await admin.locator('article').count()) === 4 && (await admin.getByText('A revisar por contador').count()) === 4);
+await shot(admin, '15-modelos');
+await admin.locator('article', { hasText: 'Admissão de funcionário' }).getByRole('link', { name: 'Ver modelo' }).click();
+await admin.getByRole('button', { name: 'Usar este modelo' }).first().waitFor();
+check('o modelo da biblioteca abre somente para leitura', await admin.locator('#nome').isDisabled());
+await admin.getByRole('link', { name: 'Voltar para modelos' }).click();
+await admin.locator('article', { hasText: 'Fechamento mensal' }).getByRole('button', { name: 'Usar este modelo' }).click();
+await admin.getByText('Pronto: esta é a sua cópia.').waitFor();
+check('"Usar este modelo" cria a cópia e abre para edição', (await admin.locator('[id^="item-titulo-"]').count()) === 8);
+await admin.getByLabel('Nome do modelo').fill('Fechamento da minha padaria');
+await admin.getByRole('button', { name: 'Adicionar item' }).click();
+await admin.locator('#item-titulo-8').fill('Foto do balcão');
+await admin.locator('#item-tipo-8').selectOption('ARQUIVO');
+await admin.getByRole('button', { name: 'Mover para cima' }).last().click();
+await admin.getByRole('button', { name: 'Salvar', exact: true }).click();
+await admin.getByText('Modelo salvo.').waitFor();
+await admin.reload();
+await admin.locator('#item-titulo-7').waitFor();
+check('a nova ordem dos itens fica gravada', (await admin.locator('#item-titulo-7').inputValue()) === 'Foto do balcão');
+await shot(admin, '16-modelo-edicao');
+await admin.getByRole('link', { name: 'Voltar para modelos' }).click();
+await admin.getByText('Fechamento da minha padaria').first().waitFor();
+check('a cópia aparece em "Meus modelos" com 9 itens', (await admin.locator('table tbody tr', { hasText: 'Fechamento da minha padaria' }).innerText()).includes('9'));
+
+// ------------------------------------------------------------------------- celular e hygiene
+const mobile = await (await browser.newContext({ viewport: { width: 375, height: 667 }, deviceScaleFactor: 2 })).newPage();
+await mobile.goto(BASE + '/entrar');
+await mobile.getByLabel('E-mail').fill(adminEmail);
+await mobile.getByLabel('Senha').fill(password);
+await mobile.getByRole('button', { name: 'Entrar', exact: true }).click();
+await mobile.getByRole('heading', { name: /Olá, Ana Silva/ }).waitFor();
+await mobile.getByRole('link', { name: 'Clientes', exact: true }).click();
+await mobile.locator('table tbody tr').first().waitFor();
+const overflow = await mobile.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+check('a lista de clientes não estoura a largura no celular', !overflow);
+await shot(mobile, '17-clientes-celular');
+
+const external = [];
+admin.on('request', (r) => { if (!r.url().startsWith(BASE)) external.push(r.url()); });
+await admin.goto(BASE + '/clientes');
+await admin.locator('table tbody tr').first().waitFor();
+check('nenhuma requisição a domínio externo', external.length === 0, external.join(','));
+check('sem erros no console do navegador', errors.length === 0, errors.slice(0, 2).join(' | '));
+
+await browser.close();
+const failed = results.filter((r) => !r.ok);
+console.log(`\n${results.length - failed.length}/${results.length} verificações passaram`);
+process.exit(failed.length ? 1 : 0);

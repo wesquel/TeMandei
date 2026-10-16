@@ -1,46 +1,52 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
+import { TranslocoPipe } from '@jsverse/transloco';
 import { AuthService } from '../core/auth.service';
 
-/** Marcador de lugar do painel "Hoje" (semana 4). Por enquanto confirma que o login funciona. */
+/** Marcador de lugar do painel "Hoje" (semana 4): atalhos para o que já existe. */
 @Component({
   selector: 'app-home-page',
-  imports: [RouterLink],
+  imports: [RouterLink, TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <main class="auth-page">
-      <span class="auth-page__brand">Coleta</span>
-      <section class="card auth-card">
-        <header class="auth-card__header">
-          <h1>Olá, {{ auth.usuario()?.nome }}</h1>
+    <section class="page">
+      <header class="page-header">
+        <div class="page-header__text">
+          <h1>{{ 'inicio.ola' | transloco: { nome: auth.usuario()?.nome } }}</h1>
           <p class="text-muted">
-            Você entrou como {{ auth.usuario()?.papel === 'ADMIN' ? 'administrador' : 'colaborador' }}
-            ({{ auth.usuario()?.email }}).
+            {{ 'inicio.entrouComo' | transloco: { papel: (auth.usuario()?.papel === 'ADMIN' ? 'inicio.papelAdmin' : 'inicio.papelColab') | transloco, email: auth.usuario()?.email } }}
           </p>
-        </header>
-
-        @if (semDoisFatores()) {
-          <p class="alert alert--aviso">
-            Proteja a sua conta: ative a verificação em duas etapas.
-            <a routerLink="/seguranca">Ativar agora</a>
-          </p>
-        }
-
-        <p class="alert alert--info">
-          O painel “Hoje” chega na semana 4. Por enquanto, esta tela confirma que o login está funcionando.
-        </p>
-
-        <div class="stack">
-          <a class="btn btn--secondary btn--block" routerLink="/seguranca">Segurança</a>
-          <button class="btn btn--link" type="button" (click)="sair()">Sair</button>
         </div>
-      </section>
-    </main>
+      </header>
+
+      @if (semDoisFatores()) {
+        <p class="alert alert--aviso">
+          {{ 'inicio.protejaConta' | transloco }}
+          <a routerLink="/seguranca">{{ 'inicio.ativarAgora' | transloco }}</a>
+        </p>
+      }
+
+      <p class="alert alert--info">{{ 'inicio.avisoPainel' | transloco }}</p>
+
+      <div class="grid-3">
+        <a class="card stack-sm" routerLink="/solicitacoes/nova" style="text-decoration: none; color: inherit">
+          <h3>{{ 'inicio.atalhoSolicitacao' | transloco }}</h3>
+          <p class="text-muted text-sm">{{ 'inicio.atalhoSolicitacaoDica' | transloco }}</p>
+        </a>
+        <a class="card stack-sm" routerLink="/clientes" style="text-decoration: none; color: inherit">
+          <h3>{{ 'inicio.atalhoClientes' | transloco }}</h3>
+          <p class="text-muted text-sm">{{ 'inicio.atalhoClientesDica' | transloco }}</p>
+        </a>
+        <a class="card stack-sm" routerLink="/modelos" style="text-decoration: none; color: inherit">
+          <h3>{{ 'inicio.atalhoModelos' | transloco }}</h3>
+          <p class="text-muted text-sm">{{ 'inicio.atalhoModelosDica' | transloco }}</p>
+        </a>
+      </div>
+    </section>
   `,
 })
 export class HomePage implements OnInit {
   protected readonly auth = inject(AuthService);
-  private readonly router = inject(Router);
   protected readonly semDoisFatores = signal(false);
 
   async ngOnInit(): Promise<void> {
@@ -50,10 +56,5 @@ export class HomePage implements OnInit {
       // O lembrete é só uma gentileza: se a consulta falhar, a tela segue sem ele.
       this.semDoisFatores.set(false);
     }
-  }
-
-  protected async sair(): Promise<void> {
-    await this.auth.logout();
-    await this.router.navigateByUrl('/entrar');
   }
 }

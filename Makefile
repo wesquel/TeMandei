@@ -9,7 +9,7 @@ help:
 	@echo "make build     compila o backend"
 	@echo "make test      roda os testes do backend"
 	@echo "make check     build + testes + regras de arquitetura (use antes de cada commit)"
-	@echo "make e2e       fluxo completo no navegador (requer make up, backend e ng serve em execucao)"
+	@echo "make e2e       fluxos completos no navegador (requer make up, backend e make front em execucao)"
 	@echo "make secrets   procura segredos no historico e nos arquivos (gitleaks via Docker)"
 	@echo "make scan      varre dependencias (Maven e npm) com Trivy via Docker; falha se houver HIGH/CRITICAL"
 	@echo "make hooks     ativa o hook de pre-commit do repositorio"
@@ -43,14 +43,14 @@ front-install:
 
 # Build de producao: falha se a client-page passar do orcamento de tamanho (angular.json).
 front-build:
-	cd frontend && npx ng build client-page && npx ng build office-app
+	cd frontend && npm run i18n:check && npx ng build client-page && npx ng build office-app
 
 check:
 	mvn -f backend/pom.xml -B -ntp verify
 	$(MAKE) front-build
 
 e2e:
-	cd e2e && npm install --no-audit --no-fund && npx playwright install chromium && node flow.mjs
+	cd e2e && npm install --no-audit --no-fund && npx playwright install chromium && node flow.mjs && node flow-office.mjs
 
 secrets:
 	docker run --rm -v "$(CURDIR):/repo" zricethezav/gitleaks:latest detect --source /repo --no-banner --redact

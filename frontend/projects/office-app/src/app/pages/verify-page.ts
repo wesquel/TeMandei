@@ -1,24 +1,23 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { ApiError } from '../core/api-error';
 import { AuthService } from '../core/auth.service';
 
 @Component({
   selector: 'app-verify-page',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="auth-page">
       <span class="auth-page__brand">Coleta</span>
       <form class="card auth-card" [formGroup]="form" (ngSubmit)="verificar()" novalidate>
         <header class="auth-card__header">
-          <h1>Verificação em duas etapas</h1>
-          @if (usandoRecuperacao()) {
-            <p class="text-muted">Digite um dos códigos de recuperação que você guardou. Cada código vale uma vez.</p>
-          } @else {
-            <p class="text-muted">Digite o código de 6 dígitos do seu aplicativo autenticador.</p>
-          }
+          <h1>{{ 'auth.verificacao.titulo' | transloco }}</h1>
+          <p class="text-muted">
+            {{ (usandoRecuperacao() ? 'auth.verificacao.dicaRecuperacao' : 'auth.verificacao.dicaApp') | transloco }}
+          </p>
         </header>
 
         @if (erro()) {
@@ -27,7 +26,7 @@ import { AuthService } from '../core/auth.service';
 
         <div class="field" [class.field--error]="!!erro()">
           <label class="field__label" for="codigo">
-            {{ usandoRecuperacao() ? 'Código de recuperação' : 'Código do aplicativo' }}
+            {{ (usandoRecuperacao() ? 'auth.verificacao.rotuloRecuperacao' : 'auth.verificacao.rotuloApp') | transloco }}
           </label>
           @if (usandoRecuperacao()) {
             <input id="codigo" class="field__input" type="text" formControlName="codigo"
@@ -39,14 +38,14 @@ import { AuthService } from '../core/auth.service';
         </div>
 
         <button class="btn btn--primary btn--block" type="submit" [disabled]="enviando()">
-          {{ enviando() ? 'Verificando…' : 'Confirmar código' }}
+          {{ (enviando() ? 'auth.verificacao.verificando' : 'auth.verificacao.confirmar') | transloco }}
         </button>
 
         <div class="stack">
           <button class="btn btn--link" type="button" (click)="alternar()">
-            {{ usandoRecuperacao() ? 'Usar o código do aplicativo' : 'Usar um código de recuperação' }}
+            {{ (usandoRecuperacao() ? 'auth.verificacao.usarApp' : 'auth.verificacao.usarRecuperacao') | transloco }}
           </button>
-          <button class="btn btn--link" type="button" (click)="sair()">Sair</button>
+          <button class="btn btn--link" type="button" (click)="sair()">{{ 'comum.sair' | transloco }}</button>
         </div>
       </form>
     </main>
@@ -55,6 +54,7 @@ import { AuthService } from '../core/auth.service';
 export class VerifyPage {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly i18n = inject(TranslocoService);
 
   protected readonly form = inject(NonNullableFormBuilder).group({
     codigo: ['', [Validators.required, Validators.maxLength(32)]],
@@ -72,7 +72,7 @@ export class VerifyPage {
   protected async verificar(): Promise<void> {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
-      this.erro.set('Informe o código.');
+      this.erro.set(this.i18n.translate('auth.verificacao.informeCodigo'));
       return;
     }
     this.erro.set('');

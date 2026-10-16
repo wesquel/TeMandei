@@ -1,43 +1,98 @@
 import { Routes } from '@angular/router';
-import { requireStatus } from './core/auth.guards';
+import { requireAdmin, requireStatus } from './core/auth.guards';
+import { Shell } from './layout/shell';
 
+/** Os `title` são chaves de tradução (ver `TranslatedTitleStrategy`). */
 export const routes: Routes = [
+  // ----- sem menu lateral: entrada no sistema
   {
     path: 'entrar',
     canActivate: [requireStatus('ANONIMO')],
     loadComponent: () => import('./pages/login-page').then((m) => m.LoginPage),
-    title: 'Entrar · Coleta',
+    title: 'titulos.entrar',
   },
   {
     path: 'cadastrar',
     canActivate: [requireStatus('ANONIMO')],
     loadComponent: () => import('./pages/register-page').then((m) => m.RegisterPage),
-    title: 'Criar conta · Coleta',
+    title: 'titulos.cadastrar',
   },
   {
     path: 'verificacao',
     canActivate: [requireStatus('MFA_REQUIRED')],
     loadComponent: () => import('./pages/verify-page').then((m) => m.VerifyPage),
-    title: 'Verificação em duas etapas · Coleta',
+    title: 'titulos.verificacao',
   },
   {
-    path: 'seguranca',
-    canActivate: [requireStatus('OK')],
-    loadComponent: () => import('./pages/security-page').then((m) => m.SecurityPage),
-    title: 'Segurança · Coleta',
+    path: 'convite/:token',
+    loadComponent: () => import('./pages/accept-invite-page').then((m) => m.AcceptInvitePage),
+    title: 'titulos.convite',
   },
-  {
-    path: 'seguranca/ativar-2fa',
-    canActivate: [requireStatus('OK')],
-    loadComponent: () => import('./pages/setup-two-factor-page').then((m) => m.SetupTwoFactorPage),
-    title: 'Ativar verificação em duas etapas · Coleta',
-  },
+
+  // ----- painel do contador (login completo), com o menu lateral
   {
     path: '',
-    pathMatch: 'full',
+    component: Shell,
     canActivate: [requireStatus('OK')],
-    loadComponent: () => import('./pages/home-page').then((m) => m.HomePage),
-    title: 'Hoje · Coleta',
+    children: [
+      {
+        path: '',
+        pathMatch: 'full',
+        loadComponent: () => import('./pages/home-page').then((m) => m.HomePage),
+        title: 'titulos.inicio',
+      },
+      {
+        path: 'clientes',
+        loadComponent: () => import('./pages/clients-list-page').then((m) => m.ClientsListPage),
+        title: 'titulos.clientes',
+      },
+      {
+        path: 'clientes/novo',
+        loadComponent: () => import('./pages/client-form-page').then((m) => m.ClientFormPage),
+        title: 'titulos.clienteNovo',
+      },
+      {
+        path: 'clientes/importar',
+        loadComponent: () => import('./pages/client-import-page').then((m) => m.ClientImportPage),
+        title: 'titulos.clientesImportar',
+      },
+      {
+        path: 'clientes/:id',
+        loadComponent: () => import('./pages/client-form-page').then((m) => m.ClientFormPage),
+        title: 'titulos.cliente',
+      },
+      {
+        path: 'modelos',
+        loadComponent: () => import('./pages/templates-list-page').then((m) => m.TemplatesListPage),
+        title: 'titulos.modelos',
+      },
+      {
+        path: 'modelos/novo',
+        loadComponent: () => import('./pages/template-edit-page').then((m) => m.TemplateEditPage),
+        title: 'titulos.modeloNovo',
+      },
+      {
+        path: 'modelos/:id',
+        loadComponent: () => import('./pages/template-edit-page').then((m) => m.TemplateEditPage),
+        title: 'titulos.modelo',
+      },
+      {
+        path: 'equipe',
+        canActivate: [requireAdmin],
+        loadComponent: () => import('./pages/team-page').then((m) => m.TeamPage),
+        title: 'titulos.equipe',
+      },
+      {
+        path: 'seguranca',
+        loadComponent: () => import('./pages/security-page').then((m) => m.SecurityPage),
+        title: 'titulos.seguranca',
+      },
+      {
+        path: 'seguranca/ativar-2fa',
+        loadComponent: () => import('./pages/setup-two-factor-page').then((m) => m.SetupTwoFactorPage),
+        title: 'titulos.ativar2fa',
+      },
+    ],
   },
   { path: '**', redirectTo: '' },
 ];

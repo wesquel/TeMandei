@@ -12,6 +12,10 @@ export const requireStatus =
     return auth.status() === required ? true : inject(Router).parseUrl(auth.homeUrl());
   };
 
+/** Telas só de administradores (equipe). O servidor também recusa; isto só evita mostrar a tela. */
+export const requireAdmin: CanActivateFn = () =>
+  inject(AuthService).usuario()?.papel === 'ADMIN' ? true : inject(Router).parseUrl('/');
+
 /** 401 no meio do uso (sessão expirada ou encerrada em outro lugar): volta para o login. */
 export const sessionExpiredInterceptor: HttpInterceptorFn = (request, next) => {
   const auth = inject(AuthService);

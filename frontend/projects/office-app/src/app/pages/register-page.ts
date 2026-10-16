@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { ApiError } from '../core/api-error';
 import { AuthService } from '../core/auth.service';
 
@@ -8,15 +9,15 @@ type Campo = 'nomeEscritorio' | 'nome' | 'email' | 'senha';
 
 @Component({
   selector: 'app-register-page',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="auth-page">
       <span class="auth-page__brand">Coleta</span>
       <form class="card auth-card" [formGroup]="form" (ngSubmit)="criar()" novalidate>
         <header class="auth-card__header">
-          <h1>Criar conta</h1>
-          <p class="text-muted">Comece a pedir documentos aos seus clientes por um link.</p>
+          <h1>{{ 'auth.cadastro.titulo' | transloco }}</h1>
+          <p class="text-muted">{{ 'auth.cadastro.subtitulo' | transloco }}</p>
         </header>
 
         @if (erro()) {
@@ -24,46 +25,49 @@ type Campo = 'nomeEscritorio' | 'nome' | 'email' | 'senha';
         }
 
         <div class="field" [class.field--error]="invalido('nomeEscritorio')">
-          <label class="field__label" for="nomeEscritorio">Nome do escritório</label>
+          <label class="field__label" for="nomeEscritorio">{{ 'auth.cadastro.nomeEscritorio' | transloco }}</label>
           <input id="nomeEscritorio" class="field__input" type="text" formControlName="nomeEscritorio"
                  autocomplete="organization" autofocus />
           @if (invalido('nomeEscritorio')) {
-            <span class="field__error">{{ mensagem('nomeEscritorio', 'Informe o nome do escritório.') }}</span>
+            <span class="field__error">{{ mensagem('nomeEscritorio', 'auth.cadastro.nomeEscritorioObrigatorio') }}</span>
           }
         </div>
 
         <div class="field" [class.field--error]="invalido('nome')">
-          <label class="field__label" for="nome">Seu nome</label>
+          <label class="field__label" for="nome">{{ 'auth.cadastro.seuNome' | transloco }}</label>
           <input id="nome" class="field__input" type="text" formControlName="nome" autocomplete="name" />
           @if (invalido('nome')) {
-            <span class="field__error">{{ mensagem('nome', 'Informe o seu nome.') }}</span>
+            <span class="field__error">{{ mensagem('nome', 'auth.cadastro.nomeObrigatorio') }}</span>
           }
         </div>
 
         <div class="field" [class.field--error]="invalido('email')">
-          <label class="field__label" for="email">E-mail</label>
+          <label class="field__label" for="email">{{ 'auth.cadastro.email' | transloco }}</label>
           <input id="email" class="field__input" type="email" formControlName="email"
                  autocomplete="username" inputmode="email" />
           @if (invalido('email')) {
-            <span class="field__error">{{ mensagem('email', 'Informe um e-mail válido.') }}</span>
+            <span class="field__error">{{ mensagem('email', 'auth.cadastro.emailInvalido') }}</span>
           }
         </div>
 
         <div class="field" [class.field--error]="invalido('senha')">
-          <label class="field__label" for="senha">Senha</label>
-          <span class="field__hint">Pelo menos 10 caracteres.</span>
+          <label class="field__label" for="senha">{{ 'auth.cadastro.senha' | transloco }}</label>
+          <span class="field__hint">{{ 'auth.cadastro.dicaSenha' | transloco }}</span>
           <input id="senha" class="field__input" type="password" formControlName="senha"
                  autocomplete="new-password" />
           @if (invalido('senha')) {
-            <span class="field__error">{{ mensagem('senha', 'A senha precisa ter pelo menos 10 caracteres.') }}</span>
+            <span class="field__error">{{ mensagem('senha', 'auth.cadastro.senhaCurta') }}</span>
           }
         </div>
 
         <button class="btn btn--primary btn--block" type="submit" [disabled]="enviando()">
-          {{ enviando() ? 'Criando…' : 'Criar conta' }}
+          {{ (enviando() ? 'auth.cadastro.criando' : 'auth.cadastro.criar') | transloco }}
         </button>
 
-        <p class="text-sm text-muted">Já tem conta? <a routerLink="/entrar">Entrar</a></p>
+        <p class="text-sm text-muted">
+          {{ 'auth.cadastro.jaTemConta' | transloco }}
+          <a routerLink="/entrar">{{ 'auth.cadastro.entrar' | transloco }}</a>
+        </p>
       </form>
     </main>
   `,
@@ -71,6 +75,7 @@ type Campo = 'nomeEscritorio' | 'nome' | 'email' | 'senha';
 export class RegisterPage {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly i18n = inject(TranslocoService);
 
   protected readonly form = inject(NonNullableFormBuilder).group({
     nomeEscritorio: ['', [Validators.required, Validators.maxLength(120)]],
@@ -88,8 +93,9 @@ export class RegisterPage {
     return (control.invalid && control.touched) || !!this.errosDoServidor()[campo];
   }
 
-  protected mensagem(campo: Campo, padrao: string): string {
-    return this.errosDoServidor()[campo] ?? padrao;
+  /** O texto do servidor (já em português) tem prioridade sobre o texto padrão do campo. */
+  protected mensagem(campo: Campo, chavePadrao: string): string {
+    return this.errosDoServidor()[campo] ?? this.t(chavePadrao);
   }
 
   protected async criar(): Promise<void> {
@@ -117,5 +123,9 @@ export class RegisterPage {
     } finally {
       this.enviando.set(false);
     }
+  }
+
+  private t(key: string): string {
+    return this.i18n.translate(key);
   }
 }

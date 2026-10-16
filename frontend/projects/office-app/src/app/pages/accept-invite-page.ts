@@ -1,0 +1,104 @@
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { ApiError } from '../core/api-error';
+import { InfoConvite, TeamApi } from '../core/api';
+import { AuthService } from '../core/auth.service';
+
+/** Página aberta pelo link do convite: o convidado só define o nome e a senha. */
+@Component({
+  selector: 'app-accept-invite-page',
+  imports: [ReactiveFormsModule, RouterLink, TranslocoPipe],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <main class="auth-page">
+      <span class="auth-page__brand">Coleta</span>
+
+      @if (carregando()) {
+        <p class="text-muted">{{ 'comum.carregando' | transloco }}</p>
+      } @else if (info(); as i) {
+        <form class="card auth-card" [formGroup]="form" (ngSubmit)="aceitar()" novalidate>
+          <header class="auth-card__header">
+            <h1>{{ 'convite.titulo' | transloco }}</h1>
+            <p class="text-muted">
+              {{ 'convite.descricao' | transloco: { escritorio: i.escritorioNome, papel: (i.papel === 'ADMIN' ? 'equipe.papelAdmin' : 'equipe.papelColab') | transloco } }}
+            </p>
+            <p class="text-sm text-muted">{{ i.email }}</p>
+          </header>
+
+          @if (erro()) {
+            <p class="alert alert--erro" role="alert">{{ erro() }}</p>
+          }
+
+          <div class="field" [class.field--error]="form.controls.nome.invalid && form.controls.nome.touched">
+            <label class="field__label" for="nome">{{ 'convite.nome' | transloco }}</label>
+            <input id="nome" class="field__input" type="text" formControlName="nome" autocomplete="name" autofocus />
+          </div>
+          <div class="field" [class.field--error]="form.controls.senha.invalid && form.controls.senha.touched">
+            <label class="field__label" for="senha">{{ 'convite.senha' | transloco }}</label>
+            <span class="field__hint">{{ 'auth.cadastro.dicaSenha' | transloco }}</span>
+            <input id="senha" class="field__input" type="password" formControlName="senha" autocomplete="new-password" />
+          </div>
+
+          <button class="btn btn--primary btn--block" type="submit" [disabled]="enviando()">
+            {{ (enviando() ? 'convite.entrando' : 'convite.aceitar') | transloco }}
+          </button>
+        </form>
+      } @else {
+        <section class="card auth-card">
+          <header class="auth-card__header">
+            <h1>{{ 'convite.invalidoTitulo' | transloco }}</h1>
+            <p class="text-muted">{{ erro() || ('convite.invalido' | transloco) }}</p>
+          </header>
+          <a class="btn btn--secondary btn--block" routerLink="/entrar">{{ 'auth.login.entrar' | transloco }}</a>
+        </section>
+      }
+    </main>
+  `,
+})
+export class AcceptInvitePage implements OnInit {
+  private readonly api = inject(TeamApi);
+  private readonly auth = inject(AuthService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+
+  private token = '';
+  protected readonly form = inject(NonNullableFormBuilder).group({
+    nome: ['', [Validators.required, Validators.maxLength(120)]],
+    senha: ['', [Validators.required, Validators.minLength(10), Validators.maxLength(128)]],
+  });
+  protected readonly info = signal<InfoConvite | null>(null);
+  protected readonly carregando = signal(true);
+  protected readonly enviando = signal(false);
+  protected readonly erro = signal('');
+
+  async ngOnInit(): Promise<void> {
+    this.token = this.route.snapshot.paramMap.get('token') ?? '';
+    try {
+      this.info.set(await this.api.inviteInfo(this.token));
+    } catch (error) {
+      this.erro.set((error as ApiError).detail);
+    } finally {
+      this.carregando.set(false);
+    }
+  }
+
+  protected async aceitar(): Promise<void> {
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
+    this.erro.set('');
+    this.enviando.set(true);
+    try {
+      const { nome, senha } = this.form.getRawValue();
+      await this.auth.acceptInvite(this.token, nome, senha);
+      await this.router.navigateByUrl(this.auth.homeUrl());
+    } catch (error) {
+      this.erro.set((error as ApiError).detail);
+    } finally {
+      this.enviando.set(false);
+    }
+  }
+}
