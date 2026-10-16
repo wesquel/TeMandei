@@ -4,6 +4,8 @@ Detalhamento de `PLANO_DESENVOLVIMENTO.md`, com as 9 decisões fechadas. As hora
 
 **Legenda:** `[x]` feito e verificado · `[~]` escrito, mas ainda não validado (depende do Docker em execução, de ferramenta a instalar ou de telas) · `[ ]` por fazer.
 
+**Regra de interface (design system).** Toda tela parte dos componentes e tokens de `design system/` (`readme.md`, `tokens/`, `Design System.dc.html`): fundo `--paper`, cartões brancos, verde-folha só para ação principal e "aceito", cinco cores de status sempre com texto, Figtree/Atkinson Hyperlegible Next/IBM Plex Mono, texto mínimo de 16 px no mobile, alvo de toque de 48 px, português do Brasil com "você" e verbo no início dos botões, caixa de frase. Antes de criar um componente novo, procurar o equivalente no design system; se não existir, criar a partir dos tokens e registrar nele. Aplica-se às tarefas 1.11, 2.9, 3.9, 3.11, 4.10, 5.9, 6.7, 7.8, 7.9 e 8.8.
+
 **Convenções:** `h` = horas estimadas · `dep.` = depende de · **[corte]** = candidata a sair se a semana estourar.
 
 > **Aviso de calendário.** Somando as tarefas, a Fase A dá cerca de **197 h**, acima da faixa de 120 a 160 h do documento. A 15–20 h por semana, isso são **10 a 13 semanas**, e não 8. Ou seja, as 2 semanas de reserva já estão comprometidas. As semanas 1, 3, 5 e 7 são as mais carregadas. A lista de cortes possíveis está no fim da Fase A.
@@ -34,7 +36,7 @@ Detalhamento de `PLANO_DESENVOLVIMENTO.md`, com as 9 decisões fechadas. As hora
 - [x] **0.4** (1,5) Registrar em `/docs/adr` as 9 decisões fechadas (uma página curta cada).
 - [x] **0.5** (0,5) Definir nome provisório do produto, pacote base Java e domínio de teste local (`*.localhost`). — *nome provisório "Coleta", pacote `br.com.coleta`; renomear quando o nome sair*
 - [ ] **0.6** (1) Combinar com um advogado de privacidade e um contador revisor (as entregas chegam nas semanas 7–8).
-- [~] **0.7** (1,5) **Spike de compatibilidade:** projeto mínimo com Java 25 e Spring Boot 4.1.x rodando com Spring Security, Spring Session JDBC, Flyway, ShedLock, Testcontainers, ArchUnit (≥ 1.4.1), Mockito (≥ 5.19), OpenPDF e Argon2 (Bouncy Castle). Anotar qualquer biblioteca que ainda não suporte Spring Framework 7 ou Java 25 e escolher a alternativa antes da semana 1. — *parcial: Spring Boot 4.1.1, Java 25, Security, Session JDBC, Flyway, Data JPA, ShedLock 7.10.1, Testcontainers e ArchUnit 1.5.1 resolvem e compilam, e o ArchUnit roda no Java 25. Faltam: subir o contexto contra o Postgres (precisa do Docker) e testar OpenPDF e Argon2 (Bouncy Castle), que ainda não foram adicionados.*
+- [~] **0.7** (1,5) **Spike de compatibilidade:** projeto mínimo com Java 25 e Spring Boot 4.1.x rodando com Spring Security, Spring Session JDBC, Flyway, ShedLock, Testcontainers, ArchUnit (≥ 1.4.1), Mockito (≥ 5.19), OpenPDF e Argon2 (Bouncy Castle). Anotar qualquer biblioteca que ainda não suporte Spring Framework 7 ou Java 25 e escolher a alternativa antes da semana 1. — *parcial: a aplicação sobe no Java 25 + Spring Boot 4.1.1 contra o Postgres com Security, Session JDBC, Flyway e Data JPA; ArchUnit roda. Faltam OpenPDF e Argon2 (Bouncy Castle), ainda não adicionados*
 
 **Pronto quando:** `java -version` mostra 25, Docker roda, o repositório existe com os ADRs e o spike compila e passa nos testes.
 
@@ -43,8 +45,8 @@ Detalhamento de `PLANO_DESENVOLVIMENTO.md`, com as 9 decisões fechadas. As hora
 ## Semana 1 — Fundação, autenticação e RLS (≈ 24 h)
 
 - [x] **1.1** (1,5) Esqueleto do backend: Spring Boot 4.1.x, Java 25, pacotes por módulo (`identity`, `clients`, `templates`, `requests`, `files`, `notifications`, `billing`, `platform`), perfil `local`. — *feito: Spring Boot 4.1.1 + Java 25, módulos e `internal`*
-- [~] **1.2** (1,5) `docker-compose`: Postgres, Mailpit, Nginx (`/` e `/api/*` na mesma origem), healthchecks e volumes. — *escrito e `docker compose config` válido; falta subir com o Docker Desktop em execução*
-- [~] **1.3** (2) Flyway com baseline e convenção de migração. Script de inicialização com **3 papéis**: dono (migrações), aplicação (sem privilégio de dono) e sistema (jobs e operador). *dep. 1.2* — *script de papéis (`docker/postgres/init/01-roles.sh`) e `V1__rls_helpers.sql` escritos; falta rodar contra o Postgres*
+- [x] **1.2** (1,5) `docker-compose`: Postgres, Mailpit, Nginx (`/` e `/api/*` na mesma origem), healthchecks e volumes. — *validado em 2026-10-16: Postgres 17, Mailpit e Nginx sobem saudáveis; `/api/` chega ao backend pelo gateway*
+- [x] **1.3** (2) Flyway com baseline e convenção de migração. Script de inicialização com **3 papéis**: dono (migrações), aplicação (sem privilégio de dono) e sistema (jobs e operador). *dep. 1.2* — *validado: papéis `coleta_owner`/`coleta_app`/`coleta_system` criados com os atributos certos; Flyway aplica V1 (função de RLS) e V2 (Spring Session) como dono; o papel da aplicação não consegue criar tabela*
 - [x] **1.4** (1) Interfaces das portas (`FileStorage`, `EmailSender`, `VirusScanner`, `PaymentGateway`, `NotificationChannel`, `Clock`) com adaptadores vazios (`NoopVirusScanner`). — *portas `FileStorage`, `VirusScanner`, `EmailSender`, `NotificationChannel`, `PaymentGateway` e `Clock`; `NoopVirusScanner`*
 - [x] **1.5** (1,5) ArchUnit com as 5 regras da decisão 4; teste que **falha** de propósito ao violar cada regra. — *regras + 7 testes que provam que elas falham quando violadas*
 - [~] **1.6** (2) `make check`: build, testes, varredura de dependências, gitleaks e hook de pré-commit. — *`make check`, `make secrets`, `make scan` e hook de pré-commit prontos; falta instalar gitleaks e rodar a varredura de dependências*
