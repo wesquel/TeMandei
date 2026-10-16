@@ -1,0 +1,143 @@
+/*
+ * Componentes do design system "Coleta", escritos a partir de `design system/Design System.dc.html`.
+ * Usam apenas os tokens de `tokens/*.css`. Alvo de toque minimo de 48 px; texto minimo de 16 px no mobile.
+ * Regra: antes de criar um componente novo, procure o equivalente aqui e no design system.
+ */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink-1);
+  font: var(--text-md);
+  -webkit-font-smoothing: antialiased;
+}
+
+a { color: var(--primary-ink); text-underline-offset: 3px; }
+a:hover { color: var(--primary); }
+
+h1, h2, h3 { font-family: var(--font-display); margin: 0; color: var(--ink-1); }
+h1 { font: var(--text-h1); }
+h2 { font: var(--text-h2); }
+h3 { font: var(--text-h3); }
+p { margin: 0; }
+
+.text-muted { color: var(--ink-2); }
+.text-sm { font: var(--text-sm); }
+.mono { font: var(--text-mono); }
+
+/* ---------------------------------------------------------------- Botões */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 12px;
+  font: 600 16px/1 var(--font-display);
+  cursor: pointer;
+  text-decoration: none;
+  transition: background 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+}
+.btn:active:not(:disabled) { transform: scale(0.98); }
+.btn:focus-visible { outline: 3px solid var(--primary-soft); outline-offset: 2px; box-shadow: 0 0 0 1px var(--primary); }
+.btn:disabled { cursor: not-allowed; background: var(--na-bg); color: var(--ink-3); border-color: transparent; }
+
+.btn--primary { background: var(--primary); color: #fff; }
+.btn--primary:hover:not(:disabled) { background: var(--primary-hover); }
+
+.btn--secondary { background: var(--surface); color: var(--ink-1); border: 1px solid var(--line-strong); }
+.btn--secondary:hover:not(:disabled) { background: var(--surface-sunken); }
+
+.btn--link {
+  padding: 0 14px;
+  background: transparent;
+  color: var(--ink-2);
+  font: 500 16px/1 var(--font-body);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.btn--link:hover:not(:disabled) { color: var(--ink-1); background: transparent; }
+
+.btn--block { width: 100%; }
+
+/* ---------------------------------------------------------------- Campos */
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field__label { font: 600 15px/1.3 var(--font-display); color: var(--ink-1); }
+.field__hint { font: 400 14px/1.45 var(--font-body); color: var(--ink-2); }
+.field__input {
+  height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  font: 400 16px/1 var(--font-body);
+  color: var(--ink-1);
+  outline: none;
+  width: 100%;
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+.field__input::placeholder { color: var(--ink-3); }
+.field__input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+.field__input--code { font: 500 24px/1 var(--font-mono); letter-spacing: 0.3em; text-align: center; }
+.field--error .field__input { border-color: var(--correcao-dot); }
+.field--error .field__input:focus { box-shadow: 0 0 0 3px var(--correcao-bg); }
+.field__error { font: 400 14px/1.4 var(--font-body); color: var(--correcao-fg); }
+
+/* ---------------------------------------------------------------- Cartão e alertas */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: var(--shadow-1, none);
+}
+
+.alert {
+  padding: 12px 14px;
+  border-radius: 12px;
+  font: 400 15px/1.45 var(--font-body);
+}
+.alert--erro { background: var(--correcao-bg); color: var(--correcao-fg); }
+.alert--info { background: var(--enviado-bg); color: var(--enviado-fg); }
+.alert--ok { background: var(--aceito-bg); color: var(--aceito-fg); }
+.alert--aviso { background: var(--pendente-bg); color: var(--pendente-fg); }
+
+/* ---------------------------------------------------------------- Layout de autenticação */
+.auth-page {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  padding: 24px 16px;
+}
+.auth-page__brand { font: 600 28px/1 var(--font-display); letter-spacing: -0.01em; color: var(--ink-1); }
+.auth-card { width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: 20px; }
+.auth-card__header { display: flex; flex-direction: column; gap: 6px; }
+.stack { display: flex; flex-direction: column; gap: 16px; }
+
+/* Códigos de recuperação */
+.code-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--surface-sunken);
+  border: 1px solid var(--line);
+}
+.code-grid span { font: var(--text-mono); font-size: 15px; letter-spacing: 0.04em; }
+
+.check { display: flex; gap: 12px; align-items: flex-start; font: var(--text-md); cursor: pointer; }
+.check input { width: 22px; height: 22px; margin-top: 1px; accent-color: var(--primary); flex: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}

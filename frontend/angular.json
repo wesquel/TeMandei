@@ -53,9 +53,21 @@
             ],
             "styles": [
               "shared/design/tokens/colors.css",
+              "shared/design/tokens/colors.fallback.css",
               "shared/design/tokens/typography.css",
               "shared/design/tokens/spacing.css",
+              "node_modules/@fontsource/figtree/latin-500.css",
+              "node_modules/@fontsource/figtree/latin-600.css",
+              "node_modules/@fontsource/figtree/latin-700.css",
+              "node_modules/@fontsource/atkinson-hyperlegible-next/latin-400.css",
+              "node_modules/@fontsource/atkinson-hyperlegible-next/latin-500.css",
+              "node_modules/@fontsource/atkinson-hyperlegible-next/latin-700.css",
+              "shared/design/components.css",
               "projects/office-app/src/styles.scss"
+            ],
+            "allowedCommonJsDependencies": [
+              "qrcode",
+              "dijkstrajs"
             ]
           },
           "configurations": {
@@ -99,7 +111,8 @@
             "allowedHosts": [
               "localhost",
               "host.docker.internal"
-            ]
+            ],
+            "proxyConfig": "projects/office-app/proxy.conf.json"
           }
         }
       }
@@ -151,8 +164,16 @@
             ],
             "styles": [
               "shared/design/tokens/colors.css",
+              "shared/design/tokens/colors.fallback.css",
               "shared/design/tokens/typography.css",
               "shared/design/tokens/spacing.css",
+              "node_modules/@fontsource/figtree/latin-500.css",
+              "node_modules/@fontsource/figtree/latin-600.css",
+              "node_modules/@fontsource/figtree/latin-700.css",
+              "node_modules/@fontsource/atkinson-hyperlegible-next/latin-400.css",
+              "node_modules/@fontsource/atkinson-hyperlegible-next/latin-500.css",
+              "node_modules/@fontsource/atkinson-hyperlegible-next/latin-700.css",
+              "shared/design/components.css",
               "projects/client-page/src/styles.scss"
             ],
             "baseHref": "/r/"

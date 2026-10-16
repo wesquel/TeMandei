@@ -1,0 +1,29 @@
+import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
+import { inject } from '@angular/core';
+import { CanActivateFn, Router } from '@angular/router';
+import { catchError, throwError } from 'rxjs';
+import { AuthService, AuthStatus } from './auth.service';
+
+/** Só deixa entrar quem está exatamente neste estágio; os demais vão para a tela do estágio deles. */
+export const requireStatus =
+  (required: AuthStatus): CanActivateFn =>
+  () => {
+    const auth = inject(AuthService);
+    return auth.status() === required ? true : inject(Router).parseUrl(auth.homeUrl());
+  };
+
+/** 401 no meio do uso (sessão expirada ou encerrada em outro lugar): volta para o login. */
+export const sessionExpiredInterceptor: HttpInterceptorFn = (request, next) => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+  return next(request).pipe(
+    catchError((error: unknown) => {
+      const isAuthCall = request.url.startsWith('/api/auth/');
+      if (error instanceof HttpErrorResponse && error.status === 401 && !isAuthCall && auth.status() !== 'ANONIMO') {
+        auth.expire();
+        void router.navigateByUrl('/entrar');
+      }
+      return throwError(() => error);
+    }),
+  );
+};

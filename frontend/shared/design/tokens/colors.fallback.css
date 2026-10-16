@@ -1,0 +1,31 @@
+/* GERADO por tools/oklch_fallback.py. Nao edite. Vale so em navegadores sem suporte a oklch(). */
+@supports not (color: oklch(0.5 0.1 100)) {
+  :root {
+    --paper: #fcfaf5;
+    --surface-sunken: #f6f3ec;
+    --ink-1: #30271f;
+    --ink-2: #60564e;
+    --ink-3: #7b736c;
+    --line: #e5e1d9;
+    --line-strong: #cfcac1;
+    --primary: #2a7257;
+    --primary-hover: #136147;
+    --primary-soft: #ddf5e9;
+    --primary-ink: #0a553d;
+    --pendente-bg: #fff0d0;
+    --pendente-fg: #7e4f04;
+    --pendente-dot: #e1a035;
+    --enviado-bg: #e0f1fe;
+    --enviado-fg: #225984;
+    --enviado-dot: #478cc4;
+    --aceito-bg: #ddf5e9;
+    --aceito-fg: #0a553d;
+    --aceito-dot: #389469;
+    --correcao-bg: #ffe8e0;
+    --correcao-fg: #993c25;
+    --correcao-dot: #d46246;
+    --na-bg: #f0eeeb;
+    --na-fg: #615d58;
+    --na-dot: #a39d98;
+  }
+}
