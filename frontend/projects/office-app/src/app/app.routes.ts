@@ -21,8 +21,14 @@ export const routes: Routes = [
     title: 'Verificação em duas etapas · Coleta',
   },
   {
-    path: 'ativar-2fa',
-    canActivate: [requireStatus('MFA_SETUP_REQUIRED')],
+    path: 'seguranca',
+    canActivate: [requireStatus('OK')],
+    loadComponent: () => import('./pages/security-page').then((m) => m.SecurityPage),
+    title: 'Segurança · Coleta',
+  },
+  {
+    path: 'seguranca/ativar-2fa',
+    canActivate: [requireStatus('OK')],
     loadComponent: () => import('./pages/setup-two-factor-page').then((m) => m.SetupTwoFactorPage),
     title: 'Ativar verificação em duas etapas · Coleta',
   },

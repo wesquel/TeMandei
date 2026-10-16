@@ -4,7 +4,7 @@ import { Observable, firstValueFrom } from 'rxjs';
 import { ApiError, toApiError } from './api-error';
 
 /** ANONIMO = sem sessão; os demais vêm da API (OK = login completo). */
-export type AuthStatus = 'ANONIMO' | 'MFA_REQUIRED' | 'MFA_SETUP_REQUIRED' | 'OK';
+export type AuthStatus = 'ANONIMO' | 'MFA_REQUIRED' | 'OK';
 
 export interface Usuario {
   id: string;
@@ -24,6 +24,12 @@ export interface TwoFactorSetup {
   otpauthUri: string;
 }
 
+/** Estado do 2FA da conta (tela de Segurança). */
+export interface TwoFactorStatus {
+  ativo: boolean;
+  codigosRecuperacaoRestantes: number;
+}
+
 export interface RegisterData {
   nomeEscritorio: string;
   nome: string;
@@ -34,7 +40,6 @@ export interface RegisterData {
 const HOME_BY_STATUS: Record<AuthStatus, string> = {
   ANONIMO: '/entrar',
   MFA_REQUIRED: '/verificacao',
-  MFA_SETUP_REQUIRED: '/ativar-2fa',
   OK: '/',
 };
 
@@ -72,6 +77,15 @@ export class AuthService {
     this.apply(await this.call(this.http.post<SessionResponse>('/api/auth/2fa/verify', { codigo })));
   }
 
+  twoFactorStatus(): Promise<TwoFactorStatus> {
+    return this.call(this.http.get<TwoFactorStatus>('/api/auth/2fa/status'));
+  }
+
+  /** Desativar exige a senha e um código válido (do aplicativo ou de recuperação). */
+  disableTwoFactor(senha: string, codigo: string): Promise<TwoFactorStatus> {
+    return this.call(this.http.post<TwoFactorStatus>('/api/auth/2fa/disable', { senha, codigo }));
+  }
+
   setupTwoFactor(): Promise<TwoFactorSetup> {
     return this.call(this.http.post<TwoFactorSetup>('/api/auth/2fa/setup', {}));
   }
@@ -81,8 +95,6 @@ export class AuthService {
     const response = await this.call(
       this.http.post<{ status: 'OK'; codigosRecuperacao: string[] }>('/api/auth/2fa/confirm', { codigo }),
     );
-    // Só marca a sessão como completa; a tela decide quando seguir, depois de mostrar os códigos.
-    this.status.set(response.status);
     return response.codigosRecuperacao;
   }
 

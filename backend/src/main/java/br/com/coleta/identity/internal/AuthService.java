@@ -52,6 +52,9 @@ class AuthService {
     record TwoFactorConfirmation(List<String> recoveryCodes) {
     }
 
+    record TwoFactorStatus(boolean active, int recoveryCodesLeft) {
+    }
+
     // ---------------------------------------------------------------- cadastro
 
     Outcome register(String officeName, String name, String email, String password) {
@@ -71,7 +74,7 @@ class AuthService {
                 store.insertEscritorio(officeId, officeName.trim());
                 store.insertUsuario(userId, officeId, name.trim(), normalizedEmail, hash, Papel.ADMIN);
                 return new Outcome(new AuthenticatedUser(userId, officeId, name.trim(), normalizedEmail, Papel.ADMIN),
-                        AuthStage.MFA_SETUP_REQUIRED);
+                        AuthStage.FULL);
             }));
         } catch (DuplicateKeyException e) {
             throw new EmailAlreadyRegisteredException();
@@ -96,9 +99,8 @@ class AuthService {
             throw failedAttempt(user, now, new InvalidCredentialsException());
         }
 
-        AuthStage stage = user.totpConfirmado()
-                ? AuthStage.MFA_REQUIRED
-                : (user.papel() == Papel.ADMIN ? AuthStage.MFA_SETUP_REQUIRED : AuthStage.FULL);
+        // O 2FA e opcional (ADR 0012): so quem ativou passa pela etapa do codigo.
+        AuthStage stage = user.totpConfirmado() ? AuthStage.MFA_REQUIRED : AuthStage.FULL;
         // Com 2FA, o contador de falhas so zera quando o codigo tambem estiver correto.
         if (stage != AuthStage.MFA_REQUIRED) {
             inOffice(user.escritorioId(), () -> tx.execute(status -> {
@@ -121,27 +123,47 @@ class AuthService {
         if (!user.totpConfirmado()) {
             throw new TwoFactorStateException("DOIS_FATORES_NAO_ATIVO", "A verificação em duas etapas não está ativa.");
         }
-        String trimmed = code.trim();
-        boolean ok;
-        if (trimmed.matches("\\d{6}")) {
-            OptionalLong step = Totp.verify(cipher.decrypt(user.segredo2fa()), trimmed, now, user.ultimoPassoTotp());
-            ok = step.isPresent();
-            if (ok) {
-                inOffice(user.escritorioId(), () -> tx.execute(status -> {
-                    store.saveLastTotpStep(user.escritorioId(), user.id(), step.getAsLong());
-                    return null;
-                }));
-            }
-        } else if (RecoveryCodes.looksLikeRecoveryCode(trimmed)) {
-            ok = inOffice(user.escritorioId(), () -> tx.execute(status ->
-                    store.consumeRecoveryCode(user.escritorioId(), user.id(), RecoveryCodes.hash(trimmed))));
-        } else {
-            ok = false;
-        }
+        boolean ok = checkSecondFactor(user, code, now);
         if (!ok) {
             throw failedAttempt(user, now, new InvalidCodeException());
         }
         inOffice(user.escritorioId(), () -> tx.execute(status -> {
+            store.registerSuccess(user.escritorioId(), user.id(), now);
+            return null;
+        }));
+    }
+
+    /** Estado do 2FA da conta, para a tela de Seguranca. */
+    TwoFactorStatus twoFactorStatus(AuthenticatedUser principal) {
+        UserRecord user = loadUser(principal);
+        int remaining = user.totpConfirmado()
+                ? inOffice(user.escritorioId(), () -> tx.execute(status ->
+                        store.countUnusedRecoveryCodes(user.escritorioId(), user.id())))
+                : 0;
+        return new TwoFactorStatus(user.totpConfirmado(), remaining);
+    }
+
+    /**
+     * Desativa o 2FA. Exige a senha E um segundo fator valido (codigo do aplicativo ou de recuperacao),
+     * para que uma sessao esquecida aberta nao consiga enfraquecer a conta.
+     */
+    void disableTwoFactor(AuthenticatedUser principal, String password, String code) {
+        Instant now = clock.instant();
+        UserRecord user = loadUser(principal);
+        if (!user.totpConfirmado()) {
+            throw new TwoFactorStateException("DOIS_FATORES_NAO_ATIVO", "A verificação em duas etapas não está ativa.");
+        }
+        if (user.lockedAt(now)) {
+            throw new AccountLockedException(Duration.between(now, user.bloqueadoAte()));
+        }
+        if (!hasher.matches(password, user.senhaHash())) {
+            throw failedAttempt(user, now, new IncorrectPasswordException());
+        }
+        if (!checkSecondFactor(user, code, now)) {
+            throw failedAttempt(user, now, new InvalidCodeException());
+        }
+        inOffice(user.escritorioId(), () -> tx.execute(status -> {
+            store.disableTotp(user.escritorioId(), user.id());
             store.registerSuccess(user.escritorioId(), user.id(), now);
             return null;
         }));
@@ -197,6 +219,28 @@ class AuthService {
     }
 
     // ----------------------------------------------------------------- apoio
+
+    /** Confere o codigo do aplicativo (6 digitos) ou um codigo de recuperacao; ja registra o uso. */
+    private boolean checkSecondFactor(UserRecord user, String code, Instant now) {
+        String trimmed = code.trim();
+        boolean ok;
+        if (trimmed.matches("\\d{6}")) {
+            OptionalLong step = Totp.verify(cipher.decrypt(user.segredo2fa()), trimmed, now, user.ultimoPassoTotp());
+            ok = step.isPresent();
+            if (ok) {
+                inOffice(user.escritorioId(), () -> tx.execute(status -> {
+                    store.saveLastTotpStep(user.escritorioId(), user.id(), step.getAsLong());
+                    return null;
+                }));
+            }
+        } else if (RecoveryCodes.looksLikeRecoveryCode(trimmed)) {
+            ok = inOffice(user.escritorioId(), () -> tx.execute(status ->
+                    store.consumeRecoveryCode(user.escritorioId(), user.id(), RecoveryCodes.hash(trimmed))));
+        } else {
+            ok = false;
+        }
+        return ok;
+    }
 
     private UserRecord loadUser(AuthenticatedUser principal) {
         return inOffice(principal.escritorioId(), () -> tx.execute(status ->

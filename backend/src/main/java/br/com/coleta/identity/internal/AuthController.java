@@ -59,6 +59,12 @@ class AuthController {
         return new SessionResponse(AuthStage.FULL.apiStatus(), UserView.of(user));
     }
 
+    @GetMapping("/2fa/status")
+    TwoFactorStatusResponse twoFactorStatus(@AuthenticationPrincipal AuthenticatedUser user) {
+        AuthService.TwoFactorStatus status = auth.twoFactorStatus(user);
+        return new TwoFactorStatusResponse(status.active(), status.recoveryCodesLeft());
+    }
+
     @PostMapping("/2fa/setup")
     TwoFactorSetupResponse setup(@AuthenticationPrincipal AuthenticatedUser user) {
         AuthService.TwoFactorSetup setup = auth.beginTwoFactorSetup(user);
@@ -72,6 +78,15 @@ class AuthController {
         AuthService.TwoFactorConfirmation confirmation = auth.confirmTwoFactor(user, body.codigo());
         sessions.establish(request, response, user, AuthStage.FULL);
         return new TwoFactorConfirmResponse(AuthStage.FULL.apiStatus(), confirmation.recoveryCodes());
+    }
+
+    @PostMapping("/2fa/disable")
+    TwoFactorStatusResponse disable(@AuthenticationPrincipal AuthenticatedUser user,
+                                    @Valid @RequestBody DisableTwoFactorRequest body, HttpServletRequest request,
+                                    HttpServletResponse response) {
+        auth.disableTwoFactor(user, body.senha(), body.codigo());
+        sessions.establish(request, response, user, AuthStage.FULL);
+        return new TwoFactorStatusResponse(false, 0);
     }
 
     @GetMapping("/me")

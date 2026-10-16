@@ -107,6 +107,25 @@ class UserStore {
                 .update();
     }
 
+    /** Desativa o 2FA: apaga o segredo, o passo usado e todos os codigos de recuperacao. */
+    void disableTotp(UUID escritorioId, UUID userId) {
+        jdbc.sql("""
+                        update usuario set segredo_2fa = null, totp_confirmado = false, ultimo_passo_totp = null
+                        where id = :id and escritorio_id = :escritorio""")
+                .param("id", userId).param("escritorio", escritorioId)
+                .update();
+        jdbc.sql("delete from codigo_recuperacao where usuario_id = :u and escritorio_id = :e")
+                .param("u", userId).param("e", escritorioId).update();
+    }
+
+    int countUnusedRecoveryCodes(UUID escritorioId, UUID userId) {
+        return jdbc.sql("""
+                        select count(*) from codigo_recuperacao
+                        where usuario_id = :u and escritorio_id = :e and usado_em is null""")
+                .param("u", userId).param("e", escritorioId)
+                .query(Integer.class).single();
+    }
+
     void saveLastTotpStep(UUID escritorioId, UUID userId, long step) {
         jdbc.sql("update usuario set ultimo_passo_totp = :passo where id = :id and escritorio_id = :escritorio")
                 .param("passo", step)

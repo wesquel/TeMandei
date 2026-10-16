@@ -17,7 +17,7 @@ import { AuthService } from '../core/auth.service';
           <header class="auth-card__header">
             <h1>Ative a verificação em duas etapas</h1>
             <p class="text-muted">
-              Administradores precisam dela para proteger os documentos dos seus clientes.
+              Com ela, mesmo que alguém descubra a sua senha, não consegue entrar sem o seu celular.
             </p>
           </header>
 
@@ -51,7 +51,7 @@ import { AuthService } from '../core/auth.service';
           <button class="btn btn--primary btn--block" type="submit" [disabled]="enviando() || !segredo()">
             {{ enviando() ? 'Confirmando…' : 'Ativar verificação' }}
           </button>
-          <button class="btn btn--link" type="button" (click)="sair()">Sair</button>
+          <button class="btn btn--link" type="button" (click)="cancelar()">Cancelar</button>
         </form>
       } @else {
         <section class="card auth-card">
@@ -150,11 +150,10 @@ export class SetupTwoFactorPage implements OnInit {
   }
 
   protected async continuar(): Promise<void> {
-    await this.router.navigateByUrl(this.auth.homeUrl());
+    await this.router.navigateByUrl('/seguranca');
   }
 
-  protected async sair(): Promise<void> {
-    await this.auth.logout();
-    await this.router.navigateByUrl('/entrar');
+  protected async cancelar(): Promise<void> {
+    await this.router.navigateByUrl('/seguranca');
   }
 }

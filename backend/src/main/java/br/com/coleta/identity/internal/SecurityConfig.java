@@ -26,8 +26,8 @@ import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
  * Seguranca HTTP (decisao 2): sessao por cookie no Spring Session JDBC, CSRF por cookie legivel pelo
  * Angular (XSRF-TOKEN / X-XSRF-TOKEN), 401 em JSON em vez de redirecionar para uma tela de login.
  * <p>
- * Permissoes: as rotas do 2FA aceitam sessoes parciais; todo o resto de /api exige o papel, que so e
- * concedido depois do 2FA.
+ * Permissoes: so a validacao do codigo aceita a sessao parcial (senha certa, 2FA ativo, codigo pendente);
+ * todo o resto de /api exige o papel, que so e concedido depois dessa etapa.
  */
 @Configuration
 class SecurityConfig {
@@ -66,8 +66,7 @@ class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
                         .requestMatchers("/api/auth/me", "/api/auth/logout").authenticated()
                         .requestMatchers("/api/auth/2fa/verify").hasAuthority(AuthStage.AUTHORITY_VERIFY)
-                        .requestMatchers("/api/auth/2fa/setup", "/api/auth/2fa/confirm").hasAnyAuthority(
-                                AuthStage.AUTHORITY_SETUP, "ROLE_ADMIN", "ROLE_COLAB")
+                        // status, setup, confirm e disable caem na regra abaixo: exigem login completo
                         .requestMatchers("/api/**").hasAnyRole("ADMIN", "COLAB")
                         .anyRequest().denyAll())
                 .addFilterBefore(new AbsoluteSessionTimeoutFilter(clock, properties.sessionMaxAge()),

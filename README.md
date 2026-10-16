@@ -30,7 +30,7 @@ JDK 25 (`JAVA_HOME`), Maven 3.9+, Node 24+, Docker Desktop **ligado**, `make`.
 
 ## Testar localmente (estado da semana 1)
 
-A semana 1 entrega **cadastro, login com sessão, verificação em duas etapas (2FA) e isolamento entre
+A semana 1 entrega **cadastro, login com sessão, verificação em duas etapas (2FA, **opcional**) e isolamento entre
 escritórios no banco (RLS)**. O painel "Hoje" e as demais telas chegam nas próximas semanas.
 
 ### 1. Subir tudo
@@ -48,16 +48,18 @@ Conferência rápida: `http://localhost:8080/actuator/health` deve responder `{"
 1. Abra o endereço: você é levado para **Entrar**. Clique em **Criar conta**.
 2. Teste uma senha fraca (`1234567890`): deve aparecer "Essa senha é muito comum". Depois use uma senha boa
    (10+ caracteres) e crie a conta.
-3. Você cai em **Ative a verificação em duas etapas** (administradores são obrigados a ativar). Escaneie o QR com
-   Google Authenticator, Microsoft Authenticator ou Authy.
+3. Você entra **direto** na tela inicial: o 2FA não é obrigatório. Aparece o lembrete "Proteja a sua conta".
+   Clique em **Sair** e entre de novo: também entra direto.
+4. Clique em **Ativar agora** (ou em **Segurança**). A tela mostra o 2FA desativado; clique em **Ativar verificação em duas
+   etapas** e escaneie o QR com Google Authenticator, Microsoft Authenticator ou Authy. Recarregar a tela mantém a mesma chave.
    *Sem celular:* copie a **chave** mostrada na tela e rode `node e2e/totp.mjs SUACHAVE` no terminal.
-4. Digite o código de 6 dígitos. A tela seguinte mostra **8 códigos de recuperação** (aparecem uma única vez). Marque
-   "Guardei os códigos" e clique em **Continuar**.
-5. Você chega à tela inicial, logado. Recarregue a página: a sessão continua.
-6. Clique em **Sair** e entre de novo: agora ele pede o **código do aplicativo**. Tente repetir o código que você acabou
-   de usar: é recusado (cada código só vale uma vez); o código do próximo passo (30 s) entra.
+5. Digite o código de 6 dígitos. A tela seguinte mostra **8 códigos de recuperação** (aparecem uma única vez). Marque
+   "Guardei os códigos" e clique em **Continuar**: a tela de Segurança passa a mostrar o 2FA **ativado**.
+6. **Sair** e entrar de novo: agora ele pede o **código do aplicativo**. Tente repetir o código que você acabou de usar:
+   é recusado (cada código só vale uma vez); o código do próximo passo (30 s) entra.
 7. Sair e entrar usando **Usar um código de recuperação**: entra uma vez; o mesmo código depois é recusado.
-8. Erre a senha 5 vezes seguidas: a conta é bloqueada por alguns minutos ("Muitas tentativas…"), e o tempo cresce a cada nova falha.
+8. Em **Segurança**, desative o 2FA: exige a **senha** e um código (do aplicativo ou de recuperação). Depois disso o login volta a ser direto.
+9. Erre a senha 5 vezes seguidas: a conta é bloqueada por alguns minutos ("Muitas tentativas…"), e o tempo cresce a cada nova falha.
 
 ### 3. Conferir o que o banco guardou (e o RLS)
 
@@ -77,9 +79,9 @@ para o Angular. Em Network, nenhuma requisição vai a domínio externo (as font
 ### 4. Testes automáticos
 
 ```
-make check      # backend (64 testes: arquitetura, TOTP, RLS e fluxo completo por HTTP; sobe um Postgres
+make check      # backend (69 testes: arquitetura, TOTP, RLS e fluxo completo por HTTP; sobe um Postgres
                 # em contêiner, então precisa do Docker) + build de produção dos dois frontends
-make e2e        # fluxo completo no navegador (25 verificações); precisa de make up, make backend e make front
+make e2e        # fluxo completo no navegador (32 verificações); precisa de make up, make backend e make front
 make secrets    # procura segredos no histórico e nos arquivos (gitleaks via Docker)
 make scan       # vulnerabilidades em dependências Maven e npm (Trivy via Docker); falha se houver HIGH/CRITICAL
 ```

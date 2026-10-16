@@ -30,6 +30,15 @@ record CodeRequest(
         @NotBlank(message = "Informe o código.") @Size(max = 32, message = "Código inválido.") String codigo) {
 }
 
+record DisableTwoFactorRequest(
+        @NotBlank(message = "Informe a sua senha.") @Size(max = 128) String senha,
+        @NotBlank(message = "Informe o código.") @Size(max = 32, message = "Código inválido.") String codigo) {
+}
+
+/** Estado do 2FA para a tela de Seguranca. */
+record TwoFactorStatusResponse(boolean ativo, int codigosRecuperacaoRestantes) {
+}
+
 record UserView(UUID id, UUID escritorioId, String nome, String email, String papel) {
 
     static UserView of(AuthenticatedUser user) {
@@ -37,7 +46,7 @@ record UserView(UUID id, UUID escritorioId, String nome, String email, String pa
     }
 }
 
-/** {@code status}: OK, MFA_REQUIRED (digitar o codigo) ou MFA_SETUP_REQUIRED (ativar o 2FA). */
+/** {@code status}: OK (login completo) ou MFA_REQUIRED (2FA ativo: falta digitar o codigo). */
 record SessionResponse(String status, UserView usuario) {
 }
 

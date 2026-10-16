@@ -192,7 +192,7 @@ Status: **item** Pendente → Enviado → Aceito | Correção pedida | Não se a
 
 **Fase A (aplicação)**
 - Tipo conferido pelos bytes; lista de tipos permitida; nunca renderizar HTML/SVG enviado; limites por arquivo, solicitação e plano.
-- Senhas com Argon2id, bloqueio progressivo, sessões que expiram, alerta de login em dispositivo novo, 2FA obrigatória para administradores.
+- Senhas com Argon2id, bloqueio progressivo, sessões que expiram, alerta de login em dispositivo novo, 2FA opcional ativável na tela de Segurança (ADR 0012; política "exigir 2FA" por escritório antes do mercado externo).
 - Token só como hash; links com validade e revogação; rate limit por link e IP.
 - Logs sem dados pessoais; nenhum rastreador na página do cliente; aviso de retenção visível.
 - Varredura de dependências e de segredos no `make check`.
@@ -328,7 +328,7 @@ Aprovações do SES (saída do sandbox), da conta do gateway e do domínio levam
 - [ ] Nenhum bucket público; bloqueio de acesso público na conta; verificação diária
 - [ ] `FileStorageContractTest` verde no adaptador S3
 - [ ] SES fora do sandbox, domínio autenticado, bounces tratados
-- [ ] 2FA obrigatória para administradores; conta raiz protegida; sem chaves fixas
+- [ ] MFA na conta raiz da AWS; sem chaves fixas
 - [ ] Backup do RDS com restauração testada
 - [ ] Deploy e rollback ensaiados; alarmes e AWS Budgets ativos
 - [ ] Pentest externo agendado antes de escalar além dos pilotos
@@ -366,7 +366,7 @@ Metas (minhas, a calibrar): página do cliente final carrega em poucos segundos 
 **Antes da Fase B**
 7. ~~Gateway de pagamento~~ — **Decidido: Asaas para o MVP brasileiro, implementado só depois do `FakeGateway`.** Ordem: (1) `FakeGateway` completo na semana 7 da Fase A; (2) adaptador Asaas na B3, mapeando os mesmos eventos. Stripe fica como candidato para o mercado externo (Fase 6), via novo adaptador. Cuidados já previstos: webhook que grava e responde 200 rápido e processa de forma assíncrona, idempotência pelo `id` do evento, tolerância a campos novos, job de reconciliação que consulta o status das assinaturas, estado "atrasada" voltando a "ativa", trial de 14 dias modelado como primeira cobrança vencendo em 14 dias (validar no sandbox) e emissão de NFS-e por assinatura (confirmar município e código de serviço com o contador). Confirmar as taxas do contrato na conta Asaas.
 8. ~~Antivírus~~ — **Decidido: sem antivírus no MVP** (GuardDuty descartado por custo variável; ClamAV descartado pelo custo de servidor e de operação). A porta `VirusScanner` e a coluna `status_av` ficam reservadas (`NOT_SCANNED`), para ligar um motor depois sem refazer o fluxo. Compensações: validações estruturais da seção 4.9, lista de tipos sem executáveis nem macros, recodificação de imagens, download sempre como anexo, aviso "sem antivírus" na interface e nos Termos. **Risco residual aceito:** PDF, XLSX ou imagem com exploração de vulnerabilidade do leitor do escritório. Reavaliar ao chegar na Fase 4, ao ter a segunda instância (~300 clientes), ou se um cliente exigir.
-9. ~~Login com Google~~ — **Decidido: fora do MVP.** Reconsiderar na Fase 4 se os pilotos apontarem o cadastro por e-mail e senha como obstáculo. Regras para quando entrar: vincular conta só com e-mail verificado pelo Google e usuário já autenticado pelo outro método; TOTP continua obrigatório para administradores.
+9. ~~Login com Google~~ — **Decidido: fora do MVP.** Reconsiderar na Fase 4 se os pilotos apontarem o cadastro por e-mail e senha como obstáculo. Regras para quando entrar: vincular conta só com e-mail verificado pelo Google e usuário já autenticado pelo outro método; o 2FA próprio continua opcional (ADR 0012).
 
 ---
 

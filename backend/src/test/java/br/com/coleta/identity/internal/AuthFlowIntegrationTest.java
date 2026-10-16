@@ -97,21 +97,35 @@ class AuthFlowIntegrationTest extends PostgresTestBase {
     // ------------------------------------------------------------- cadastro
 
     @Test
-    void registerCreatesAdminWithArgon2idHashAndRequiresTwoFactorSetup() throws SQLException {
+    void registerCreatesAdminWithArgon2idHashAndLogsInWithoutForcingTwoFactor() throws SQLException {
         ApiClient api = client();
         String email = newEmail();
 
         ApiClient.Response response = register(api, email);
 
         assertThat(response.status()).isEqualTo(201);
-        assertThat(response.text("status")).isEqualTo("MFA_SETUP_REQUIRED");
+        assertThat(response.text("status")).isEqualTo("OK");
         assertThat(response.body().path("usuario").path("papel").asString("")).isEqualTo("ADMIN");
         assertThat(response.body().path("usuario").has("senhaHash")).isFalse();
-        assertThat(api.get("/api/auth/me").text("status")).isEqualTo("MFA_SETUP_REQUIRED");
-        // Sem concluir o 2FA, nada alem do proprio 2FA esta liberado.
-        assertThat(api.get("/api/qualquer-coisa").status()).isEqualTo(403);
+        assertThat(api.get("/api/auth/me").text("status")).isEqualTo("OK");
+        // Login completo desde o cadastro: o 2FA e opcional (ADR 0012).
+        assertThat(api.get("/api/qualquer-coisa").status()).as("autorizado: so nao existe a rota").isEqualTo(404);
+        assertThat(api.get("/api/auth/2fa/status").body().path("ativo").asBoolean()).isFalse();
 
         assertThat(systemQuery("select senha_hash from usuario where email = ?", email)).startsWith("$argon2id$");
+    }
+
+    @Test
+    void adminLogsInStraightAwayUntilTheyEnableTwoFactor() {
+        String email = newEmail();
+        register(client(), email);
+
+        ApiClient api = client();
+        ApiClient.Response login = api.post("/api/auth/login", Map.of("email", email, "senha", PASSWORD));
+
+        assertThat(login.status()).isEqualTo(200);
+        assertThat(login.text("status")).isEqualTo("OK");
+        assertThat(api.get("/api/qualquer-coisa").status()).isEqualTo(404);
     }
 
     @Test
@@ -139,7 +153,7 @@ class AuthFlowIntegrationTest extends PostgresTestBase {
     // --------------------------------------------------------------- 2FA
 
     @Test
-    void twoFactorEnrollmentUnlocksTheSystemAndStoresTheSecretEncrypted() throws SQLException {
+    void twoFactorEnrollmentStoresTheSecretEncryptedAndRotatesTheSession() throws SQLException {
         ApiClient api = client();
         String sessionAfterRegister;
         {
@@ -315,6 +329,84 @@ class AuthFlowIntegrationTest extends PostgresTestBase {
         assertThat(officeA).isNotBlank().isNotEqualTo(officeB);
         assertThat(a.get("/api/auth/me").body().path("usuario").path("email").asString("")).isEqualTo(userA.email());
         assertThat(b.get("/api/auth/me").body().path("usuario").path("email").asString("")).isEqualTo(userB.email());
+    }
+
+    @Test
+    void twoFactorStatusReportsStateAndRemainingRecoveryCodes() {
+        ApiClient api = client();
+        Enrolled user = registerAndEnrollTwoFactor(api);
+
+        ApiClient.Response before = api.get("/api/auth/2fa/status");
+        assertThat(before.body().path("ativo").asBoolean()).isTrue();
+        assertThat(before.body().path("codigosRecuperacaoRestantes").asInt()).isEqualTo(8);
+
+        ApiClient other = client();
+        other.post("/api/auth/login", Map.of("email", user.email(), "senha", PASSWORD));
+        other.post("/api/auth/2fa/verify", Map.of("codigo", user.recoveryCodes().getFirst()));
+        assertThat(other.get("/api/auth/2fa/status").body().path("codigosRecuperacaoRestantes").asInt()).isEqualTo(7);
+    }
+
+    @Test
+    void disablingTwoFactorRequiresPasswordAndCodeAndWipesEverything() throws SQLException {
+        ApiClient api = client();
+        Enrolled user = registerAndEnrollTwoFactor(api);
+
+        ApiClient.Response wrongPassword = api.post("/api/auth/2fa/disable",
+                Map.of("senha", "senha-errada-123", "codigo", currentCode(user.secret(), 1)));
+        assertThat(wrongPassword.status()).isEqualTo(401);
+        assertThat(wrongPassword.text("code")).isEqualTo("SENHA_INCORRETA");
+        assertThat(wrongPassword.text("detail")).isEqualTo("Senha incorreta.");
+
+        ApiClient.Response wrongCode = api.post("/api/auth/2fa/disable", Map.of("senha", PASSWORD, "codigo", "000000"));
+        assertThat(wrongCode.status()).isEqualTo(401);
+        assertThat(wrongCode.text("code")).isEqualTo("CODIGO_INVALIDO");
+        assertThat(api.get("/api/auth/2fa/status").body().path("ativo").asBoolean()).as("ainda ativo").isTrue();
+
+        ApiClient.Response ok = api.post("/api/auth/2fa/disable",
+                Map.of("senha", PASSWORD, "codigo", currentCode(user.secret(), 1)));
+        assertThat(ok.status()).as(ok.raw()).isEqualTo(200);
+        assertThat(ok.body().path("ativo").asBoolean()).isFalse();
+
+        ApiClient.Response status = api.get("/api/auth/2fa/status");
+        assertThat(status.body().path("ativo").asBoolean()).isFalse();
+        assertThat(status.body().path("codigosRecuperacaoRestantes").asInt()).isZero();
+        assertThat(systemQuery("select segredo_2fa is null from usuario where email = ?", user.email())).isEqualTo("t");
+        assertThat(systemQuery("select count(*) from codigo_recuperacao cr join usuario u on u.id = cr.usuario_id where u.email = ?", user.email()))
+                .isEqualTo("0");
+
+        // Sem 2FA, o login volta a ser direto, e desativar de novo e recusado.
+        ApiClient again = client();
+        assertThat(again.post("/api/auth/login", Map.of("email", user.email(), "senha", PASSWORD)).text("status")).isEqualTo("OK");
+        assertThat(again.post("/api/auth/2fa/disable", Map.of("senha", PASSWORD, "codigo", "123456")).status()).isEqualTo(409);
+
+        // Ativar de novo gera um segredo novo; o antigo nao vale mais.
+        String newSecret = again.post("/api/auth/2fa/setup", null).text("segredo");
+        assertThat(newSecret).isNotEqualTo(user.secret());
+    }
+
+    @Test
+    void disableCanBeDoneWithARecoveryCodeWhenThePhoneIsLost() {
+        ApiClient api = client();
+        Enrolled user = registerAndEnrollTwoFactor(api);
+
+        ApiClient.Response ok = api.post("/api/auth/2fa/disable",
+                Map.of("senha", PASSWORD, "codigo", user.recoveryCodes().getFirst()));
+
+        assertThat(ok.status()).isEqualTo(200);
+        assertThat(api.get("/api/auth/2fa/status").body().path("ativo").asBoolean()).isFalse();
+    }
+
+    @Test
+    void securityEndpointsAreClosedToSessionsWaitingForTheCode() {
+        Enrolled user = registerAndEnrollTwoFactor(client());
+
+        ApiClient api = client();
+        api.post("/api/auth/login", Map.of("email", user.email(), "senha", PASSWORD));
+
+        assertThat(api.get("/api/auth/2fa/status").status()).isEqualTo(403);
+        assertThat(api.post("/api/auth/2fa/disable", Map.of("senha", PASSWORD, "codigo", user.recoveryCodes().get(2))).status())
+                .isEqualTo(403);
+        assertThat(api.post("/api/auth/2fa/setup", null).status()).isEqualTo(403);
     }
 
     /** Consulta como coleta_system (ignora o RLS): so para o teste conferir o que ficou gravado. */

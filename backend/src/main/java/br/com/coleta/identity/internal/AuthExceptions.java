@@ -31,6 +31,13 @@ final class InvalidCredentialsException extends AuthException {
     }
 }
 
+/** Senha errada numa confirmacao de senha (usuario ja logado), onde nao cabe falar em e-mail. */
+final class IncorrectPasswordException extends AuthException {
+    IncorrectPasswordException() {
+        super(HttpStatus.UNAUTHORIZED, "SENHA_INCORRETA", "Senha incorreta.");
+    }
+}
+
 final class AccountLockedException extends AuthException {
 
     private final Duration retryAfter;

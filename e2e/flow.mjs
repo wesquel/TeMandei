@@ -1,9 +1,10 @@
 /*
- * Fluxo completo no navegador: cadastro -> 2FA -> codigos de recuperacao -> sair -> login com codigo
- * -> codigo reutilizado -> login com codigo de recuperacao, mais cookies, fontes e layout de celular.
+ * Fluxo completo no navegador: cadastro -> login direto -> ativar o 2FA opcional pela tela de Segurança
+ * -> códigos de recuperação -> login com código -> código reutilizado -> código de recuperação ->
+ * desativar o 2FA, mais cookies, fontes e layout de celular.
  *
- * Pre-requisitos: `make up`, o backend (perfil local) e `npx ng serve office-app` em execucao.
- * Uso:  make e2e            (BASE=http://localhost:4200 por padrao; SHOTS=pasta salva capturas de tela)
+ * Pré-requisitos: `make up`, o backend (perfil local) e `npx ng serve office-app` em execução.
+ * Uso:  make e2e            (BASE=http://localhost:4200 por padrão; SHOTS=pasta salva capturas de tela)
  */
 import { chromium } from 'playwright';
 import crypto from 'node:crypto';
@@ -39,10 +40,21 @@ const context = await browser.newContext({ viewport: { width: 1100, height: 800 
 const page = await context.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
-// O navegador registra todo 4xx como erro de console. Os dois esperados aqui: o 401 do /api/auth/me anonimo
-// na carga da pagina e o 400 da senha comum que o proprio roteiro provoca.
+// O navegador registra todo 4xx como erro de console. Os esperados aqui: o 401 do /api/auth/me anônimo
+// na carga da página e os 4xx que o próprio roteiro provoca (senha comum, código errado, senha errada).
 page.on('console', (m) => { if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) errors.push(m.text()); });
 const shot = async (name) => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png` }); };
+
+const sair = async () => {
+  await page.goto(BASE + '/');
+  await page.getByRole('button', { name: 'Sair' }).click();
+  await page.waitForURL('**/entrar');
+};
+const entrar = async () => {
+  await page.getByLabel('E-mail').fill(email);
+  await page.getByLabel('Senha').fill(password);
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+};
 
 // 1. Anônimo cai no login
 await page.goto(BASE + '/');
@@ -62,22 +74,38 @@ await page.getByText('Essa senha é muito comum').waitFor();
 check('senha comum é rejeitada com mensagem em português', true);
 await shot('02-cadastro-erro');
 
-// 3. Cadastro correto leva ao 2FA
+// 3. Cadastro correto entra direto: o 2FA é opcional
 await page.getByLabel('Senha').fill(password);
 await page.getByRole('button', { name: 'Criar conta' }).click();
-await page.waitForURL('**/ativar-2fa');
-check('cadastro leva a /ativar-2fa', true);
+await page.getByRole('heading', { name: /Olá, Ana Silva/ }).waitFor();
+check('cadastro entra direto na tela inicial (2FA não é obrigatório)', new URL(page.url()).pathname === '/');
+await page.getByText('Proteja a sua conta').waitFor();
+check('tela inicial sugere ativar o 2FA, sem obrigar', true);
+await shot('03-home-sem-2fa');
+
+// 4. Sair e entrar de novo: sem 2FA ativo, entra direto
+await sair();
+await entrar();
+await page.getByRole('heading', { name: /Olá, Ana Silva/ }).waitFor();
+check('login sem 2FA ativo entra direto', true);
+
+// 5. Ativar o 2FA pela tela de Segurança
+await page.getByRole('link', { name: 'Ativar agora' }).click();
+await page.waitForURL('**/seguranca');
+await page.getByText(/está desativada/).waitFor();
+check('tela de Segurança mostra o 2FA desativado', true);
+await shot('04-seguranca-desativado');
+await page.getByRole('button', { name: 'Ativar verificação em duas etapas' }).click();
+await page.waitForURL('**/seguranca/ativar-2fa');
 await page.locator('img[alt^="Código QR"]').waitFor();
 const secret = (await page.locator('.mono').first().innerText()).trim();
 check('QR e chave exibidos', /^[A-Z2-7]{32}$/.test(secret), secret.slice(0, 6) + '…');
-await shot('03-ativar-2fa');
+await shot('05-ativar-2fa');
+await page.reload();
+await page.locator('img[alt^="Código QR"]').waitFor();
+const secretAfterReload = (await page.locator('.mono').first().innerText()).trim();
+check('recarregar a tela mantém a mesma chave (o QR já lido continua valendo)', secret === secretAfterReload);
 
-// 4. Rotas protegidas: sem concluir o 2FA não abre a home
-await page.goto(BASE + '/');
-await page.waitForURL('**/ativar-2fa');
-check('sem 2FA a home redireciona para /ativar-2fa', true);
-
-// 5. Código errado, depois o certo
 await page.getByLabel('Código do aplicativo').fill('000000');
 await page.getByRole('button', { name: 'Ativar verificação' }).click();
 await page.getByText('Código inválido ou expirado').waitFor();
@@ -88,14 +116,15 @@ await page.getByRole('button', { name: 'Ativar verificação' }).click();
 await page.getByRole('heading', { name: 'Guarde seus códigos de recuperação' }).waitFor();
 const recovery = await page.locator('.code-grid span').allInnerTexts();
 check('8 códigos de recuperação exibidos', recovery.length === 8, recovery[0]);
-await shot('04-codigos');
+await shot('06-codigos');
 const continuar = page.getByRole('button', { name: 'Continuar' });
 check('"Continuar" começa desabilitado', await continuar.isDisabled());
 await page.getByLabel('Guardei os códigos').check();
 await continuar.click();
-await page.getByRole('heading', { name: /Olá, Ana Silva/ }).waitFor();
-check('home exibe o usuário logado', true);
-await shot('05-home');
+await page.waitForURL('**/seguranca');
+await page.getByText(/ativada\. Códigos de recuperação restantes: 8/).waitFor();
+check('Segurança mostra o 2FA ativado com 8 códigos restantes', true);
+await shot('07-seguranca-ativado');
 
 // 6. Cookies: sessão HttpOnly, CSRF legível
 const cookies = await context.cookies();
@@ -107,13 +136,11 @@ check('cookie XSRF-TOKEN existe', cookies.some((c) => c.name === 'XSRF-TOKEN'));
 
 // 7. Recarregar mantém a sessão
 await page.reload();
-await page.getByRole('heading', { name: /Olá, Ana Silva/ }).waitFor();
+await page.getByRole('heading', { name: 'Segurança' }).waitFor();
 check('recarregar a página mantém a sessão', true);
 
-// 8. Sair e entrar de novo exige o código
-await page.getByRole('button', { name: 'Sair' }).click();
-await page.waitForURL('**/entrar');
-check('sair volta para /entrar', true);
+// 8. Com 2FA ativo, entrar exige o código
+await sair();
 await page.getByLabel('E-mail').fill(email);
 await page.getByLabel('Senha').fill('senha-errada-123');
 await page.getByRole('button', { name: 'Entrar', exact: true }).click();
@@ -122,8 +149,11 @@ check('senha errada mostra mensagem genérica', true);
 await page.getByLabel('Senha').fill(password);
 await page.getByRole('button', { name: 'Entrar', exact: true }).click();
 await page.waitForURL('**/verificacao');
-check('login com senha certa pede o código', true);
-await shot('06-verificacao');
+check('com 2FA ativo, o login pede o código', true);
+await shot('08-verificacao');
+await page.goto(BASE + '/seguranca');
+await page.waitForURL('**/verificacao');
+check('sem o código, a tela de Segurança continua fechada', true);
 
 // 9. Código reutilizado é recusado; o do passo seguinte entra
 await page.getByLabel('Código do aplicativo').fill(totp(secret, confirmStep));
@@ -136,11 +166,8 @@ await page.getByRole('heading', { name: /Olá, Ana Silva/ }).waitFor();
 check('código do passo seguinte entra', true);
 
 // 10. Código de recuperação funciona uma vez
-await page.getByRole('button', { name: 'Sair' }).click();
-await page.waitForURL('**/entrar');
-await page.getByLabel('E-mail').fill(email);
-await page.getByLabel('Senha').fill(password);
-await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+await sair();
+await entrar();
 await page.waitForURL('**/verificacao');
 await page.getByRole('button', { name: 'Usar um código de recuperação' }).click();
 await page.getByLabel('Código de recuperação').fill(recovery[0]);
@@ -148,7 +175,28 @@ await page.getByRole('button', { name: 'Confirmar código' }).click();
 await page.getByRole('heading', { name: /Olá, Ana Silva/ }).waitFor();
 check('código de recuperação entra', true);
 
-// 11. Layout no celular
+// 11. Desativar o 2FA exige senha e código
+await page.getByRole('link', { name: 'Segurança' }).click();
+await page.waitForURL('**/seguranca');
+await page.getByText(/restantes: 7/).waitFor();
+check('um código de recuperação a menos depois do uso', true);
+await page.getByLabel('Senha').fill('senha-errada-123');
+await page.getByLabel('Código', { exact: true }).fill(recovery[1]);
+await page.getByRole('button', { name: 'Desativar verificação' }).click();
+await page.getByText('Senha incorreta.').waitFor();
+check('desativar com senha errada é recusado', true);
+await page.getByLabel('Senha').fill(password);
+await page.getByRole('button', { name: 'Desativar verificação' }).click();
+await page.getByText('Verificação em duas etapas desativada.').waitFor();
+await page.getByText(/está desativada/).waitFor();
+check('desativar com senha e código certos funciona', true);
+await shot('09-seguranca-desativado-de-novo');
+await sair();
+await entrar();
+await page.getByRole('heading', { name: /Olá, Ana Silva/ }).waitFor();
+check('depois de desativar, o login volta a ser direto', true);
+
+// 12. Layout no celular
 const mobile = await browser.newContext({ viewport: { width: 375, height: 667 }, deviceScaleFactor: 2 });
 const m = await mobile.newPage();
 await m.goto(BASE + '/cadastrar');
@@ -159,7 +207,7 @@ const inputHeight = await m.getByLabel('Seu nome').evaluate((el) => el.getBoundi
 check('campos com 48 px de altura (alvo de toque)', Math.round(inputHeight) === 48, `${inputHeight}px`);
 const font = await m.getByLabel('Seu nome').evaluate((el) => getComputedStyle(el).fontFamily);
 check('fonte Atkinson (hospedada no projeto)', font.includes('Atkinson'), font.slice(0, 40));
-if (SHOTS) await m.screenshot({ path: `${SHOTS}/07-cadastro-celular.png` });
+if (SHOTS) await m.screenshot({ path: `${SHOTS}/10-cadastro-celular.png` });
 
 const external = [];
 page.on('request', (r) => { if (!r.url().startsWith(BASE)) external.push(r.url()); });
