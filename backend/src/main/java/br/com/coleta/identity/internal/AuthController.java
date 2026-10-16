@@ -1,0 +1,88 @@
+package br.com.coleta.identity.internal;
+
+import br.com.coleta.identity.AuthenticatedUser;
+
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.Valid;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/auth")
+class AuthController {
+
+    private final AuthService auth;
+    private final SessionAuth sessions;
+
+    AuthController(AuthService auth, SessionAuth sessions) {
+        this.auth = auth;
+        this.sessions = sessions;
+    }
+
+    /** Chamado pelo front antes do primeiro POST: o filtro grava o cookie XSRF-TOKEN. */
+    @GetMapping("/csrf")
+    ResponseEntity<Void> csrf() {
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/register")
+    ResponseEntity<SessionResponse> register(@Valid @RequestBody RegisterRequest body, HttpServletRequest request,
+                                             HttpServletResponse response) {
+        AuthService.Outcome outcome = auth.register(body.nomeEscritorio(), body.nome(), body.email(), body.senha());
+        sessions.establish(request, response, outcome.user(), outcome.stage());
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(new SessionResponse(outcome.stage().apiStatus(), UserView.of(outcome.user())));
+    }
+
+    @PostMapping("/login")
+    SessionResponse login(@Valid @RequestBody LoginRequest body, HttpServletRequest request,
+                          HttpServletResponse response) {
+        AuthService.Outcome outcome = auth.login(body.email(), body.senha());
+        sessions.establish(request, response, outcome.user(), outcome.stage());
+        return new SessionResponse(outcome.stage().apiStatus(), UserView.of(outcome.user()));
+    }
+
+    @PostMapping("/2fa/verify")
+    SessionResponse verify(@AuthenticationPrincipal AuthenticatedUser user, @Valid @RequestBody CodeRequest body,
+                           HttpServletRequest request, HttpServletResponse response) {
+        auth.verifyTwoFactor(user, body.codigo());
+        sessions.establish(request, response, user, AuthStage.FULL);
+        return new SessionResponse(AuthStage.FULL.apiStatus(), UserView.of(user));
+    }
+
+    @PostMapping("/2fa/setup")
+    TwoFactorSetupResponse setup(@AuthenticationPrincipal AuthenticatedUser user) {
+        AuthService.TwoFactorSetup setup = auth.beginTwoFactorSetup(user);
+        return new TwoFactorSetupResponse(setup.secret(), setup.otpauthUri());
+    }
+
+    @PostMapping("/2fa/confirm")
+    TwoFactorConfirmResponse confirm(@AuthenticationPrincipal AuthenticatedUser user,
+                                     @Valid @RequestBody CodeRequest body, HttpServletRequest request,
+                                     HttpServletResponse response) {
+        AuthService.TwoFactorConfirmation confirmation = auth.confirmTwoFactor(user, body.codigo());
+        sessions.establish(request, response, user, AuthStage.FULL);
+        return new TwoFactorConfirmResponse(AuthStage.FULL.apiStatus(), confirmation.recoveryCodes());
+    }
+
+    @GetMapping("/me")
+    SessionResponse me(@AuthenticationPrincipal AuthenticatedUser user, Authentication authentication) {
+        AuthStage stage = AuthStage.fromAuthorities(authentication.getAuthorities());
+        return new SessionResponse(stage.apiStatus(), UserView.of(user));
+    }
+
+    @PostMapping("/logout")
+    ResponseEntity<Void> logout(HttpServletRequest request) {
+        sessions.terminate(request);
+        return ResponseEntity.noContent().build();
+    }
+}

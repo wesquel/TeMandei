@@ -10,3 +10,8 @@ spring:
     url: jdbc:postgresql://localhost:5432/coleta
     user: coleta_owner
     password: owner_dev
+
+coleta:
+  identity:
+    # CHAVE SOMENTE PARA DESENVOLVIMENTO LOCAL (32 bytes em base64). Em producao vem do SSM, nunca do git.
+    totp-encryption-key: ZGV2LWtleS1sb2NhbC1vbmx5LTMyLWJ5dGVzLXh4eHg=

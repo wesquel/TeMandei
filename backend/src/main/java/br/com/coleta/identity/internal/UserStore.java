@@ -1,0 +1,141 @@
+package br.com.coleta.identity.internal;
+
+import java.sql.Types;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import br.com.coleta.identity.Papel;
+
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+/**
+ * Acesso as tabelas de identidade. O isolamento entre escritorios vem do RLS do banco: todas as
+ * consultas rodam dentro de uma transacao com o contexto do tenant (ver TenantAwareTransactionManager).
+ * Estas consultas tambem filtram por escritorio quando isso e natural, como segunda barreira.
+ */
+@Repository
+class UserStore {
+
+    private static final RowMapper<UserRecord> MAPPER = (rs, rowNum) -> new UserRecord(
+            rs.getObject("id", UUID.class),
+            rs.getObject("escritorio_id", UUID.class),
+            rs.getString("nome"),
+            rs.getString("email"),
+            rs.getString("senha_hash"),
+            Papel.valueOf(rs.getString("papel")),
+            rs.getString("segredo_2fa"),
+            rs.getBoolean("totp_confirmado"),
+            (Long) rs.getObject("ultimo_passo_totp"),
+            rs.getInt("tentativas_falhas"),
+            toInstant(rs.getObject("bloqueado_ate", OffsetDateTime.class)));
+
+    private final JdbcClient jdbc;
+
+    UserStore(JdbcClient jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    /** Exige o contexto de login (e-mail) ou do escritorio, senao o RLS devolve vazio. */
+    Optional<UserRecord> findByEmail(String email) {
+        return jdbc.sql("select * from usuario where lower(email) = :email")
+                .param("email", email.toLowerCase())
+                .query(MAPPER).optional();
+    }
+
+    Optional<UserRecord> findById(UUID escritorioId, UUID userId) {
+        return jdbc.sql("select * from usuario where id = :id and escritorio_id = :escritorio")
+                .param("id", userId)
+                .param("escritorio", escritorioId)
+                .query(MAPPER).optional();
+    }
+
+    void insertEscritorio(UUID id, String nome) {
+        jdbc.sql("insert into escritorio (id, nome) values (:id, :nome)")
+                .param("id", id).param("nome", nome).update();
+    }
+
+    void insertUsuario(UUID id, UUID escritorioId, String nome, String email, String senhaHash, Papel papel) {
+        jdbc.sql("""
+                        insert into usuario (id, escritorio_id, nome, email, senha_hash, papel)
+                        values (:id, :escritorio, :nome, :email, :senha, :papel)""")
+                .param("id", id).param("escritorio", escritorioId).param("nome", nome)
+                .param("email", email).param("senha", senhaHash).param("papel", papel.name())
+                .update();
+    }
+
+    void registerFailure(UUID escritorioId, UUID userId, int attempts, Instant lockedUntil) {
+        jdbc.sql("""
+                        update usuario set tentativas_falhas = :tentativas, bloqueado_ate = :ate
+                        where id = :id and escritorio_id = :escritorio""")
+                .param("tentativas", attempts)
+                .param("ate", lockedUntil == null ? null : OffsetDateTime.ofInstant(lockedUntil, ZoneOffset.UTC),
+                        Types.TIMESTAMP_WITH_TIMEZONE)
+                .param("id", userId).param("escritorio", escritorioId)
+                .update();
+    }
+
+    void registerSuccess(UUID escritorioId, UUID userId, Instant now) {
+        jdbc.sql("""
+                        update usuario set tentativas_falhas = 0, bloqueado_ate = null, ultimo_acesso = :agora
+                        where id = :id and escritorio_id = :escritorio""")
+                .param("agora", OffsetDateTime.ofInstant(now, ZoneOffset.UTC))
+                .param("id", userId).param("escritorio", escritorioId)
+                .update();
+    }
+
+    void saveUnconfirmedTotpSecret(UUID escritorioId, UUID userId, String encryptedSecret) {
+        jdbc.sql("""
+                        update usuario set segredo_2fa = :segredo, totp_confirmado = false, ultimo_passo_totp = null
+                        where id = :id and escritorio_id = :escritorio""")
+                .param("segredo", encryptedSecret)
+                .param("id", userId).param("escritorio", escritorioId)
+                .update();
+    }
+
+    void confirmTotp(UUID escritorioId, UUID userId, long step) {
+        jdbc.sql("""
+                        update usuario set totp_confirmado = true, ultimo_passo_totp = :passo
+                        where id = :id and escritorio_id = :escritorio""")
+                .param("passo", step)
+                .param("id", userId).param("escritorio", escritorioId)
+                .update();
+    }
+
+    void saveLastTotpStep(UUID escritorioId, UUID userId, long step) {
+        jdbc.sql("update usuario set ultimo_passo_totp = :passo where id = :id and escritorio_id = :escritorio")
+                .param("passo", step)
+                .param("id", userId).param("escritorio", escritorioId)
+                .update();
+    }
+
+    void replaceRecoveryCodes(UUID escritorioId, UUID userId, List<String> hashes) {
+        jdbc.sql("delete from codigo_recuperacao where usuario_id = :u and escritorio_id = :e")
+                .param("u", userId).param("e", escritorioId).update();
+        for (String hash : hashes) {
+            jdbc.sql("""
+                            insert into codigo_recuperacao (id, usuario_id, escritorio_id, codigo_hash)
+                            values (:id, :u, :e, :h)""")
+                    .param("id", UUID.randomUUID()).param("u", userId).param("e", escritorioId).param("h", hash)
+                    .update();
+        }
+    }
+
+    /** @return true se havia um codigo valido (ainda nao usado), que agora foi consumido */
+    boolean consumeRecoveryCode(UUID escritorioId, UUID userId, String hash) {
+        return jdbc.sql("""
+                        update codigo_recuperacao set usado_em = now()
+                        where usuario_id = :u and escritorio_id = :e and codigo_hash = :h and usado_em is null""")
+                .param("u", userId).param("e", escritorioId).param("h", hash)
+                .update() > 0;
+    }
+
+    private static Instant toInstant(OffsetDateTime value) {
+        return value == null ? null : value.toInstant();
+    }
+}
