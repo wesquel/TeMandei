@@ -1,0 +1,28 @@
+# Segredos e ambiente local
+.env
+*.pem
+*.key
+application-secrets*.yml
+
+# Backend (Maven)
+backend/target/
+*.class
+*.log
+hs_err_pid*
+
+# Frontend (Angular / Node)
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+frontend/coverage/
+
+# Dados locais (arquivos enviados, backups, volumes)
+data/
+backups/
+
+# IDE e sistema
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db

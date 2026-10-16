@@ -1,0 +1,7 @@
+* text=auto
+# Scripts executados dentro de contêineres Linux precisam de LF
+*.sh text eol=lf
+.githooks/* text eol=lf
+Makefile text eol=lf
+docker/** text eol=lf
+*.pdf binary

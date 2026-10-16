@@ -1,0 +1,10 @@
+#!/bin/sh
+# Hook de pre-commit: procura segredos nos arquivos em stage. Ative com `make hooks`.
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks protect --staged --no-banner || {
+    echo "pre-commit: possivel segredo detectado. Commit abortado." >&2
+    exit 1
+  }
+else
+  echo "pre-commit: gitleaks nao instalado; verificacao de segredos ignorada." >&2
+fi
