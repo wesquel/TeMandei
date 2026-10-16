@@ -1,4 +1,4 @@
-package br.com.coleta.archfixtures.repo.notenant;
+package br.com.archfixtures.repo.notenant;
 
 import org.springframework.data.repository.Repository;
 

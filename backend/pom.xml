@@ -22,6 +22,13 @@
         <java.version>25</java.version>
         <archunit.version>1.5.1</archunit.version>
         <shedlock.version>7.10.1</shedlock.version>
+        <!-- Sobrescreve o BOM do Spring Boot 4.1.1 (o mais recente na data): o Trivy apontou 3 CVEs criticos no
+             Tomcat 11.0.24 (corrigidos na 11.0.25) e 5 altos no Jackson 3.1.5 (corrigidos na 3.1.7).
+             Remover estas duas linhas quando o Spring Boot trouxer versoes corrigidas. -->
+        <tomcat.version>11.0.27</tomcat.version>
+        <jackson-bom.version>3.1.7</jackson-bom.version>
+        <bouncycastle.version>1.86</bouncycastle.version>
+        <openpdf.version>3.0.5</openpdf.version>
     </properties>
 
     <dependencies>
@@ -66,6 +73,20 @@
             <groupId>org.postgresql</groupId>
             <artifactId>postgresql</artifactId>
             <scope>runtime</scope>
+        </dependency>
+
+        <!-- Senhas: Argon2id (Spring Security usa o Bouncy Castle) -->
+        <dependency>
+            <groupId>org.bouncycastle</groupId>
+            <artifactId>bcprov-jdk18on</artifactId>
+            <version>${bouncycastle.version}</version>
+        </dependency>
+
+        <!-- Protocolo em PDF (semana 6); entra agora para validar a compatibilidade com o Java 25 -->
+        <dependency>
+            <groupId>com.github.librepdf</groupId>
+            <artifactId>openpdf</artifactId>
+            <version>${openpdf.version}</version>
         </dependency>
 
         <!-- Agendador: um unico disparo por vez entre instancias -->

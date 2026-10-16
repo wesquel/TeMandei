@@ -1,4 +1,4 @@
-package br.com.coleta.archfixtures.repo.good;
+package br.com.archfixtures.repo.good;
 
 import java.util.List;
 

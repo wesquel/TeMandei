@@ -1,4 +1,4 @@
-package br.com.coleta.archfixtures.repo.crud;
+package br.com.archfixtures.repo.crud;
 
 import org.springframework.data.repository.CrudRepository;
 

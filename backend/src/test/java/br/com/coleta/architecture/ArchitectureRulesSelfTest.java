@@ -11,12 +11,12 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Prova que cada regra realmente falha quando violada (e passa quando respeitada), usando classes
- * de proposito erradas em {@code br.com.coleta.archfixtures}. Sem isso, uma regra que nunca dispara
+ * de proposito erradas em {@code br.com.archfixtures}. Sem isso, uma regra que nunca dispara
  * passaria despercebida.
  */
 class ArchitectureRulesSelfTest {
 
-    private static final String FIXTURES = "br.com.coleta.archfixtures";
+    private static final String FIXTURES = "br.com.archfixtures";
 
     private static JavaClasses classesOf(String subPackage) {
         return new ClassFileImporter().importPackages(FIXTURES + "." + subPackage);

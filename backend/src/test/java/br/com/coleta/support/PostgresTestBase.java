@@ -1,0 +1,61 @@
+package br.com.coleta.support;
+
+import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.SQLException;
+
+import org.testcontainers.postgresql.PostgreSQLContainer;
+import org.testcontainers.utility.MountableFile;
+
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+
+/**
+ * Postgres 17 real em contêiner, criado com o MESMO script de papeis do docker-compose
+ * (docker/postgres/init/01-roles.sh): coleta_owner, coleta_app (sem privilegio de dono) e coleta_system.
+ * Um unico contêiner e compartilhado por todas as classes de teste.
+ */
+public abstract class PostgresTestBase {
+
+    public static final String OWNER_PASSWORD = "owner_dev";
+    public static final String APP_PASSWORD = "app_dev";
+    public static final String SYSTEM_PASSWORD = "system_dev";
+    /** Chave AES-256 so para testes (32 bytes em base64). */
+    public static final String TEST_ENCRYPTION_KEY = "dGVzdC1rZXktb25seS1mb3ItdW5pdC10ZXN0cy0zMkI=";
+
+    private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17")
+            .withUsername("postgres")
+            .withPassword("postgres_dev")
+            .withDatabaseName("postgres")
+            .withEnv("COLETA_OWNER_PASSWORD", OWNER_PASSWORD)
+            .withEnv("COLETA_APP_PASSWORD", APP_PASSWORD)
+            .withEnv("COLETA_SYSTEM_PASSWORD", SYSTEM_PASSWORD)
+            .withCopyFileToContainer(
+                    MountableFile.forHostPath(Path.of("..", "docker", "postgres", "init", "01-roles.sh").toAbsolutePath().normalize()),
+                    "/docker-entrypoint-initdb.d/01-roles.sh");
+
+    static {
+        POSTGRES.start();
+    }
+
+    @DynamicPropertySource
+    static void databaseProperties(DynamicPropertyRegistry registry) {
+        registry.add("spring.datasource.url", PostgresTestBase::jdbcUrl);
+        registry.add("spring.datasource.username", () -> "coleta_app");
+        registry.add("spring.datasource.password", () -> APP_PASSWORD);
+        registry.add("spring.flyway.url", PostgresTestBase::jdbcUrl);
+        registry.add("spring.flyway.user", () -> "coleta_owner");
+        registry.add("spring.flyway.password", () -> OWNER_PASSWORD);
+        registry.add("coleta.identity.totp-encryption-key", () -> TEST_ENCRYPTION_KEY);
+    }
+
+    public static String jdbcUrl() {
+        return "jdbc:postgresql://" + POSTGRES.getHost() + ":" + POSTGRES.getMappedPort(5432) + "/coleta";
+    }
+
+    /** Conexao direta, fora da aplicacao, com o papel indicado (para provar o que cada papel enxerga). */
+    public static Connection connectAs(String role, String password) throws SQLException {
+        return DriverManager.getConnection(jdbcUrl(), role, password);
+    }
+}
