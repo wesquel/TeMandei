@@ -15,3 +15,6 @@ coleta:
   identity:
     # CHAVE SOMENTE PARA DESENVOLVIMENTO LOCAL (32 bytes em base64). Em producao vem do SSM, nunca do git.
     totp-encryption-key: ZGV2LWtleS1sb2NhbC1vbmx5LTMyLWJ5dGVzLXh4eHg=
+  storage:
+    # CHAVE SOMENTE PARA DESENVOLVIMENTO LOCAL (minimo 32 caracteres). Nunca reutilizar em outro ambiente.
+    signing-key: chave-local-so-para-desenvolvimento-0123456789

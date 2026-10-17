@@ -1,0 +1,100 @@
+package br.com.coleta.requests.internal;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
+
+// ------------------------------------------------------------------ entrada (escritorio)
+
+record CreateRequestInput(
+        @NotNull(message = "Escolha o cliente.") UUID clienteId,
+        UUID contatoId,
+        @NotNull(message = "Escolha o modelo.") UUID modeloId,
+        @Size(max = 200, message = "O título é longo demais.") String titulo,
+        LocalDate prazo) {
+}
+
+// ------------------------------------------------------------------- entrada (cliente final)
+
+record StartUploadInput(
+        @NotBlank(message = "Informe o nome do arquivo.") @Size(max = 255, message = "O nome do arquivo é longo demais.")
+        String nome,
+        @Positive(message = "O arquivo está vazio.") long tamanho) {
+}
+
+record AnswerInput(
+        @Size(max = 4000, message = "A resposta é longa demais.") String texto,
+        BigDecimal valor,
+        LocalDate data,
+        Boolean simNao) {
+}
+
+record NotApplicableInput(
+        @NotBlank(message = "Conte por que não se aplica.")
+        @Size(min = 3, max = 300, message = "Explique em poucas palavras (3 a 300 caracteres).") String motivo) {
+}
+
+// ------------------------------------------------------------------------ saida
+
+record Progress(int obrigatoriosConcluidos, int obrigatoriosTotal, int itensConcluidos, int itensTotal) {
+}
+
+record FileView(UUID id, String nome, String tipo, long tamanho, String status, Instant enviadoEm) {
+}
+
+record ItemView(UUID id, int ordem, String titulo, String instrucao, String tipo, boolean obrigatorio,
+                boolean sensivel, boolean pedeArquivoSeSim, String status, String respostaTexto, BigDecimal respostaValor,
+                LocalDate respostaData, Boolean respostaSimNao, String motivoNaoSeAplica, String motivoCorrecao,
+                List<FileView> arquivos) {
+}
+
+record EventView(String tipo, String ator, Instant criadoEm, Map<String, Object> detalhes) {
+}
+
+record RequestView(UUID id, String titulo, LocalDate prazo, String status, UUID clienteId, String clienteNome,
+                   UUID contatoId, String contatoNome, Instant criadoEm, Instant completaEm, boolean linkAtivo,
+                   Instant linkExpiraEm, Progress progresso, List<ItemView> itens, List<EventView> eventos) {
+}
+
+/** Resposta da criacao e da renovacao: o link so existe aqui, porque o banco guarda apenas o hash do token. */
+record RequestWithLink(RequestView solicitacao, String link, Instant linkExpiraEm) {
+}
+
+record RequestSummaryView(UUID id, String titulo, String clienteNome, LocalDate prazo, String status,
+                          int obrigatoriosConcluidos, int obrigatoriosTotal, Instant criadoEm) {
+}
+
+record RequestPage(List<RequestSummaryView> itens, long total, int pagina, int tamanho) {
+}
+
+// ---------------------------------------------------------------- saida (cliente final)
+
+record PublicFileView(UUID id, String nome, long tamanho) {
+}
+
+record PublicItemView(UUID id, int ordem, String titulo, String instrucao, String tipo, boolean obrigatorio,
+                      boolean sensivel, boolean pedeArquivoSeSim, String status, String respostaTexto,
+                      BigDecimal respostaValor, LocalDate respostaData, Boolean respostaSimNao,
+                      String motivoNaoSeAplica, String motivoCorrecao, List<PublicFileView> arquivos) {
+}
+
+record UploadLimits(long tamanhoMaximoBytes, List<String> extensoes, int arquivosPorItem) {
+}
+
+record PublicRequestView(String escritorioNome, String titulo, LocalDate prazo, String status, String clienteNome,
+                         String contatoNome, Progress progresso, List<PublicItemView> itens, UploadLimits limites) {
+}
+
+record UploadTarget(String url, String metodo, Map<String, String> cabecalhos, Instant expiraEm) {
+}
+
+record UploadStarted(UUID arquivoId, UploadTarget upload) {
+}

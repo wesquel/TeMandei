@@ -36,6 +36,12 @@ coleta:
     client-url: http://localhost:4201
   mail:
     from: "Coleta <nao-responda@coleta.local>"
+  storage:
+    type: local               # na Fase B vira s3 (o armazenamento local e so da Fase A)
+    max-file-bytes: 26214400  # 25 MB por arquivo
+    local:
+      root: ./data/files
+    # signing-key: segredo das URLs assinadas do armazenamento local (minimo 32 caracteres); vem do ambiente
   identity:
     session-max-age: 12h
     lockout-threshold: 5

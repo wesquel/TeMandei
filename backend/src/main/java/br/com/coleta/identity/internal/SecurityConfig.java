@@ -51,7 +51,10 @@ class SecurityConfig {
         http
                 .csrf(csrf -> csrf
                         .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
-                        .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler()))
+                        .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler())
+                        // Rotas sem sessao: o cliente final nao tem cookie; a credencial e o token do link ou a
+                        // assinatura da URL, e nada aqui usa o usuario logado (nao ha o que forjar).
+                        .ignoringRequestMatchers("/api/public/**", "/api/storage/**"))
                 .securityContext(context -> context.securityContextRepository(repository))
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
@@ -67,6 +70,7 @@ class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/convites/*").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/convites/*/aceitar").permitAll()
                         .requestMatchers("/api/usuarios/**").hasRole("ADMIN")
+                        .requestMatchers("/api/public/**", "/api/storage/**").permitAll()
                         .requestMatchers("/api/auth/me", "/api/auth/logout").authenticated()
                         .requestMatchers("/api/auth/2fa/verify").hasAuthority(AuthStage.AUTHORITY_VERIFY)
                         // status, setup, confirm e disable caem na regra abaixo: exigem login completo

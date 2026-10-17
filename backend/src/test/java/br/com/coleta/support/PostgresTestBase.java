@@ -24,6 +24,11 @@ public abstract class PostgresTestBase {
     /** Chave AES-256 so para testes (32 bytes em base64). */
     public static final String TEST_ENCRYPTION_KEY = "dGVzdC1rZXktb25seS1mb3ItdW5pdC10ZXN0cy0zMkI=";
 
+    /** Segredo das URLs assinadas do armazenamento local, so para testes. */
+    public static final String TEST_SIGNING_KEY = "chave-de-teste-das-urls-assinadas-0123456789";
+    /** Pasta temporaria do armazenamento local, apagada no fim da execucao. */
+    public static final java.nio.file.Path STORAGE_ROOT = createStorageRoot();
+
     private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17")
             .withUsername("postgres")
             .withPassword("postgres_dev")
@@ -36,6 +41,9 @@ public abstract class PostgresTestBase {
                     "/docker-entrypoint-initdb.d/01-roles.sh");
 
     static {
+        // Os testes fazem dezenas de logins do mesmo IP; o limite de requisicoes tem teste proprio, que o religa com
+        // @SpringBootTest(properties) (propriedade de sistema tem menos precedencia que as do teste).
+        System.setProperty("coleta.rate-limit.enabled", "false");
         POSTGRES.start();
     }
 
@@ -48,6 +56,26 @@ public abstract class PostgresTestBase {
         registry.add("spring.flyway.user", () -> "coleta_owner");
         registry.add("spring.flyway.password", () -> OWNER_PASSWORD);
         registry.add("coleta.identity.totp-encryption-key", () -> TEST_ENCRYPTION_KEY);
+        registry.add("coleta.storage.signing-key", () -> TEST_SIGNING_KEY);
+        registry.add("coleta.storage.local.root", () -> STORAGE_ROOT.toString());
+    }
+
+    private static java.nio.file.Path createStorageRoot() {
+        try {
+            java.nio.file.Path dir = java.nio.file.Files.createTempDirectory("coleta-storage-");
+            Runtime.getRuntime().addShutdownHook(new Thread(() -> deleteRecursively(dir)));
+            return dir;
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static void deleteRecursively(java.nio.file.Path dir) {
+        try (var walk = java.nio.file.Files.walk(dir)) {
+            walk.sorted(java.util.Comparator.reverseOrder()).forEach(p -> p.toFile().delete());
+        } catch (java.io.IOException ignored) {
+            // melhor esforco: e uma pasta temporaria
+        }
     }
 
     public static String jdbcUrl() {
