@@ -10,6 +10,7 @@ import { chromium } from 'playwright';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { minimalPdf } from './files.mjs';
 
 const BASE = process.env.BASE ?? 'http://localhost:4200';
 const CLIENT_BASE = process.env.CLIENT_BASE ?? 'http://localhost:4201';
@@ -92,7 +93,7 @@ await shot(phone, '22-cliente-inicio');
 
 const dir = mkdtempSync(join(tmpdir(), 'coleta-e2e-'));
 const pdf = join(dir, 'extrato.pdf');
-writeFileSync(pdf, Buffer.from('%PDF-1.4\n% arquivo de teste\n'));
+writeFileSync(pdf, minimalPdf('Extrato de teste'));
 const exe = join(dir, 'virus.exe');
 writeFileSync(exe, Buffer.from('MZ'));
 
@@ -154,6 +155,34 @@ const detail = await admin.locator('.page').innerText();
 check('o histórico mostra criação, arquivo enviado e conclusão', ['Solicitação criada', 'Arquivo enviado', 'Arquivo removido', 'Todos os itens obrigatórios prontos'].every((t) => detail.includes(t)));
 check('as respostas e os arquivos aparecem no detalhe', detail.includes('Simples Nacional') && detail.includes('extrato.pdf'));
 await shot(admin, '24-solicitacao-detalhe');
+
+// ------------------------------------------------------------------ revisão: baixar, pedir correção, cliente reenvia
+// um item OBRIGATÓRIO com arquivo: pedir correção nele reabre o andamento (num opcional, o pedido continuaria completo)
+const reviewRow = admin.locator('.rows > li.row', { hasText: 'Obrigatório' }).filter({ hasText: 'extrato.pdf' }).first();
+const reviewTitle = (await reviewRow.locator('.row__title').innerText()).trim();
+const [downloaded] = await Promise.all([
+  admin.waitForEvent('download'),
+  reviewRow.getByRole('button', { name: 'Baixar' }).first().click(),
+]);
+check('o escritório baixa o arquivo enviado pelo cliente', downloaded.suggestedFilename() === 'extrato.pdf', downloaded.suggestedFilename());
+await admin.getByText('Arquivo baixado').first().waitFor();
+check('cada download fica registrado no histórico', true);
+await reviewRow.getByRole('button', { name: 'Pedir correção' }).click();
+await reviewRow.getByLabel('O que precisa ser corrigido?').fill('O extrato é de agosto');
+await reviewRow.getByRole('button', { name: 'Enviar pedido' }).click();
+await reviewRow.locator('.pill', { hasText: 'Precisa corrigir' }).waitFor();
+check('pedir correção reabre o andamento da solicitação', (await admin.locator('header .pill', { hasText: 'Em andamento' }).count()) === 1);
+await phone.reload();
+const fixCard = phone.locator('app-item', { hasText: reviewTitle });
+await fixCard.getByText('O escritório pediu uma correção').waitFor();
+check('o cliente vê o motivo e o item volta a exigir ação', (await fixCard.innerText()).includes('O extrato é de agosto'));
+await shot(phone, '27-cliente-correcao');
+const fixedPdf = join(dir, 'extrato-corrigido.pdf');
+writeFileSync(fixedPdf, minimalPdf('Extrato corrigido de setembro'));
+await fixCard.locator('input[type="file"]:not([capture])').setInputFiles(fixedPdf);
+await fixCard.locator('.pill', { hasText: 'Enviado' }).waitFor();
+await phone.getByText(/Tudo enviado!/).waitFor();
+check('ao reenviar, o item volta a "Enviado" e o pedido a completo', true);
 
 // ------------------------------------------------------------------ renovar e revogar
 await admin.getByRole('button', { name: 'Gerar novo link' }).click();
@@ -227,6 +256,12 @@ await second.nth(2).locator('.pill', { hasText: 'Enviado' }).waitFor();
 await second.nth(3).getByRole('button', { name: 'Sim', exact: true }).click();
 await second.nth(3).getByRole('button', { name: 'Escolher arquivos' }).waitFor();
 check('responder "sim" pede o documento e mantém o item pendente', (await second.nth(3).locator('.pill', { hasText: 'Pendente' }).count()) === 1);
+const fake = join(dir, 'falso.pdf');
+writeFileSync(fake, Buffer.from('isto não é um pdf, só tem a extensão'));
+await second.nth(3).locator('input[type="file"]:not([capture])').setInputFiles(fake);
+await second.nth(3).getByText(/PDF de verdade/).waitFor();
+await second.nth(3).getByRole('button', { name: 'Descartar' }).click();
+check('um arquivo falso é recusado pelo servidor com mensagem clara', true);
 await second.nth(3).locator('input[type="file"]:not([capture])').setInputFiles(pdf);
 await second.nth(3).locator('.pill', { hasText: 'Enviado' }).waitFor();
 check('enviar o documento conclui o item de sim/não', true);
@@ -244,6 +279,18 @@ await admin.getByRole('link', { name: 'Ver solicitação' }).click();
 await admin.locator('.pill', { hasText: 'Completa' }).first().waitFor();
 const detail2 = await admin.locator('.page').innerText();
 check('o detalhe mostra valor, data, sim/não e o motivo', detail2.includes('R$') && detail2.includes('15/01/2020') && detail2.includes('Sim') && detail2.includes('Não tenho observações'));
+
+// ------------------------------------------------------------------ aceitar tudo e concluir
+check('não dá para concluir antes de revisar', await admin.getByRole('button', { name: 'Concluir solicitação' }).isDisabled());
+await admin.getByRole('button', { name: 'Aceitar todos os enviados' }).click();
+await admin.locator('.pill', { hasText: 'Aceito' }).first().waitFor();
+await admin.getByRole('button', { name: 'Concluir solicitação' }).click();
+await admin.locator('.done-banner').waitFor();
+check('concluir fecha a solicitação', (await admin.locator('header .pill', { hasText: 'Concluída' }).count()) === 1);
+await phone.reload();
+await phone.getByText('Pedido concluído').waitFor();
+check('o cliente vê o pedido concluído e não pode mais enviar', (await phone.getByRole('button', { name: 'Escolher arquivos' }).count()) === 0);
+await shot(phone, '28-cliente-concluido');
 
 check('a página do cliente não chamou domínio externo', external.length === 0, external.join(','));
 check('sem erros no console do navegador', errors.length === 0, errors.slice(0, 2).join(' | '));

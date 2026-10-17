@@ -6,6 +6,7 @@
  * Uso:  node e2e/seed-demo.mjs        → entra no painel com demo@coleta.local / Cafe-com-leite-2026
  */
 import { execFileSync } from 'node:child_process';
+import { minimalPdf } from './files.mjs';
 import { writeFileSync } from 'node:fs';
 
 const API = process.env.API ?? 'http://localhost:8080';
@@ -85,7 +86,7 @@ async function respond(token, share) {
   const take = Math.ceil(items.length * share);
   for (const item of items.slice(0, take)) {
     if (item.tipo === 'ARQUIVO') {
-      const bytes = Buffer.from('%PDF-1.4\n% demonstração\n');
+      const bytes = minimalPdf(`${item.titulo} ${token.slice(0, 6)}`);
       const started = await call('POST', `${base}/itens/${item.id}/envios`, { nome: 'documento.pdf', tamanho: bytes.length }, { cookies: false });
       await fetch(API + started.body.upload.url, { method: 'PUT', headers: started.body.upload.cabecalhos, body: bytes });
       await call('POST', `${base}/itens/${item.id}/envios/${started.body.arquivoId}/concluir`, undefined, { cookies: false });

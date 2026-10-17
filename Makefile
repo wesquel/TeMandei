@@ -70,7 +70,7 @@ secrets:
 
 scan:
 	# Usa o ~/.m2 (evita 429 do Maven Central) e um volume para o banco de vulnerabilidades (~130 MB, baixado uma vez).
-	docker run --rm -v "$(CURDIR):/src" -v "$(HOME)/.m2:/root/.m2" -v trivy-cache:/root/.cache/trivy aquasec/trivy:latest fs --quiet --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --skip-dirs /src/frontend/node_modules --skip-dirs /src/e2e/node_modules --skip-dirs /src/backend/target --skip-dirs /src/frontend/dist /src
+	docker run --rm -v "$(CURDIR):/src" -v "$(HOME)/.m2:/root/.m2" -v trivy-cache:/root/.cache/trivy aquasec/trivy:latest fs --quiet --timeout 20m --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --skip-dirs /src/frontend/node_modules --skip-dirs /src/e2e/node_modules --skip-dirs /src/backend/target --skip-dirs /src/frontend/dist /src
 
 hooks:
 	git config core.hooksPath .githooks

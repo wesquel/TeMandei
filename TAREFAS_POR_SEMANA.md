@@ -98,16 +98,16 @@ Detalhamento de `PLANO_DESENVOLVIMENTO.md`, com as 9 decisões fechadas. As hora
 
 ## Semana 4 — Validação de arquivos e painel (≈ 24,5 h)
 
-- [ ] **4.1** (2) Lista de tipos permitidos e conferência por bytes (magic bytes).
-- [ ] **4.2** (2) XLSX: rejeitar macros (`vbaProject.bin`) e zip bomb (tamanho descompactado e razão de compressão).
-- [ ] **4.3** (2) PDF: detectar senha; rejeitar `/JavaScript`, `/JS`, `/Launch` e `/EmbeddedFile`.
-- [ ] **4.4** (3) Imagens: decodificar e recodificar (remove EXIF e carga embutida), limitar dimensões. **HEIC:** fazer um teste rápido; a decodificação em Java pode exigir biblioteca nativa, então a alternativa é converter no navegador antes do envio.
-- [ ] **4.5** (1) Duplicidade por hash.
-- [ ] **4.6** (3) Máquina de estados de item e de solicitação (Pendente → Enviado → Aceito | Correção pedida | Não se aplica; Aberta → Parcial → Completa → Concluída; Atrasada derivado do prazo), com testes.
-- [ ] **4.7** (2) Aceitar e pedir correção (com motivo), com evento.
-- [ ] **4.8** (3,5) API do painel "Hoje", lista com filtros e detalhe com linha do tempo.
-- [ ] **4.9** (1,5) Auditoria de visualização e download; download por URL curta e sempre como anexo.
-- [ ] **4.10** (4,5) Telas do escritório: Hoje, lista, detalhe, aceitar e corrigir. *dep. 3.11 (se foi adiada, incluir aqui)*
+- [x] **4.1** (2) Lista de tipos permitidos e conferência por bytes (magic bytes). — *feito: tipo verdadeiro pelos magic bytes (PDF, JPG, PNG, HEIC, XLSX, CSV, XML, OFX); extensão sem conteúdo que bata é recusada*
+- [x] **4.2** (2) XLSX: rejeitar macros (`vbaProject.bin`) e zip bomb (tamanho descompactado e razão de compressão). — *feito: macros (vbaProject.bin, planilhas de macro, macroEnabled), objetos embutidos e zip bomb medidos ao descompactar*
+- [x] **4.3** (2) PDF: detectar senha; rejeitar `/JavaScript`, `/JS`, `/Launch` e `/EmbeddedFile`. — *feito: PDF com senha, /JavaScript, /JS, /Launch, /EmbeddedFile, anexos e RichMedia, em dicionários aninhados também*
+- [x] **4.4** (3) Imagens: decodificar e recodificar (remove EXIF e carga embutida), limitar dimensões. **HEIC:** fazer um teste rápido; a decodificação em Java pode exigir biblioteca nativa, então a alternativa é converter no navegador antes do envio. — *feito: JPG/PNG recodificados sem EXIF e sem carga escondida, com a orientação aplicada aos pixels; HEIC só pela assinatura e o iPhone converte para JPEG (ADR 0013, a confirmar em aparelho)*
+- [x] **4.5** (1) Duplicidade por hash. — *feito: mesmo hash: recusado no mesmo item, marcado como repetido em outro item*
+- [x] **4.6** (3) Máquina de estados de item e de solicitação (Pendente → Enviado → Aceito | Correção pedida | Não se aplica; Aberta → Parcial → Completa → Concluída; Atrasada derivado do prazo), com testes. — *feito: `StateMachines` com as tabelas de transição do item e da solicitação, "atrasada" derivada do prazo e 7 testes; toda mudança de status passa por elas*
+- [x] **4.7** (2) Aceitar e pedir correção (com motivo), com evento. — *feito: aceitar, pedir correção (com motivo), desfazer aceite, aceitar todos e concluir, cada um com evento*
+- [x] **4.8** (3,5) API do painel "Hoje", lista com filtros e detalhe com linha do tempo. — *feito: `GET /api/painel/hoje` (contagens e "precisa de você" por urgência), lista com filtros `situacao` e `busca`, detalhe com linha do tempo*
+- [x] **4.9** (1,5) Auditoria de visualização e download; download por URL curta e sempre como anexo. — *feito: download por link de 2 minutos sempre como anexo, cada download e cada abertura registrados na trilha*
+- [x] **4.10** (4,5) Telas do escritório: Hoje, lista, detalhe, aceitar e corrigir. *dep. 3.11 (se foi adiada, incluir aqui)* — *feito: Hoje (dados do servidor), lista com filtros e busca, detalhe com aceitar, corrigir, baixar e concluir; a página do cliente mostra a correção pedida e a recusa de arquivo*
 
 **Pronto quando:** um `.pdf` que é executável, um XLSX com macro, um PDF com JavaScript e um zip bomb são rejeitados com mensagem clara; uma foto sai recodificada sem EXIF; o fluxo enviar → aceitar/corrigir funciona nas duas pontas.
 

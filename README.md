@@ -28,12 +28,12 @@ docs/adr/    Decisões de arquitetura
 
 JDK 25 (`JAVA_HOME`), Maven 3.9+, Node 24+, Docker Desktop **ligado**, `make`.
 
-## Testar localmente (estado da semana 3)
+## Testar localmente (estado da semana 4)
 
 Até a semana 3 o sistema entrega: **cadastro, login com sessão, 2FA opcional e isolamento entre escritórios (RLS)**
 (semana 1); **equipe por convite, clientes com contatos, importação de planilha CSV e modelos de solicitação**
 (semana 2); e **solicitações com link para o cliente final, envio de arquivos por URL assinada e a página do cliente
-no celular** (semana 3). O painel "Hoje" e a validação dos arquivos chegam na semana 4.
+no celular** (semana 3); e **validação dos arquivos pelo conteúdo, aceitar e pedir correção, concluir, download auditado e o painel "Hoje"** (semana 4). Lembretes e e-mails automáticos chegam na semana 5.
 
 ### 1. Subir tudo
 
@@ -85,6 +85,22 @@ Conferência rápida: `http://localhost:8080/actuator/health` deve responder `{"
 `Cafe-com-leite-2026` com 8 clientes e 6 solicitações em estados diferentes (aguardando, em andamento, completa,
 atrasada). Os links dos clientes aparecem no terminal.
 
+### 2c. Percorrer a revisão e a validação de arquivos (semana 4)
+
+Com `make demo` feito (ou uma solicitação sua):
+
+1. **Validação:** na página do cliente, envie um arquivo de texto renomeado para `.pdf`: aparece "Este arquivo não é um
+   PDF de verdade". Um `.xlsx` com macro, um PDF com JavaScript ou com senha e um zip bomb também são recusados, cada um
+   com a sua mensagem. Uma foto com GPS sai do servidor sem EXIF (baixe pelo painel e confira).
+2. **Hoje (`/`):** números de vencem hoje, atrasadas, para revisar e em andamento, e a lista "Precisa de você" ordenada
+   por urgência (atrasadas, depois completas para revisar). **Solicitações** tem os filtros e a busca.
+3. **Revisão:** abra uma solicitação completa. **Baixar** entrega o arquivo como anexo e registra no histórico.
+   **Pedir correção** em um item obrigatório reabre o pedido; na página do cliente o item volta a exigir ação, com o motivo.
+   **Aceitar todos os enviados** e depois **Concluir solicitação** (só habilita com tudo obrigatório aceito). O cliente
+   passa a ver "Pedido concluído" e não consegue mais enviar.
+4. **Histórico:** mostra quem baixou cada arquivo, quem abriu a solicitação (no máximo uma vez a cada 10 minutos), as
+   recusas e as decisões.
+
 ### 3. Conferir o que o banco guardou (e o RLS)
 
 ```
@@ -107,10 +123,10 @@ para o Angular. Em Network, nenhuma requisição vai a domínio externo (as font
 ### 4. Testes automáticos
 
 ```
-make check      # backend (145 testes: arquitetura, TOTP, RLS, clientes, modelos, solicitações, armazenamento e
+make check      # backend (191 testes: arquitetura, TOTP, RLS, clientes, modelos, solicitações, armazenamento e
                 # limite de requisições; sobe um Postgres em contêiner, então precisa do Docker) + build de produção
                 # dos dois frontends
-make e2e        # três fluxos no navegador (conta e 2FA, painel e solicitações com a página do cliente); precisa de
+make e2e        # três fluxos no navegador (conta e 2FA, painel e solicitações com a página do cliente, revisão e conclusão); precisa de
                 # make up, make backend, make front e make front-client
 make measure    # mede a página do cliente (build de produção, 4G/3G lento, CPU 4x); falha se passar do orçamento
 make secrets    # procura segredos no histórico e nos arquivos (gitleaks via Docker)
@@ -140,4 +156,4 @@ que exigem `EscritorioId` (ou `@SystemScope`). Cada regra tem um teste que prova
 
 ## Estado atual
 
-Semanas 0 a 3 concluídas. Veja o que falta em [TAREFAS_POR_SEMANA.md](TAREFAS_POR_SEMANA.md).
+Semanas 0 a 4 concluídas. Veja o que falta em [TAREFAS_POR_SEMANA.md](TAREFAS_POR_SEMANA.md).
