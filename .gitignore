@@ -32,3 +32,6 @@ e2e/node_modules/
 e2e/shots/
 e2e/.demo.json
 landing/dist/
+
+# Servidores de desenvolvimento em segundo plano (make fronts)
+.run/

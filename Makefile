@@ -1,16 +1,19 @@
-.PHONY: help up down logs reset-db backend front build test front-install front-build front-client landing leads check e2e measure demo secrets scan hooks
+.PHONY: help up down logs reset-db backend fronts fronts-stop fronts-status front build test front-install front-build front-client landing leads check e2e measure demo secrets scan hooks
 
 help:
 	@echo "make up        sobe Postgres, Mailpit e o gateway Nginx (requer Docker em execucao)"
 	@echo "make down      derruba os conteineres (mantem os dados)"
 	@echo "make reset-db  derruba e APAGA o volume do banco local"
 	@echo "make backend    sobe o backend com o perfil local (http://localhost:8080)"
-	@echo "make front      sobe o painel em modo desenvolvimento (http://localhost:4200)"
+	@echo "make fronts    DERRUBA e sobe os 3 fronts nas portas exatas: painel 4200, cliente 4201 e landing 4300 (em segundo plano)"
+	@echo "make fronts-stop    derruba os 3 fronts"
+	@echo "make fronts-status  mostra quais fronts estao no ar"
+	@echo "make front      sobe so o painel em primeiro plano (http://localhost:4200)"
 	@echo "make build     compila o backend"
 	@echo "make test      roda os testes do backend"
 	@echo "make check     build + testes + regras de arquitetura (use antes de cada commit)"
 	@echo "make front-client  sobe a pagina do cliente final (http://localhost:4201/r/<token>)"
-	@echo "make e2e       fluxos completos no navegador (requer make up, backend, make front, make front-client e make landing em execucao)"
+	@echo "make e2e       fluxos completos no navegador (requer make up, make backend e make fronts)"
 	@echo "make landing   monta e serve a landing page (http://localhost:4300); o formulario grava na lista de espera"
 	@echo "make leads     lista quem entrou na lista de espera da landing"
 	@echo "make demo      cria um escritorio de demonstracao com clientes e pedidos em varios estados (demo@coleta.local)"
@@ -33,6 +36,16 @@ reset-db:
 
 backend:
 	mvn -f backend/pom.xml spring-boot:run -Dspring-boot.run.profiles=local
+
+# Derruba e sobe painel (4200), cliente (4201) e landing (4300) em segundo plano. Logs em .run/fronts/.
+fronts:
+	node tools/fronts.mjs restart
+
+fronts-stop:
+	node tools/fronts.mjs stop
+
+fronts-status:
+	node tools/fronts.mjs status
 
 front:
 	cd frontend && npx ng serve office-app

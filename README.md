@@ -40,9 +40,16 @@ no celular** (semana 3); e **validação dos arquivos pelo conteúdo, aceitar e 
 ```
 make up         # Postgres (5432), Mailpit (UI 8025) e gateway Nginx (8000)
 make backend    # terminal 1 — API em http://localhost:8080  (aguarde "Started ColetaApplication")
-make front      # terminal 2 — painel em http://localhost:4200
-make front-client   # terminal 3 — página do cliente final em http://localhost:4201/r/<token>
+make fronts     # DERRUBA e sobe os 3 fronts em segundo plano, cada um na porta exata:
+                #   painel http://localhost:4200 · cliente http://localhost:4201/r/<token> · landing http://localhost:4300
 ```
+
+`make fronts` serve para qualquer momento em que um front travou, mudou de porta ou ficou duplicado: ele encerra quem
+estiver nessas portas (e qualquer `ng serve` ou landing deste projeto que tenha ido parar em outra porta), sobe os três de
+novo e só devolve o terminal quando os três respondem (uns 20 s). Os logs ficam em `.run/fronts/<nome>.log`.
+`make fronts-stop` derruba os três e `make fronts-status` mostra quem está no ar. Só as portas 4200, 4201 e 4300 são
+tocadas: o backend, o Docker e o resto não. Prefere um front em primeiro plano, com o log no terminal? `make front`
+(painel) e `make front-client` (cliente) continuam existindo, e `make landing` para a landing.
 
 Conferência rápida: `http://localhost:8080/actuator/health` deve responder `{"status":"UP"}`.
 
@@ -120,7 +127,7 @@ make landing      # monta e serve em http://localhost:4300 (precisa do backend n
 make leads        # lista quem entrou na lista de fundadores
 ```
 
-Pelo gateway (`make up` + `make landing` + `make front`), `http://localhost:8000/` mostra a landing e o resto
+Pelo gateway (`make up` + `make fronts`), `http://localhost:8000/` mostra a landing e o resto
 (`/entrar`, `/hoje`…) é o painel. Quem já tem sessão completa e abre a raiz é levado direto para `/hoje`. A landing não
 carrega nada de fora do próprio domínio (ADR 0014). Preencha o formulário e confira com `make leads`.
 
@@ -150,7 +157,7 @@ make check      # backend (196 testes: arquitetura, TOTP, RLS, clientes, modelos
                 # limite de requisições; sobe um Postgres em contêiner, então precisa do Docker) + build de produção
                 # dos dois frontends
 make e2e        # quatro fluxos no navegador (conta e 2FA, painel, solicitações com a página do cliente e revisão, landing); precisa de
-                # make up, make backend, make front, make front-client e make landing
+                # make up, make backend e make fronts
 make measure    # mede a página do cliente (build de produção, 4G/3G lento, CPU 4x); falha se passar do orçamento
 make secrets    # procura segredos no histórico e nos arquivos (gitleaks via Docker)
 make scan       # vulnerabilidades em dependências Maven e npm (Trivy via Docker); falha se houver HIGH/CRITICAL
