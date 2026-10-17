@@ -205,6 +205,95 @@ class TemplatesIntegrationTest extends PostgresTestBase {
         assertThat(o.api().get("/api/modelos").body().size()).isEqualTo(1);
     }
 
+    private static List<String> options(JsonNode item) {
+        return item.path("opcoesNaoSeAplica").valueStream().map(o -> o.asString("")).toList();
+    }
+
+    @Test
+    void everyLibraryItemExplainsWhereToFindItAndWhyItIsAsked() {
+        Office o = office();
+
+        for (String name : List.of("IRPF 2027", "Fechamento mensal", "Admissão", "Abertura de empresa")) {
+            String id = libraryEntry(o, name).path("id").asString("");
+            for (JsonNode item : o.api().get("/api/modelos/" + id).body().path("itens")) {
+                String title = item.path("titulo").asString("");
+                assertThat(item.path("instrucao").asString("")).as(name + " / " + title + ": instrução").isNotBlank();
+                assertThat(item.path("instrucao").asString("").length()).as(title).isLessThanOrEqualTo(1500);
+                assertThat(item.path("porQue").asString("")).as(name + " / " + title + ": por que pedimos").isNotBlank();
+                assertThat(item.path("porQue").asString("").length()).as(title).isLessThanOrEqualTo(300);
+                assertThat(item.path("exemplo").asString("").length()).as(title).isLessThanOrEqualTo(300);
+                options(item).forEach(option -> assertThat(option.length()).as(title + ": " + option).isBetween(3, 80));
+            }
+        }
+    }
+
+    @Test
+    void theIrpfLibraryModelBringsStepByStepHelpAndReadyMadeNotApplicableOptions() {
+        Office o = office();
+        String id = libraryEntry(o, "IRPF 2027").path("id").asString("");
+        JsonNode items = o.api().get("/api/modelos/" + id).body().path("itens");
+
+        JsonNode inss = items.get(3);
+        assertThat(inss.path("titulo").asString("")).contains("INSS");
+        assertThat(inss.path("instrucao").asString("").split("\n")).as("um passo por linha").hasSizeGreaterThanOrEqualTo(3);
+        assertThat(options(inss)).contains("Não sou aposentado nem pensionista");
+        JsonNode health = items.get(5);
+        assertThat(health.path("titulo").asString("")).isEqualTo("Plano de saúde");
+        assertThat(options(health)).contains("Não tenho plano de saúde");
+        assertThat(options(items.get(7))).contains("Não tenho dependentes");
+    }
+
+    @Test
+    void explanationAndNotApplicableOptionsAreCleanedStoredAndCopied() {
+        Office o = office();
+        Map<String, Object> item = item("Plano de saúde", "ARQUIVO", false);
+        item.put("instrucao", "Entre no site da operadora.\nBaixe o informe.\nEnvie o PDF.");
+        item.put("porQue", "  Pode ser abatido do imposto.  ");
+        item.put("exemplo", "PDF do informe de pagamentos");
+        item.put("opcoesNaoSeAplica", java.util.Arrays.asList("  Não tenho   plano de saúde ", "não tenho plano de saúde", "", null,
+                "O plano é da empresa"));
+
+        ApiClient.Response created = o.api().post("/api/modelos", model("Com explicações", List.of(item)));
+
+        assertThat(created.status()).as(created.raw()).isEqualTo(201);
+        JsonNode saved = created.body().path("itens").get(0);
+        assertThat(saved.path("porQue").asString("")).isEqualTo("Pode ser abatido do imposto.");
+        assertThat(saved.path("exemplo").asString("")).isEqualTo("PDF do informe de pagamentos");
+        assertThat(options(saved)).as("sem espaços, sem repetidas, sem vazias").containsExactly("Não tenho plano de saúde", "O plano é da empresa");
+
+        ApiClient.Response copy = o.api().post("/api/modelos/" + created.text("id") + "/duplicar", null);
+        assertThat(options(copy.body().path("itens").get(0))).containsExactly("Não tenho plano de saúde", "O plano é da empresa");
+        assertThat(copy.body().path("itens").get(0).path("porQue").asString("")).isEqualTo("Pode ser abatido do imposto.");
+
+        Map<String, Object> bare = item("Sem nada extra", "TEXTO", true);
+        JsonNode plain = o.api().post("/api/modelos", model("Simples", List.of(bare))).body().path("itens").get(0);
+        assertThat(plain.path("porQue").isNull() || plain.path("porQue").asString("").isEmpty()).isTrue();
+        assertThat(options(plain)).isEmpty();
+    }
+
+    @Test
+    void validatesTheExplanationAndTheNotApplicableOptions() {
+        Office o = office();
+
+        Map<String, Object> tooMany = item("Muitas opções", "TEXTO", false);
+        tooMany.put("opcoesNaoSeAplica", List.of("Opção um", "Opção dois", "Opção três", "Opção quatro", "Opção cinco", "Opção seis", "Opção sete"));
+        assertThat(o.api().post("/api/modelos", model("Muitas", List.of(tooMany))).status()).isEqualTo(400);
+
+        Map<String, Object> tooShort = item("Opção curta", "TEXTO", false);
+        tooShort.put("opcoesNaoSeAplica", List.of("ok"));
+        ApiClient.Response shortOption = o.api().post("/api/modelos", model("Curta", List.of(tooShort)));
+        assertThat(shortOption.status()).isEqualTo(400);
+        assertThat(shortOption.text("code")).isEqualTo("OPCAO_INVALIDA");
+
+        Map<String, Object> tooLong = item("Opção longa", "TEXTO", false);
+        tooLong.put("opcoesNaoSeAplica", List.of("x".repeat(81)));
+        assertThat(o.api().post("/api/modelos", model("Longa", List.of(tooLong))).text("code")).isEqualTo("OPCAO_INVALIDA");
+
+        Map<String, Object> longWhy = item("Por que longo", "TEXTO", false);
+        longWhy.put("porQue", "x".repeat(301));
+        assertThat(o.api().post("/api/modelos", model("Por que", List.of(longWhy))).status()).isEqualTo(400);
+    }
+
     @Test
     void anOfficeNeverSeesOrChangesAnotherOfficesModels() {
         Office a = office();

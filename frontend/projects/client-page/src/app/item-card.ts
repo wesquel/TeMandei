@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, output, signal } from '@angular/core';
 import { Icon } from '@design/icon';
 import { ApiError, ItemStatus, PublicFile, PublicItem, putFile } from './api';
 import { extensionOf, formatMoneyPlain, formatSize, nameWithExtension, parseMoney } from './format';
@@ -68,14 +68,33 @@ let jobSequence = 0;
         <p class="note note--muted"><app-icon name="block" [size]="18" /><span>Você avisou: “{{ item().motivoNaoSeAplica }}”</span></p>
       }
 
-      @if (item().instrucao) {
+      @if (steps().length > 0 || exampleInBlock()) {
         <div class="how-to">
           <app-icon name="info" [size]="20" />
           <div>
-            <strong>Como encontrar</strong>
-            <p>{{ item().instrucao }}</p>
+            @if (steps().length > 0) {
+              <strong>Como encontrar</strong>
+              @if (steps().length > 1) {
+                <ol class="how-to__steps">
+                  @for (step of steps(); track $index) {
+                    <li>{{ step }}</li>
+                  }
+                </ol>
+              } @else {
+                <p>{{ steps()[0] }}</p>
+              }
+            }
+            @if (exampleInBlock(); as example) {
+              <p class="how-to__example"><span class="how-to__label">Exemplo:</span> {{ example }}</p>
+            }
           </div>
         </div>
+      }
+      @if (item().porQue) {
+        <details class="why">
+          <summary>Por que pedimos isso?</summary>
+          <p>{{ item().porQue }}</p>
+        </details>
       }
 
       @if (item().tipo === 'TEXTO') {
@@ -86,6 +105,7 @@ let jobSequence = 0;
             class="an-input"
             [id]="'texto-' + item().id"
             [value]="item().respostaTexto ?? ''"
+            [attr.placeholder]="item().exemplo ? 'Ex.: ' + item().exemplo : null"
             [disabled]="locked()"
             maxlength="4000"
             rows="3"
@@ -110,7 +130,7 @@ let jobSequence = 0;
               class="an-input"
               [id]="'valor-' + item().id"
               inputmode="decimal"
-              placeholder="0,00"
+              [attr.placeholder]="item().exemplo || '0,00'"
               [value]="moneyText()"
               [disabled]="locked()"
             />
@@ -222,20 +242,34 @@ let jobSequence = 0;
         <p class="note note--fix" role="alert"><app-icon name="error" [size]="18" /><span>{{ error() }}</span></p>
       }
 
-      @if (!locked() && !askingReason() && item().status !== 'NAO_SE_APLICA') {
-        <div>
-          <button type="button" class="link-btn" (click)="askingReason.set(true)">Não se aplica a mim</button>
-        </div>
-      }
-      @if (askingReason()) {
-        <div class="an-field">
-          <label class="an-field-label" [for]="'motivo-' + item().id">Por que não se aplica?</label>
-          <input #reason class="an-input" [id]="'motivo-' + item().id" maxlength="300" placeholder="Ex.: não tenho funcionários" />
-        </div>
-        <div class="actions">
-          <button type="button" class="an-btn an-btn-md an-btn-primary" [disabled]="busy()" (click)="markNotApplicable(reason.value)">Confirmar</button>
-          <button type="button" class="an-btn an-btn-sm an-btn-ghost" (click)="askingReason.set(false)">Cancelar</button>
-        </div>
+      @if (!locked() && item().status !== 'NAO_SE_APLICA') {
+        @if (!askingReason()) {
+          <div>
+            <button type="button" class="link-btn" (click)="openNotApplicable()">Não se aplica a mim</button>
+          </div>
+        } @else {
+          <div class="na">
+            <p class="na__title">Não se aplica a mim. Toque no motivo:</p>
+            <div class="reason-chips" role="group" aria-label="Motivos para não se aplica">
+              @for (option of naOptions(); track option) {
+                <button type="button" class="reason-chip" [disabled]="busy()" (click)="markNotApplicable(option)">{{ option }}</button>
+              }
+              @if (!typing()) {
+                <button type="button" class="reason-chip reason-chip--other" (click)="typing.set(true)">Outro motivo…</button>
+              }
+            </div>
+            @if (typing()) {
+              <div class="an-field">
+                <label class="an-field-label" [for]="'motivo-' + item().id">Por que não se aplica?</label>
+                <input #reason class="an-input" [id]="'motivo-' + item().id" maxlength="300" placeholder="Ex.: não tenho funcionários" />
+              </div>
+              <div class="actions">
+                <button type="button" class="an-btn an-btn-md an-btn-primary" [disabled]="busy()" (click)="markNotApplicable(reason.value)">Confirmar</button>
+              </div>
+            }
+            <button type="button" class="an-btn an-btn-sm an-btn-ghost na__cancel" (click)="closeNotApplicable()">Cancelar</button>
+          </div>
+        }
       }
     </article>
   `,
@@ -248,10 +282,12 @@ export class ItemCard {
   readonly done = output<void>();
 
   private readonly session = inject(Session);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly jobs = signal<UploadJob[]>([]);
   protected readonly error = signal<string | null>(null);
   protected readonly busy = signal(false);
   protected readonly askingReason = signal(false);
+  protected readonly typing = signal(false);
   protected readonly over = signal(false);
 
   protected readonly locked = computed(() => this.readonly() || this.item().status === 'ACEITO');
@@ -260,6 +296,24 @@ export class ItemCard {
   protected readonly moneyText = computed(() => {
     const value = this.item().respostaValor;
     return value === null ? '' : formatMoneyPlain(Number(value));
+  });
+  /** A instrução vira passos numerados: um por linha (tira a numeração que o contador tenha digitado). */
+  protected readonly steps = computed(() =>
+    (this.item().instrucao ?? '')
+      .split('\n')
+      .map((line) => line.replace(/^\s*(?:\d+[.)]|[-•*])\s+/, '').trim())
+      .filter((line) => line.length > 0),
+  );
+  /** Em campo de texto ou de valor, o exemplo é a dica dentro do campo; nos demais, aparece junto da explicação. */
+  protected readonly exampleInBlock = computed(() => {
+    const item = this.item();
+    return item.exemplo && item.tipo !== 'TEXTO' && item.tipo !== 'VALOR' ? item.exemplo : null;
+  });
+  /** Motivos prontos que o contador configurou; sem nenhum, motivos genéricos para o cliente nunca precisar digitar. */
+  protected readonly naOptions = computed(() => {
+    const own = this.item().opcoesNaoSeAplica;
+    if (own.length > 0) return own;
+    return this.item().tipo === 'ARQUIVO' ? ['Não tenho este documento', 'Não se aplica ao meu caso'] : ['Não se aplica ao meu caso'];
   });
   protected readonly takesFiles = computed(() => {
     const item = this.item();
@@ -315,6 +369,20 @@ export class ItemCard {
     return this.answer({ simNao: value });
   }
 
+  protected openNotApplicable(): void {
+    this.error.set(null);
+    this.typing.set(false);
+    this.askingReason.set(true);
+    // As opções aparecem embaixo do cartão: traz para a vista, sem rolar a página.
+    setTimeout(() => this.host.nativeElement.querySelector('.na')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
+  }
+
+  protected closeNotApplicable(): void {
+    this.askingReason.set(false);
+    this.typing.set(false);
+  }
+
+  /** Recebe o motivo de uma opção pronta (um toque) ou o texto digitado em "Outro motivo". */
   protected async markNotApplicable(reason: string): Promise<void> {
     if (reason.trim().length < 3) {
       this.error.set('Explique em poucas palavras (pelo menos 3 letras).');
@@ -322,8 +390,8 @@ export class ItemCard {
     }
     const id = this.item().id;
     const ok = await this.run(() => this.session.apply(() => this.session.api.notApplicable(id, reason.trim())));
-    this.askingReason.set(false);
     if (ok) {
+      this.closeNotApplicable();
       this.finish();
     }
   }

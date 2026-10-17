@@ -23,8 +23,8 @@ class RequestStore {
                       String contatoNome, LocalDate prazo, String status, Instant criadoEm, Instant completaEm) {
     }
 
-    record ItemRow(UUID id, int ordem, String titulo, String instrucao, String tipo, boolean obrigatorio,
-                   boolean sensivel, boolean pedeArquivoSeSim, String status, String respostaTexto,
+    record ItemRow(UUID id, int ordem, String titulo, String instrucao, String porQue, String exemplo,
+                   String opcoesJson, String tipo, boolean obrigatorio, boolean sensivel, boolean pedeArquivoSeSim, String status, String respostaTexto,
                    BigDecimal respostaValor, LocalDate respostaData, Boolean respostaSimNao, String motivoNaoSeAplica,
                    String motivoCorrecao) {
     }
@@ -59,6 +59,7 @@ class RequestStore {
 
     private static final RowMapper<ItemRow> ITEM = (rs, n) -> new ItemRow(
             rs.getObject("id", UUID.class), rs.getInt("ordem"), rs.getString("titulo"), rs.getString("instrucao"),
+            rs.getString("por_que"), rs.getString("exemplo"), rs.getString("opcoes_nao_se_aplica"),
             rs.getString("tipo"), rs.getBoolean("obrigatorio"), rs.getBoolean("sensivel"),
             rs.getBoolean("pede_arquivo_se_sim"), rs.getString("status"), rs.getString("resposta_texto"),
             rs.getBigDecimal("resposta_valor"), rs.getObject("resposta_data", LocalDate.class),
@@ -119,14 +120,17 @@ class RequestStore {
                 .update();
     }
 
-    void insertItem(UUID office, UUID requestId, int order, String title, String instruction, String type,
-                    boolean required, boolean sensitive, boolean askFileIfYes) {
+    void insertItem(UUID office, UUID requestId, int order, String title, String instruction, String why, String example,
+                    String optionsJson, String type, boolean required, boolean sensitive, boolean askFileIfYes) {
         jdbc.sql("""
-                        insert into solicitacao_item (id, escritorio_id, solicitacao_id, ordem, titulo, instrucao, tipo,
-                                                      obrigatorio, sensivel, pede_arquivo_se_sim)
-                        values (:id, :e, :s, :ordem, :titulo, :instrucao, :tipo, :obrig, :sens, :pede)""")
+                        insert into solicitacao_item (id, escritorio_id, solicitacao_id, ordem, titulo, instrucao, por_que,
+                                                      exemplo, opcoes_nao_se_aplica, tipo, obrigatorio, sensivel,
+                                                      pede_arquivo_se_sim)
+                        values (:id, :e, :s, :ordem, :titulo, :instrucao, :porQue, :exemplo, cast(:opcoes as jsonb), :tipo,
+                                :obrig, :sens, :pede)""")
                 .param("id", UUID.randomUUID()).param("e", office).param("s", requestId).param("ordem", order)
-                .param("titulo", title).param("instrucao", instruction, Types.VARCHAR).param("tipo", type)
+                .param("titulo", title).param("instrucao", instruction, Types.VARCHAR).param("porQue", why, Types.VARCHAR)
+                .param("exemplo", example, Types.VARCHAR).param("opcoes", optionsJson).param("tipo", type)
                 .param("obrig", required).param("sens", sensitive).param("pede", askFileIfYes)
                 .update();
     }

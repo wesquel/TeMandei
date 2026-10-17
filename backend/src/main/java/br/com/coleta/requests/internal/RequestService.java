@@ -104,8 +104,9 @@ class RequestService {
             store.insertRequest(office, id, client.id(), contact.id(), template.id(), title, client.nome(),
                     contact.nome(), deadline, json.writeValueAsString(template.sequenciaLembretes()), user.userId());
             for (TemplateCatalog.Item item : template.itens()) {
-                store.insertItem(office, id, item.ordem(), item.titulo(), item.instrucao(), item.tipo().name(),
-                        item.obrigatorio(), item.sensivel(), item.pedeArquivoSeSim());
+                store.insertItem(office, id, item.ordem(), item.titulo(), item.instrucao(), item.porQue(), item.exemplo(),
+                        json.writeValueAsString(item.opcoesNaoSeAplica()), item.tipo().name(), item.obrigatorio(),
+                        item.sensivel(), item.pedeArquivoSeSim());
             }
             String token = newToken();
             Instant expiresAt = linkExpiry(deadline, zone, clock.instant());

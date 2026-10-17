@@ -200,11 +200,17 @@ await at('Item 1 de 7');
 check('os opcionais ficam no bloco Opcionais e avisam que podem ser pulados', (await blockName()) === 'Opcionais' && (await on.locator('.step__optional').innerText()).includes('pode pular'));
 await press('Pular por enquanto');
 await at('Item 2 de 7');
+check('o item explica onde encontrar o documento em passos numerados', (await on.locator('.how-to__steps li').count()) === 4 && (await on.locator('.how-to__steps li').first().innerText()).includes('Meu INSS'));
+check('o exemplo aparece junto da explicação (item de arquivo)', (await on.locator('.how-to__example').innerText()).includes('Exemplo'));
+check('"Por que pedimos isso?" começa fechado e abre ao tocar', (await on.locator('details.why').getAttribute('open')) === null);
+await on.locator('details.why summary').click();
+check('o "por que pedimos" explica a razão do pedido', (await on.locator('details.why p').innerText()).includes('Receita'));
 await on.getByRole('button', { name: 'Não se aplica a mim' }).click();
-await on.getByLabel('Por que não se aplica?').fill('Não recebo aposentadoria');
-await on.getByRole('button', { name: 'Confirmar' }).click();
+check('"não se aplica" mostra os motivos prontos que o escritório configurou, mais "Outro motivo"', (await on.locator('.reason-chip').allInnerTexts()).join('|') === 'Não sou aposentado nem pensionista|Não recebi benefício do INSS no ano|Outro motivo…');
+await shot(phone, '31-cliente-nao-se-aplica');
+await on.getByRole('button', { name: 'Não sou aposentado nem pensionista' }).click();
 await at('Item 3 de 7');
-check('"não se aplica" também avança sozinho', true);
+check('um toque num motivo pronto marca "não se aplica" e avança, sem digitar nada', true);
 
 // ---- a folha com todas as etapas, aberta pelo indicador
 await openSheet();
@@ -243,6 +249,7 @@ check('o escritório vê a solicitação completa', true);
 const detail = await admin.locator('.page').innerText();
 check('o histórico mostra criação, arquivo enviado e conclusão', ['Solicitação criada', 'Arquivo enviado', 'Arquivo removido', 'Todos os itens obrigatórios prontos'].every((t) => detail.includes(t)));
 check('as respostas e os arquivos aparecem no detalhe', detail.includes('Simples Nacional') && detail.includes('extrato.pdf'));
+check('o motivo escolhido pelo cliente aparece no detalhe', detail.includes('Não sou aposentado nem pensionista'));
 await shot(admin, '24-solicitacao-detalhe');
 
 // ------------------------------------------------------------------ revisão: baixar, pedir correção, cliente reenvia
@@ -382,6 +389,8 @@ check('com os obrigatórios prontos e nenhum opcional enviado, o link abre diret
 await press('Enviar os opcionais');
 await at('Item 1 de 1');
 await on.getByRole('button', { name: 'Não se aplica a mim' }).click();
+check('sem opções configuradas, a página oferece motivos genéricos e "Outro motivo"', (await on.locator('.reason-chip').allInnerTexts()).join('|') === 'Não se aplica ao meu caso|Outro motivo…');
+await on.getByRole('button', { name: 'Outro motivo…' }).click();
 await on.getByRole('button', { name: 'Confirmar' }).click();
 await on.getByText(/Explique em poucas palavras/).waitFor();
 await on.getByLabel('Por que não se aplica?').fill('Não tenho observações');

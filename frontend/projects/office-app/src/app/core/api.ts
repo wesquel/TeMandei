@@ -163,6 +163,9 @@ export interface ItemModelo {
   ordem?: number;
   titulo: string;
   instrucao: string | null;
+  porQue: string | null;
+  exemplo: string | null;
+  opcoesNaoSeAplica: string[];
   tipo: TipoItem;
   obrigatorio: boolean;
   sensivel: boolean;
@@ -345,6 +348,9 @@ export interface ItemSolicitacao {
   ordem: number;
   titulo: string;
   instrucao: string | null;
+  porQue: string | null;
+  exemplo: string | null;
+  opcoesNaoSeAplica: string[];
   tipo: TipoItem;
   obrigatorio: boolean;
   sensivel: boolean;

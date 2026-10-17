@@ -18,8 +18,13 @@ public interface TemplateCatalog {
                     List<Item> itens) {
     }
 
-    record Item(UUID id, int ordem, String titulo, String instrucao, ItemType tipo, boolean obrigatorio,
-                boolean sensivel, boolean pedeArquivoSeSim) {
+    /**
+     * @param instrucao como encontrar (um passo por linha); @param porQue por que o escritorio pede; @param exemplo exemplo
+     *                  de resposta; @param opcoesNaoSeAplica motivos prontos que o cliente toca para marcar "nao se aplica"
+     */
+    record Item(UUID id, int ordem, String titulo, String instrucao, String porQue, String exemplo,
+                List<String> opcoesNaoSeAplica, ItemType tipo, boolean obrigatorio, boolean sensivel,
+                boolean pedeArquivoSeSim) {
     }
 
     /** {@code ref}: INICIO (dias depois da criacao) ou PRAZO (dias antes/depois do prazo). */

@@ -27,8 +27,8 @@ class TemplateStore {
         }
     }
 
-    record ItemRow(UUID id, int ordem, String titulo, String instrucao, ItemType tipo, boolean obrigatorio,
-                   boolean sensivel, boolean pedeArquivoSeSim) {
+    record ItemRow(UUID id, int ordem, String titulo, String instrucao, String porQue, String exemplo,
+                   String opcoesJson, ItemType tipo, boolean obrigatorio, boolean sensivel, boolean pedeArquivoSeSim) {
     }
 
     private static final RowMapper<ModelRow> MODEL = (rs, n) -> new ModelRow(
@@ -40,6 +40,7 @@ class TemplateStore {
 
     private static final RowMapper<ItemRow> ITEM = (rs, n) -> new ItemRow(
             rs.getObject("id", UUID.class), rs.getInt("ordem"), rs.getString("titulo"), rs.getString("instrucao"),
+            rs.getString("por_que"), rs.getString("exemplo"), rs.getString("opcoes_nao_se_aplica"),
             ItemType.valueOf(rs.getString("tipo")), rs.getBoolean("obrigatorio"), rs.getBoolean("sensivel"),
             rs.getBoolean("pede_arquivo_se_sim"));
 
@@ -112,13 +113,16 @@ class TemplateStore {
                 .param("m", modelId).param("e", office).update();
     }
 
-    void insertItem(UUID office, UUID modelId, int ordem, ItemInput item) {
+    void insertItem(UUID office, UUID modelId, int ordem, ItemInput item, String optionsJson) {
         jdbc.sql("""
-                        insert into modelo_item (id, escritorio_id, modelo_id, ordem, titulo, instrucao, tipo,
-                                                 obrigatorio, sensivel, pede_arquivo_se_sim)
-                        values (:id, :e, :m, :ordem, :titulo, :instrucao, :tipo, :obrigatorio, :sensivel, :pede)""")
+                        insert into modelo_item (id, escritorio_id, modelo_id, ordem, titulo, instrucao, por_que, exemplo,
+                                                 opcoes_nao_se_aplica, tipo, obrigatorio, sensivel, pede_arquivo_se_sim)
+                        values (:id, :e, :m, :ordem, :titulo, :instrucao, :porQue, :exemplo, cast(:opcoes as jsonb), :tipo,
+                                :obrigatorio, :sensivel, :pede)""")
                 .param("id", UUID.randomUUID()).param("e", office).param("m", modelId).param("ordem", ordem)
                 .param("titulo", item.titulo().trim()).param("instrucao", blankToNull(item.instrucao()), Types.VARCHAR)
+                .param("porQue", blankToNull(item.porQue()), Types.VARCHAR)
+                .param("exemplo", blankToNull(item.exemplo()), Types.VARCHAR).param("opcoes", optionsJson)
                 .param("tipo", item.tipo().name()).param("obrigatorio", !Boolean.FALSE.equals(item.obrigatorio()))
                 .param("sensivel", Boolean.TRUE.equals(item.sensivel()))
                 .param("pede", Boolean.TRUE.equals(item.pedeArquivoSeSim()))
@@ -128,10 +132,10 @@ class TemplateStore {
     /** Copia os itens de um modelo (do escritorio ou da biblioteca) para outro do escritorio. */
     void copyItems(UUID office, UUID fromModel, UUID toModel) {
         jdbc.sql("""
-                        insert into modelo_item (id, escritorio_id, modelo_id, ordem, titulo, instrucao, tipo,
-                                                 obrigatorio, sensivel, pede_arquivo_se_sim)
-                        select gen_random_uuid(), :e, :to, ordem, titulo, instrucao, tipo, obrigatorio, sensivel,
-                               pede_arquivo_se_sim
+                        insert into modelo_item (id, escritorio_id, modelo_id, ordem, titulo, instrucao, por_que, exemplo,
+                                                 opcoes_nao_se_aplica, tipo, obrigatorio, sensivel, pede_arquivo_se_sim)
+                        select gen_random_uuid(), :e, :to, ordem, titulo, instrucao, por_que, exemplo,
+                               opcoes_nao_se_aplica, tipo, obrigatorio, sensivel, pede_arquivo_se_sim
                         from modelo_item where modelo_id = :from""")
                 .param("e", office).param("to", toModel).param("from", fromModel).update();
     }

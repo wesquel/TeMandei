@@ -197,11 +197,31 @@ await admin.getByRole('button', { name: 'Adicionar item' }).click();
 await admin.locator('#item-titulo-8').fill('Foto do balcão');
 await admin.locator('#item-tipo-8').selectOption('ARQUIVO');
 await admin.getByRole('button', { name: 'Mover para cima' }).last().click();
+// a cópia traz a explicação da biblioteca; o contador ajusta a do item "Fatura do cartão da empresa"
+const fatura = admin.locator('.item-card', { has: admin.locator('#item-titulo-3') });
+const faturaChips = async () => (await fatura.locator('app-chips-input .chip').allInnerTexts()).map((t) => t.replace('×', '').trim());
+check('a cópia traz a explicação da biblioteca: passos (um por linha), "por que pedimos" e opções de "não se aplica"',
+  (await admin.locator('#item-instrucao-3').inputValue()).split('\n').length === 3
+  && (await admin.locator('#item-porque-3').inputValue()).includes('contabilidade')
+  && (await faturaChips()).join('|') === 'A empresa não tem cartão de crédito|O cartão não foi usado neste mês');
+await admin.locator('#item-porque-3').fill('Compras no cartão são despesas da empresa.');
+await admin.locator('#item-exemplo-3').fill('PDF da fatura de setembro');
+await admin.locator('#item-opcoes-3').fill('Usamos só o cartão do sócio, no nome dele');
+await admin.locator('#item-opcoes-3').press('Enter');
+await fatura.getByRole('button', { name: '+ Não se aplica ao meu caso' }).click();
+await fatura.getByRole('button', { name: 'Remover: O cartão não foi usado neste mês' }).click();
+await fatura.getByRole('button', { name: 'Remover: O cartão não foi usado neste mês' }).waitFor({ state: 'detached' });
+check('as opções aceitam frases com vírgula, sugestões e remoção',
+  (await faturaChips()).join('|') === 'A empresa não tem cartão de crédito|Usamos só o cartão do sócio, no nome dele|Não se aplica ao meu caso');
 await admin.getByRole('button', { name: 'Salvar', exact: true }).click();
 await admin.getByText('Modelo salvo.').waitFor();
 await admin.reload();
 await admin.locator('#item-titulo-7').waitFor();
 check('a nova ordem dos itens fica gravada', (await admin.locator('#item-titulo-7').inputValue()) === 'Foto do balcão');
+check('a explicação e as opções editadas ficam gravadas',
+  (await admin.locator('#item-porque-3').inputValue()) === 'Compras no cartão são despesas da empresa.'
+  && (await admin.locator('#item-exemplo-3').inputValue()) === 'PDF da fatura de setembro'
+  && (await faturaChips()).length === 3);
 await shot(admin, '16-modelo-edicao');
 await admin.getByRole('link', { name: 'Voltar para modelos' }).click();
 await admin.getByText('Fechamento da minha padaria').first().waitFor();

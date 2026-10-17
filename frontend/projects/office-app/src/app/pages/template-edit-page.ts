@@ -10,11 +10,15 @@ import {
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { ApiError } from '../core/api-error';
+import { ChipsInput } from '../shared/chips-input';
 import { ItemModelo, Modelo, ModeloEntrada, PassoLembrete, TemplatesApi, TipoItem } from '../core/api';
 
 type ItemForm = FormGroup<{
   titulo: FormControl<string>;
   instrucao: FormControl<string>;
+  porQue: FormControl<string>;
+  exemplo: FormControl<string>;
+  opcoesNaoSeAplica: FormControl<string[]>;
   tipo: FormControl<TipoItem>;
   obrigatorio: FormControl<boolean>;
   sensivel: FormControl<boolean>;
@@ -29,6 +33,8 @@ type LembreteForm = FormGroup<{
 
 const CATEGORIAS = ['IRPF', 'FECHAMENTO_MENSAL', 'ADMISSAO', 'ABERTURA_EMPRESA', 'OUTRO'];
 const TIPOS: TipoItem[] = ['ARQUIVO', 'TEXTO', 'VALOR', 'DATA', 'SIM_NAO'];
+const MAX_OPCOES = 6;
+const SUGESTOES_OPCOES = ['modelos.opcaoSugestao1', 'modelos.opcaoSugestao2', 'modelos.opcaoSugestao3'];
 
 /**
  * Cria (`/modelos/novo`) ou edita (`/modelos/:id`) um modelo. Os modelos da biblioteca abrem somente para leitura,
@@ -36,7 +42,7 @@ const TIPOS: TipoItem[] = ['ARQUIVO', 'TEXTO', 'VALOR', 'DATA', 'SIM_NAO'];
  */
 @Component({
   selector: 'app-template-edit-page',
-  imports: [ReactiveFormsModule, RouterLink, TranslocoPipe],
+  imports: [ReactiveFormsModule, RouterLink, TranslocoPipe, ChipsInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="page page--narrow">
@@ -159,7 +165,40 @@ const TIPOS: TipoItem[] = ['ARQUIVO', 'TEXTO', 'VALOR', 'DATA', 'SIM_NAO'];
                 <div class="an-field">
                   <label class="an-field-label" [attr.for]="'item-instrucao-' + i">{{ 'modelos.itemInstrucao' | transloco }}</label>
                   <span class="an-field-hint">{{ 'modelos.itemInstrucaoDica' | transloco }}</span>
-                  <textarea [id]="'item-instrucao-' + i" class="an-input" formControlName="instrucao" rows="2"></textarea>
+                  <textarea [id]="'item-instrucao-' + i" class="an-input" formControlName="instrucao" rows="4" maxlength="1500"></textarea>
+                </div>
+                <div class="grid-2">
+                  <div class="an-field">
+                    <label class="an-field-label" [attr.for]="'item-porque-' + i">{{ 'modelos.itemPorQue' | transloco }}</label>
+                    <span class="an-field-hint">{{ 'modelos.itemPorQueDica' | transloco }}</span>
+                    <textarea [id]="'item-porque-' + i" class="an-input" formControlName="porQue" rows="3" maxlength="300"></textarea>
+                  </div>
+                  <div class="an-field">
+                    <label class="an-field-label" [attr.for]="'item-exemplo-' + i">{{ 'modelos.itemExemplo' | transloco }}</label>
+                    <span class="an-field-hint">{{ 'modelos.itemExemploDica' | transloco }}</span>
+                    <textarea [id]="'item-exemplo-' + i" class="an-input" formControlName="exemplo" rows="3" maxlength="300"></textarea>
+                  </div>
+                </div>
+                <div class="an-field">
+                  <label class="an-field-label" [attr.for]="'item-opcoes-' + i">{{ 'modelos.itemOpcoes' | transloco }}</label>
+                  <span class="an-field-hint">{{ 'modelos.itemOpcoesDica' | transloco }}</span>
+                  <app-chips-input
+                    [inputId]="'item-opcoes-' + i"
+                    [value]="item.controls.opcoesNaoSeAplica.value"
+                    (valueChange)="item.controls.opcoesNaoSeAplica.setValue($event)"
+                    [placeholder]="'modelos.itemOpcoesPlaceholder' | transloco"
+                    [commaCommits]="false"
+                    [maxLength]="80"
+                    [maxItems]="maxOpcoes"
+                  />
+                  @if (!somenteLeitura()) {
+                    <span class="actions">
+                      <span class="text-sm text-muted">{{ 'modelos.itemOpcoesSugestoes' | transloco }}</span>
+                      @for (chave of sugestoesOpcoes; track chave) {
+                        <button class="an-btn an-btn-sm an-btn-ghost" type="button" (click)="sugerirOpcao(item, chave)">+ {{ chave | transloco }}</button>
+                      }
+                    </span>
+                  }
                 </div>
                 <div class="grid-2">
                   <div class="an-field">
@@ -213,6 +252,8 @@ export class TemplateEditPage implements OnInit {
 
   protected readonly categorias = CATEGORIAS;
   protected readonly tipos = TIPOS;
+  protected readonly maxOpcoes = MAX_OPCOES;
+  protected readonly sugestoesOpcoes = SUGESTOES_OPCOES;
   protected readonly form = this.fb.group({
     nome: ['', [Validators.required, Validators.maxLength(120)]],
     descricao: [''],
@@ -262,12 +303,24 @@ export class TemplateEditPage implements OnInit {
       this.fb.group({
         titulo: [item?.titulo ?? '', [Validators.required, Validators.maxLength(200)]],
         instrucao: [item?.instrucao ?? ''],
+        porQue: [item?.porQue ?? ''],
+        exemplo: [item?.exemplo ?? ''],
+        opcoesNaoSeAplica: [item?.opcoesNaoSeAplica ?? ([] as string[])],
         tipo: [item?.tipo ?? ('ARQUIVO' as TipoItem)],
         obrigatorio: [item?.obrigatorio ?? true],
         sensivel: [item?.sensivel ?? false],
         pedeArquivoSeSim: [item?.pedeArquivoSeSim ?? false],
       }),
     );
+  }
+
+  /** Acrescenta uma opção sugerida de "não se aplica" (sem repetir e respeitando o limite). */
+  protected sugerirOpcao(item: ItemForm, chave: string): void {
+    const texto = this.i18n.translate(chave);
+    const atuais = item.controls.opcoesNaoSeAplica.value;
+    if (atuais.length < MAX_OPCOES && !atuais.some((o) => o.toLowerCase() === texto.toLowerCase())) {
+      item.controls.opcoesNaoSeAplica.setValue([...atuais, texto]);
+    }
   }
 
   protected removerItem(index: number): void {
@@ -311,6 +364,9 @@ export class TemplateEditPage implements OnInit {
       itens: value.itens.map((i) => ({
         titulo: i.titulo,
         instrucao: i.instrucao.trim() || null,
+        porQue: i.porQue.trim() || null,
+        exemplo: i.exemplo.trim() || null,
+        opcoesNaoSeAplica: i.opcoesNaoSeAplica,
         tipo: i.tipo,
         obrigatorio: i.obrigatorio,
         sensivel: i.sensivel,

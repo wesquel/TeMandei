@@ -502,6 +502,40 @@ class RequestsIntegrationTest extends PostgresTestBase {
     }
 
     @Test
+    void itemsCarryTheExplanationAndTheReadyMadeNotApplicableOptionsToTheClientPage() {
+        Office o = TestOffices.newOffice(port);
+        String client = createClient(o, "Marcos Lima");
+        Map<String, Object> inss = item("Aposentadoria ou pensão (INSS)", "ARQUIVO", false);
+        inss.put("instrucao", "Abra o Meu INSS.\nBaixe o extrato.\nEnvie o PDF.");
+        inss.put("porQue", "A Receita já recebeu esse valor.");
+        inss.put("exemplo", "PDF do Meu INSS");
+        inss.put("opcoesNaoSeAplica", List.of("Não sou aposentado nem pensionista", "Não recebi benefício no ano"));
+        Created c = createRequest(o, client, createTemplate(o, List.of(inss, item("Observações", "TEXTO", false))));
+
+        ApiClient.Response view = anonymous().get(publicPath(c));
+        JsonNode first = publicItem(view, 0);
+        assertThat(first.path("instrucao").asString("")).hasLineCount(3);
+        assertThat(first.path("porQue").asString("")).isEqualTo("A Receita já recebeu esse valor.");
+        assertThat(first.path("exemplo").asString("")).isEqualTo("PDF do Meu INSS");
+        assertThat(first.path("opcoesNaoSeAplica").valueStream().map(n -> n.asString("")))
+                .containsExactly("Não sou aposentado nem pensionista", "Não recebi benefício no ano");
+        assertThat(publicItem(view, 1).path("opcoesNaoSeAplica").size()).as("sem opções, a página usa as genéricas").isZero();
+        assertThat(officeView(c).path("itens").get(0).path("opcoesNaoSeAplica").size()).isEqualTo(2);
+
+        // tocar numa opção grava o texto dela como motivo
+        ApiClient.Response ok = anonymous().post(publicPath(c) + "/itens/" + c.itemIds().get(0) + "/nao-se-aplica",
+                Map.of("motivo", "Não sou aposentado nem pensionista"));
+        assertThat(ok.status()).as(ok.raw()).isEqualTo(200);
+        assertThat(publicItem(ok, 0).path("status").asString("")).isEqualTo("NAO_SE_APLICA");
+        assertThat(publicItem(ok, 0).path("motivoNaoSeAplica").asString("")).isEqualTo("Não sou aposentado nem pensionista");
+
+        // mexer no modelo depois não altera o que a solicitação já copiou
+        c.office().api().put("/api/modelos/" + c.templateId(), Map.of("nome", "Outro", "categoria", "OUTRO", "prazoPadraoDias", 7,
+                "itens", List.of(item("Só um", "TEXTO", true))));
+        assertThat(officeView(c).path("itens").get(0).path("porQue").asString("")).isEqualTo("A Receita já recebeu esse valor.");
+    }
+
+    @Test
     void uploadingAFileToANotApplicableItemBringsItBack() {
         Created c = newRequest();
         String item = c.itemIds().get(0);

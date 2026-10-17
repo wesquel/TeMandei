@@ -70,7 +70,10 @@ Conferência rápida: `http://localhost:8080/actuator/health` deve responder `{"
    `(11) 91234-5678` (vira `+5511912345678`). Também há **Importar planilha** (CSV: escolha as colunas, veja a prévia,
    valide e importe; repetir a importação não duplica).
 2. **Modelos**: a **Biblioteca** traz IRPF 2027, Fechamento mensal, Admissão e Abertura de empresa (somente leitura,
-   "a revisar por contador"). Faça uma cópia para editar itens, tipos e ordem.
+   "a revisar por contador"). Faça uma cópia para editar itens, tipos e ordem e o **texto de ajuda de cada item**: o
+   passo a passo (uma linha por passo), o "por que pedimos", um exemplo e as **opções de "não se aplica"** que o cliente
+   toca em vez de digitar (por exemplo, "Não sou aposentado nem pensionista" no item do INSS). Os modelos da biblioteca já
+   vêm com tudo isso preenchido.
 3. **Equipe → convite**: o e-mail do convite aparece no Mailpit (`http://localhost:8025`).
 4. **Solicitações → Nova solicitação**: escolha o cliente e o modelo "IRPF 2027" e crie. A tela mostra o **link do
    cliente** (só aparece agora) com **Copiar link** e **Enviar pelo WhatsApp** (abre o WhatsApp com a mensagem pronta).
@@ -80,7 +83,9 @@ Conferência rápida: `http://localhost:8080/actuator/health` deve responder `{"
    Obrigatórios · Opcionais**; **toque neles** para abrir a folha com todas as etapas e ir direto a uma. Sem nada enviado, o
    link abre nas **boas-vindas** (pelo nome, o que o escritório pede e o prazo) e na explicação dos **obrigatórios**.
    **Começar** leva ao primeiro item, um por vez: envie um PDF (um `.exe` é recusado), responda sim ou não (avança sozinho),
-   escreva um texto. **Pular por enquanto** segue sem responder. Arraste o dedo para trás (ou use o botão voltar do
+   escreva um texto. Cada item explica **como encontrar** o documento (passos numerados), tem um exemplo e um "Por que
+   pedimos isso?" que abre ao tocar. **Não se aplica a mim** mostra os motivos prontos do escritório: um toque e o item
+   está resolvido. **Pular por enquanto** segue sem responder. Arraste o dedo para trás (ou use o botão voltar do
    celular) para voltar uma etapa. Ao terminar os obrigatórios vêm o agradecimento e a explicação dos **opcionais**, que
    podem ser pulados ou marcados "Não se aplica a mim"; a última etapa é o **Resumo do envio**. Recarregue a página: se a
    etapa já foi tocada, as explicações não voltam e tudo continua lá.

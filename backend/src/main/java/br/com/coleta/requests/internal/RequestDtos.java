@@ -56,7 +56,8 @@ record FileView(UUID id, String nome, String tipo, long tamanho, String status, 
                 String duplicadoDeItem) {
 }
 
-record ItemView(UUID id, int ordem, String titulo, String instrucao, String tipo, boolean obrigatorio,
+record ItemView(UUID id, int ordem, String titulo, String instrucao, String porQue, String exemplo,
+                List<String> opcoesNaoSeAplica, String tipo, boolean obrigatorio,
                 boolean sensivel, boolean pedeArquivoSeSim, String status, String respostaTexto, BigDecimal respostaValor,
                 LocalDate respostaData, Boolean respostaSimNao, String motivoNaoSeAplica, String motivoCorrecao,
                 List<FileView> arquivos) {
@@ -86,7 +87,8 @@ record RequestPage(List<RequestSummaryView> itens, long total, int pagina, int t
 record PublicFileView(UUID id, String nome, long tamanho) {
 }
 
-record PublicItemView(UUID id, int ordem, String titulo, String instrucao, String tipo, boolean obrigatorio,
+record PublicItemView(UUID id, int ordem, String titulo, String instrucao, String porQue, String exemplo,
+                      List<String> opcoesNaoSeAplica, String tipo, boolean obrigatorio,
                       boolean sensivel, boolean pedeArquivoSeSim, String status, String respostaTexto,
                       BigDecimal respostaValor, LocalDate respostaData, Boolean respostaSimNao,
                       String motivoNaoSeAplica, String motivoCorrecao, List<PublicFileView> arquivos) {

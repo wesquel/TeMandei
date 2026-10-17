@@ -17,6 +17,9 @@ export interface PublicItem {
   ordem: number;
   titulo: string;
   instrucao: string | null;
+  porQue: string | null;
+  exemplo: string | null;
+  opcoesNaoSeAplica: string[];
   tipo: ItemType;
   obrigatorio: boolean;
   sensivel: boolean;

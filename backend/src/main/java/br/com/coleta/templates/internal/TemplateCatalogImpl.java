@@ -18,6 +18,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 class TemplateCatalogImpl implements TemplateCatalog {
 
     private static final TypeReference<List<StoredStep>> STEPS = new TypeReference<>() { };
+    private static final TypeReference<List<String>> OPTIONS = new TypeReference<>() { };
 
     private final TemplateStore store;
     private final TransactionTemplate tx;
@@ -38,8 +39,9 @@ class TemplateCatalogImpl implements TemplateCatalog {
                                 .map(s -> new ReminderStep(s.ref(), s.dias(), Boolean.TRUE.equals(s.alertaContador())))
                                 .toList(),
                         store.items(row.id()).stream()
-                                .map(i -> new Item(i.id(), i.ordem(), i.titulo(), i.instrucao(), i.tipo(),
-                                        i.obrigatorio(), i.sensivel(), i.pedeArquivoSeSim()))
+                                .map(i -> new Item(i.id(), i.ordem(), i.titulo(), i.instrucao(), i.porQue(), i.exemplo(),
+                                        json.readValue(i.opcoesJson(), OPTIONS), i.tipo(), i.obrigatorio(),
+                                        i.sensivel(), i.pedeArquivoSeSim()))
                                 .toList())));
     }
 }

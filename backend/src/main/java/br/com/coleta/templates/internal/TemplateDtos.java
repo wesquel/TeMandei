@@ -16,7 +16,10 @@ import jakarta.validation.constraints.Size;
 record ItemInput(
         @NotBlank(message = "Todo item precisa de um título.") @Size(max = 200, message = "O título do item é longo demais.")
         String titulo,
-        @Size(max = 1000, message = "A instrução do item é longa demais.") String instrucao,
+        @Size(max = 1500, message = "A instrução do item é longa demais.") String instrucao,
+        @Size(max = 300, message = "O \"por que pedimos\" é longo demais.") String porQue,
+        @Size(max = 300, message = "O exemplo é longo demais.") String exemplo,
+        @Size(max = 6, message = "Use no máximo 6 opções de \"não se aplica\".") List<String> opcoesNaoSeAplica,
         @NotNull(message = "Escolha o tipo do item.") ItemType tipo,
         Boolean obrigatorio,
         Boolean sensivel,
@@ -47,8 +50,9 @@ record ModelInput(
 record StoredStep(String ref, int dias, Boolean alertaContador) {
 }
 
-record ItemView(UUID id, int ordem, String titulo, String instrucao, String tipo, boolean obrigatorio,
-                boolean sensivel, boolean pedeArquivoSeSim) {
+record ItemView(UUID id, int ordem, String titulo, String instrucao, String porQue, String exemplo,
+                List<String> opcoesNaoSeAplica, String tipo, boolean obrigatorio, boolean sensivel,
+                boolean pedeArquivoSeSim) {
 }
 
 record ReminderStepView(String ref, int dias, boolean alertaContador) {

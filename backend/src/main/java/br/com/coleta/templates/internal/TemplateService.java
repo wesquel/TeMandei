@@ -27,6 +27,9 @@ class TemplateService {
     private static final Set<String> CATEGORIES =
             Set.of("IRPF", "FECHAMENTO_MENSAL", "ADMISSAO", "ABERTURA_EMPRESA", "OUTRO");
     private static final TypeReference<List<StoredStep>> STEPS = new TypeReference<>() { };
+    private static final TypeReference<List<String>> OPTIONS = new TypeReference<>() { };
+    static final int OPTION_MIN = 3;
+    static final int OPTION_MAX = 80;
 
     private final TemplateStore store;
     private final TransactionTemplate tx;
@@ -118,15 +121,36 @@ class TemplateService {
             if (Boolean.TRUE.equals(item.pedeArquivoSeSim()) && item.tipo() != ItemType.SIM_NAO) {
                 throw ApiException.badRequest("ITEM_INVALIDO", "Só um item do tipo sim/não pode pedir arquivo.");
             }
-            store.insertItem(office, modelId, i + 1, item);
+            store.insertItem(office, modelId, i + 1, item, json.writeValueAsString(cleanOptions(item.opcoesNaoSeAplica())));
         }
+    }
+
+    /** Tira espacos e repeticoes e confere o tamanho: o texto vira o motivo gravado quando o cliente toca na opcao. */
+    private static List<String> cleanOptions(List<String> options) {
+        if (options == null) {
+            return List.of();
+        }
+        List<String> clean = new java.util.ArrayList<>();
+        for (String option : options) {
+            String text = option == null ? "" : option.trim().replaceAll("\\s+", " ");
+            if (text.isEmpty() || clean.stream().anyMatch(o -> o.equalsIgnoreCase(text))) {
+                continue;
+            }
+            if (text.length() < OPTION_MIN || text.length() > OPTION_MAX) {
+                throw ApiException.badRequest("OPCAO_INVALIDA",
+                        "Cada opção de \"não se aplica\" deve ter de " + OPTION_MIN + " a " + OPTION_MAX + " caracteres.");
+            }
+            clean.add(text);
+        }
+        return clean;
     }
 
     private ModelView view(UUID office, UUID id) {
         TemplateStore.ModelRow row = require(office, id);
         List<ItemView> items = store.items(id).stream()
-                .map(i -> new ItemView(i.id(), i.ordem(), i.titulo(), i.instrucao(), i.tipo().name(), i.obrigatorio(),
-                        i.sensivel(), i.pedeArquivoSeSim()))
+                .map(i -> new ItemView(i.id(), i.ordem(), i.titulo(), i.instrucao(), i.porQue(), i.exemplo(),
+                        json.readValue(i.opcoesJson(), OPTIONS), i.tipo().name(), i.obrigatorio(), i.sensivel(),
+                        i.pedeArquivoSeSim()))
                 .toList();
         return new ModelView(row.id(), row.nome(), row.descricao(), row.categoria(), row.prazoPadraoDias(),
                 steps(row.sequenciaJson()), row.revisadoPorContador(), row.global(), row.arquivadoEm() != null,

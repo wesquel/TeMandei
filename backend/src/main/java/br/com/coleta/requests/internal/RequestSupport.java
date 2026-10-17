@@ -29,6 +29,7 @@ import org.springframework.stereotype.Component;
 class RequestSupport {
 
     private static final TypeReference<Map<String, Object>> DETAILS = new TypeReference<>() { };
+    private static final TypeReference<List<String>> OPTIONS = new TypeReference<>() { };
 
     private final RequestStore store;
     private final JsonMapper json;
@@ -134,7 +135,7 @@ class RequestSupport {
                                 f.duplicadoDe() == null ? null : itemTitleByFile.get(f.duplicadoDe())),
                         Collectors.toList())));
         List<ItemView> itemViews = items.stream().map(i -> new ItemView(i.id(), i.ordem(), i.titulo(), i.instrucao(),
-                i.tipo(), i.obrigatorio(), i.sensivel(), i.pedeArquivoSeSim(), i.status(), i.respostaTexto(),
+                i.porQue(), i.exemplo(), options(i), i.tipo(), i.obrigatorio(), i.sensivel(), i.pedeArquivoSeSim(), i.status(), i.respostaTexto(),
                 i.respostaValor(), i.respostaData(), i.respostaSimNao(), i.motivoNaoSeAplica(), i.motivoCorrecao(),
                 files.getOrDefault(i.id(), List.of()))).toList();
         List<EventView> events = store.events(office, requestId).stream()
@@ -149,6 +150,10 @@ class RequestSupport {
                 progress(items), itemViews, events);
     }
 
+    private List<String> options(RequestStore.ItemRow item) {
+        return json.readValue(item.opcoesJson(), OPTIONS);
+    }
+
     PublicRequestView publicView(UUID office, UUID requestId, long maxFileBytes) {
         RequestStore.RequestRow request = store.findRequest(office, requestId).orElseThrow();
         List<RequestStore.ItemRow> items = store.items(office, requestId);
@@ -156,7 +161,7 @@ class RequestSupport {
                 RequestStore.FileRow::itemId, LinkedHashMap::new, Collectors.mapping(
                         f -> new PublicFileView(f.id(), f.nome(), f.tamanho()), Collectors.toList())));
         List<PublicItemView> itemViews = items.stream().map(i -> new PublicItemView(i.id(), i.ordem(), i.titulo(),
-                i.instrucao(), i.tipo(), i.obrigatorio(), i.sensivel(), i.pedeArquivoSeSim(), i.status(),
+                i.instrucao(), i.porQue(), i.exemplo(), options(i), i.tipo(), i.obrigatorio(), i.sensivel(), i.pedeArquivoSeSim(), i.status(),
                 i.respostaTexto(), i.respostaValor(), i.respostaData(), i.respostaSimNao(), i.motivoNaoSeAplica(),
                 i.motivoCorrecao(), files.getOrDefault(i.id(), List.of()))).toList();
         return new PublicRequestView(store.officeName(office), request.titulo(), request.prazo(), request.status(),

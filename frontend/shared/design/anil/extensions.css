@@ -420,3 +420,24 @@ app-story h1, app-summary h1 { font: 500 26px/34px var(--font-sans); letter-spac
   .story__icon, .story__eyebrow, app-story .preview, app-story .roadmap li span, .client-page--steps .dropzone__hint { display: none; }
   app-story .roadmap { padding: var(--space-3) var(--space-4); }
 }
+
+/* ---------------------------------------------------------------- Explicação do item e opções de "não se aplica" */
+.how-to__steps { margin: var(--space-1) 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; color: var(--text); font-size: 14px; line-height: 22px; }
+.how-to__steps li::marker { color: var(--info); font-weight: 500; }
+.how-to__example { margin-top: var(--space-2); color: var(--text-muted); font-size: 13px; line-height: 20px; }
+.how-to__label { color: var(--info); font-weight: 500; }
+.why { padding: 0 var(--space-1); }
+.why summary { display: flex; align-items: center; gap: var(--space-2); width: fit-content; padding: var(--space-1) 0; color: var(--text-muted); font: 500 14px/20px var(--font-sans); cursor: pointer; list-style: none; border-radius: var(--radius-sm); }
+.why summary::-webkit-details-marker { display: none; }
+.why summary::before { content: ""; width: 6px; height: 6px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform .15s ease; }
+.why[open] summary::before { transform: rotate(45deg); }
+.why summary:hover { color: var(--text); }
+.why p { margin-top: var(--space-1); padding: var(--space-3); border-radius: var(--radius-sm); background: var(--surface-2); color: var(--text); font-size: 14px; line-height: 22px; }
+.na { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--surface-2); }
+.na__title { font: 500 13px/20px var(--font-sans); color: var(--text-muted); }
+.na__cancel { align-self: flex-start; }
+.reason-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.reason-chip { min-height: 44px; padding: 8px var(--space-4); border: 1px solid var(--border-strong); border-radius: var(--radius-full); background: var(--surface); color: var(--text); font: 500 14px/20px var(--font-sans); text-align: left; cursor: pointer; transition: border-color .15s ease, background-color .15s ease; }
+.reason-chip:hover:not(:disabled) { border-color: var(--primary); background: var(--primary-soft); }
+.reason-chip:disabled { opacity: .6; cursor: default; }
+.reason-chip--other { border-style: dashed; color: var(--text-muted); }
