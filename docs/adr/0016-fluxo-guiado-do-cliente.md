@@ -1,6 +1,6 @@
 # 0016. Página do cliente final como fluxo guiado, obrigatórios primeiro
 
-Status: aceita (refina a decisão 2a do ADR 0001 sobre a `client-page`)
+Status: aceita (refina a decisão 2a do ADR 0001 sobre a `client-page`). A navegação (visão geral, passo, slides) foi substituída pela fita de etapas do [ADR 0017](0017-pagina-do-cliente-em-etapas.md); as regras de fluxo e de correção abaixo continuam valendo.
 
 A página do cliente era um formulário: todos os itens abertos, um embaixo do outro, com o mesmo peso. Para quem abre o
 link uma vez por mês no celular, isso parece trabalho. Agora a página conduz a pessoa.

@@ -2,14 +2,29 @@ import { Injectable, computed, signal } from '@angular/core';
 import { ApiError, PublicItem, PublicRequest, RequestApi } from './api';
 
 export type PageState = 'carregando' | 'ok' | 'invalido' | 'erro';
-/** lista = visão geral; passo = um item por vez; slides = apresentação (boas-vindas, explicação de cada etapa, agradecimento). */
-export type Screen = 'lista' | 'passo' | 'slides';
+
 /**
- * ola: boas-vindas e como vai ser · obrigatorios: explicação da etapa dos obrigatórios · obrigado: agradecimento ao
- * terminar os obrigatórios · opcionais: explicação da etapa dos opcionais · correcoes: o que o escritório pediu para corrigir
- * · pendencias: obrigatórios que foram pulados.
+ * ola: boas-vindas e como vai ser · obrigatorios: explicação da etapa dos obrigatórios · item: um documento ou pergunta ·
+ * fechamento: fim dos obrigatórios (agradece, ou avisa de itens pulados ou de correções) · opcionais: explicação da etapa dos
+ * opcionais · resumo: tudo o que foi pedido e como está.
  */
-export type SlideKey = 'ola' | 'obrigatorios' | 'obrigado' | 'opcionais' | 'correcoes' | 'pendencias';
+export type PanelKind = 'ola' | 'obrigatorios' | 'item' | 'fechamento' | 'opcionais' | 'resumo';
+
+/** Uma etapa da fita horizontal: ocupa a tela inteira. */
+export interface Panel {
+  key: string;
+  kind: PanelKind;
+  itemId?: string;
+}
+
+/** Os três blocos do indicador do topo. */
+export type Block = 'inicio' | 'obrigatorios' | 'opcionais';
+
+/** Estado guardado em cada entrada do histórico: a etapa e, se a folha de etapas estava aberta, `sheet`. */
+interface HistoryState {
+  i?: number;
+  sheet?: boolean;
+}
 
 /** O token do link é o último trecho de /r/<token>. */
 function tokenFromPath(path: string): string {
@@ -18,21 +33,14 @@ function tokenFromPath(path: string): string {
   return at >= 0 && parts[at + 1] ? parts[at + 1] : '';
 }
 
-interface NavState {
-  screen: Screen;
-  id: string | null;
-  deck?: SlideKey[];
-  index?: number;
-}
-
 /**
- * Estado da página: a solicitação atual, o resultado da última operação e em que tela o cliente está. Toda resposta da API
- * traz a tela inteira. A navegação usa o histórico do navegador, para o botão "voltar" do celular fazer o que a pessoa espera
- * em vez de sair da página.
+ * Estado da página: a solicitação, o resultado da última operação e em que etapa da fita a pessoa está. Toda resposta da API
+ * traz a tela inteira. Cada mudança de etapa entra no histórico do navegador, então "voltar" (inclusive o do celular) volta
+ * uma etapa em vez de sair da página.
  *
- * Os slides de explicação só aparecem quando a etapa ainda não foi tocada: quem abre o link sem ter enviado nada vê a
- * boas-vindas e a explicação dos obrigatórios; quem já terminou os obrigatórios e não mexeu nos opcionais vê a explicação dos
- * opcionais; quem já está no meio de uma etapa cai direto na visão geral.
+ * A fita sempre tem a mesma ordem: [boas-vindas e explicação dos obrigatórios] · documentos obrigatórios · fechamento ·
+ * [explicação dos opcionais] · documentos opcionais · resumo. As explicações só existem para uma etapa que ainda não foi
+ * tocada quando o link é aberto; a primeira etapa mostrada depende de onde a pessoa parou (ver `initialIndex`).
  */
 @Injectable({ providedIn: 'root' })
 export class Session {
@@ -41,18 +49,26 @@ export class Session {
   readonly view = signal<PublicRequest | null>(null);
   readonly state = signal<PageState>('carregando');
   readonly notice = signal<string | null>(null);
-  readonly screen = signal<Screen>('lista');
-  readonly currentId = signal<string | null>(null);
-  readonly deck = signal<SlideKey[]>([]);
-  readonly slideIndex = signal(0);
+  /** Etapa atual da fita. */
+  readonly index = signal(0);
+  /** Etapa mais à frente a que a pessoa já chegou: até ali ela pode voltar e avançar arrastando o dedo. */
+  readonly reached = signal(0);
+  readonly sheetOpen = signal(false);
+  /** Aviso curto sobre a fita ("Salvo! Indo para o próximo…"). */
+  readonly toast = signal<string | null>(null);
+
+  /** Decididas ao abrir o link: as explicações não reaparecem no meio do uso. */
+  private readonly introRequired = signal(false);
+  private readonly introOptional = signal(false);
+  /** Etapas visitadas nesta sessão de histórico, para "voltar" desfazer o último passo em vez de empilhar outro. */
+  private trail: number[] = [];
 
   /** Obrigatórios primeiro, depois os opcionais: é a ordem do fluxo. */
   readonly required = computed(() => (this.view()?.itens ?? []).filter((i) => i.obrigatorio));
   readonly optional = computed(() => (this.view()?.itens ?? []).filter((i) => !i.obrigatorio));
-  readonly current = computed(() => this.view()?.itens.find((i) => i.id === this.currentId()) ?? null);
   /** Itens em que o escritório pediu correção, obrigatórios ou opcionais: nunca podem passar batido. */
   readonly corrections = computed(() => (this.view()?.itens ?? []).filter((i) => i.status === 'CORRECAO_PEDIDA'));
-  /** Próximo passo da pessoa: correção pedida primeiro, depois o obrigatório pendente, depois o opcional. */
+  /** Próximo passo da pessoa: correção primeiro, depois o obrigatório pendente, depois o opcional. */
   readonly nextAction = computed<PublicItem | null>(
     () =>
       this.corrections()[0] ??
@@ -62,15 +78,43 @@ export class Session {
   );
   readonly pendingRequired = computed(() => this.required().filter(needsAction).length);
   readonly pendingOptional = computed(() => this.optional().filter(needsAction).length);
+  readonly readonly = computed(() => this.view()?.status === 'CONCLUIDA');
+
+  /** A fita de etapas. Só muda de tamanho se a solicitação mudar de itens. */
+  readonly panels = computed<Panel[]>(() => {
+    const required = this.required();
+    const optional = this.optional();
+    const list: Panel[] = [];
+    if (this.introRequired() || (required.length === 0 && this.introOptional())) {
+      list.push({ key: 'ola', kind: 'ola' });
+    }
+    if (this.introRequired()) {
+      list.push({ key: 'obrigatorios', kind: 'obrigatorios' });
+    }
+    required.forEach((i) => list.push({ key: i.id, kind: 'item', itemId: i.id }));
+    if (required.length > 0) {
+      list.push({ key: 'fechamento', kind: 'fechamento' });
+    }
+    if (this.introOptional() && optional.length > 0) {
+      list.push({ key: 'opcionais', kind: 'opcionais' });
+    }
+    optional.forEach((i) => list.push({ key: i.id, kind: 'item', itemId: i.id }));
+    list.push({ key: 'resumo', kind: 'resumo' });
+    return list;
+  });
+  readonly panel = computed(() => this.panels()[this.index()] ?? this.panels()[0]);
+  readonly currentItem = computed(() => this.itemOf(this.panel()));
+  readonly isFirst = computed(() => this.index() <= 0);
+  readonly isLast = computed(() => this.index() >= this.panels().length - 1);
 
   constructor() {
     window.addEventListener('popstate', (event) => {
-      const state = event.state as NavState | null;
-      this.screen.set(state?.screen ?? 'lista');
-      this.currentId.set(state?.id ?? null);
-      this.deck.set(state?.deck ?? []);
-      this.slideIndex.set(state?.index ?? 0);
-      window.scrollTo(0, 0);
+      const state = event.state as HistoryState | null;
+      const i = Math.min(state?.i ?? this.initialIndex(), this.panels().length - 1);
+      this.index.set(i);
+      this.sheetOpen.set(!!state?.sheet);
+      const at = this.trail.lastIndexOf(i);
+      this.trail = at >= 0 ? this.trail.slice(0, at + 1) : [i];
     });
   }
 
@@ -90,117 +134,174 @@ export class Session {
     }
   }
 
-  /** Decide a primeira tela: slides se a etapa ainda não foi tocada, senão a visão geral. */
+  /** Decide quais explicações a fita terá e em que etapa a pessoa começa. */
   private start(): void {
-    const deck = this.initialDeck();
-    if (deck) {
-      this.screen.set('slides');
-      this.deck.set(deck);
-      this.slideIndex.set(0);
-      history.replaceState({ screen: 'slides', id: null, deck, index: 0 } satisfies NavState, '');
-    } else {
-      this.screen.set('lista');
-      history.replaceState({ screen: 'lista', id: null } satisfies NavState, '');
-    }
+    const open = this.view()?.status !== 'CONCLUIDA' && this.corrections().length === 0;
+    this.introRequired.set(open && untouched(this.required()));
+    this.introOptional.set(open && untouched(this.optional()));
+    const start = this.initialIndex();
+    this.index.set(start);
+    this.reached.set(start);
+    this.trail = [start];
+    history.replaceState({ i: start } satisfies HistoryState, '');
   }
 
-  private initialDeck(): SlideKey[] | null {
-    const view = this.view();
-    if (!view || view.status === 'CONCLUIDA' || this.corrections().length > 0) {
-      return null;
-    }
-    const required = this.required();
-    if (required.length > 0 && untouched(required)) {
-      return ['ola', 'obrigatorios'];
-    }
-    if (untouched(this.optional()) && this.pendingRequired() === 0) {
-      return required.length === 0 ? ['ola', 'opcionais'] : ['opcionais'];
-    }
-    return null;
+  /**
+   * Onde a pessoa começa: correção pedida primeiro; sem nada enviado, na boas-vindas; no meio dos obrigatórios, no próximo que
+   * falta; obrigatórios prontos e nenhum opcional tocado, na explicação dos opcionais; senão, no resumo.
+   */
+  private initialIndex(): number {
+    const panels = this.panels();
+    const at = (predicate: (p: Panel) => boolean) => panels.findIndex(predicate);
+    const itemAt = (id: string) => at((p) => p.itemId === id);
+    if (this.view()?.status === 'CONCLUIDA') return at((p) => p.kind === 'resumo');
+    const fix = this.corrections()[0];
+    if (fix) return itemAt(fix.id);
+    if (this.introRequired()) return 0;
+    const pending = this.required().find((i) => i.status === 'PENDENTE');
+    if (pending) return itemAt(pending.id);
+    const intro = at((p) => p.kind === 'opcionais');
+    if (intro >= 0) return intro;
+    return at((p) => p.kind === 'resumo');
+  }
+
+  itemOf(panel: Panel | undefined): PublicItem | null {
+    return panel?.itemId ? (this.view()?.itens.find((i) => i.id === panel.itemId) ?? null) : null;
   }
 
   // ------------------------------------------------------------------ navegação
 
-  /** Vai para uma tela. `replace` troca a entrada atual do histórico (passo a passo não empilha). */
-  go(screen: Screen, id: string | null = null, replace = false): void {
-    this.screen.set(screen);
-    this.currentId.set(id);
-    this.commit({ screen, id }, replace);
-  }
-
-  showSlides(deck: SlideKey[], replace = false): void {
-    this.screen.set('slides');
-    this.currentId.set(null);
-    this.deck.set(deck);
-    this.slideIndex.set(0);
-    this.commit({ screen: 'slides', id: null, deck, index: 0 }, replace);
-  }
-
-  /** Muda de slide sem empilhar histórico, mas guardando a posição para o "voltar" do navegador. */
-  setSlide(index: number): void {
-    this.slideIndex.set(index);
-    history.replaceState({ screen: 'slides', id: null, deck: this.deck(), index } satisfies NavState, '');
-  }
-
-  private commit(state: NavState, replace: boolean): void {
-    if (replace) {
-      history.replaceState(state, '');
+  /** Vai para uma etapa da fita (a fita desliza). Cada mudança entra no histórico. */
+  goTo(target: number): void {
+    const i = Math.min(target, this.panels().length - 1);
+    if (target < 0 || i === this.index()) return;
+    this.toast.set(null);
+    this.index.set(i);
+    this.reached.update((r) => Math.max(r, i));
+    this.trail.push(i);
+    if (this.sheetOpen()) {
+      // A entrada do histórico da folha vira a da etapa: voltar não passa por uma entrada repetida.
+      this.sheetOpen.set(false);
+      history.replaceState({ i } satisfies HistoryState, '');
     } else {
-      history.pushState(state, '');
+      history.pushState({ i } satisfies HistoryState, '');
     }
-    window.scrollTo(0, 0);
   }
 
-  open(item: PublicItem): void {
-    this.go('passo', item.id);
+  /** A etapa seguinte, sem pular nada. */
+  next(): void {
+    this.goTo(this.index() + 1);
   }
 
-  /** Começa ou continua: leva ao próximo item que pede ação (correção primeiro). */
+  /** A etapa anterior. Se a pessoa chegou aqui pelo "avançar", desfaz o passo no histórico (o "voltar" do celular faz o mesmo). */
+  prev(): void {
+    if (this.index() <= 0) return;
+    if (this.trail.length > 1 && this.trail[this.trail.length - 2] === this.index() - 1) {
+      history.back();
+    } else {
+      this.goTo(this.index() - 1);
+    }
+  }
+
+  /**
+   * Segue para o que ainda precisa de alguma coisa: pula os itens que já estão prontos, mas para em cada item pendente, em
+   * cada correção e em cada etapa que não é um item (fechamento, explicação dos opcionais, resumo).
+   */
+  advance(): void {
+    const panels = this.panels();
+    let i = this.index() + 1;
+    while (i < panels.length - 1) {
+      const item = this.itemOf(panels[i]);
+      if (panels[i].kind !== 'item' || !item || needsAction(item)) break;
+      i++;
+    }
+    this.goTo(i);
+  }
+
+  goToItem(item: PublicItem): void {
+    this.goTo(this.panels().findIndex((p) => p.itemId === item.id));
+  }
+
+  goToKind(kind: PanelKind): void {
+    this.goTo(this.panels().findIndex((p) => p.kind === kind));
+  }
+
+  /** Vai para o item que pede algo (correção primeiro), ou para o resumo se nada pede. */
   continue(): void {
     const next = this.nextAction();
     if (next) {
-      this.go('passo', next.id);
+      this.goToItem(next);
     } else {
-      this.go('lista');
+      this.goToKind('resumo');
     }
   }
 
-  /** Abre o primeiro item de um grupo que ainda pede algo (ou o primeiro, se nada pede). */
-  openGroup(items: PublicItem[]): void {
-    const target = items.find((i) => i.status === 'CORRECAO_PEDIDA') ?? items.find(needsAction) ?? items[0];
-    if (target) {
-      this.go('passo', target.id);
+  /** Pode seguir para a frente arrastando o dedo? Etapas já resolvidas, explicações e agradecimentos, e qualquer etapa já visitada. */
+  canAdvance(): boolean {
+    const panel = this.panel();
+    if (!panel || this.isLast()) return false;
+    if (this.index() < this.reached()) return true;
+    if (panel.kind === 'item') {
+      const item = this.currentItem();
+      return !!item && isProvided(item);
+    }
+    if (panel.kind === 'fechamento') return this.pendingRequired() === 0 && this.corrections().length === 0;
+    return true;
+  }
+
+  // -------------------------------------------------------------------- folha
+
+  /** Abre a folha com todas as etapas. Ela ocupa uma entrada do histórico, então o "voltar" do celular só a fecha. */
+  openSheet(): void {
+    if (this.sheetOpen()) return;
+    this.sheetOpen.set(true);
+    history.pushState({ i: this.index(), sheet: true } satisfies HistoryState, '');
+  }
+
+  closeSheet(): void {
+    if (!this.sheetOpen()) return;
+    if ((history.state as HistoryState | null)?.sheet) {
+      history.back();
     } else {
-      this.go('lista');
+      this.sheetOpen.set(false);
     }
   }
 
-  /** Depois de resolver um item: o próximo do mesmo grupo; acabou o grupo, os slides de fechamento (ou a lista). */
-  advance(): void {
-    const item = this.current();
-    if (!item) {
-      this.go('lista', null, true);
-      return;
-    }
+  // ---------------------------------------------------------------- indicador
+
+  /** Bloco do indicador a que a etapa atual pertence. */
+  readonly activeBlock = computed<Block>(() => {
+    const panel = this.panel();
+    if (!panel || panel.kind === 'ola' || panel.kind === 'obrigatorios' || panel.kind === 'resumo') return 'inicio';
+    if (panel.kind === 'fechamento') return 'obrigatorios';
+    if (panel.kind === 'opcionais') return 'opcionais';
+    return this.currentItem()?.obrigatorio === false ? 'opcionais' : 'obrigatorios';
+  });
+
+  /** Posição do item atual dentro do grupo dele (obrigatórios ou opcionais), de 1 em diante, e o tamanho do grupo. */
+  readonly position = computed(() => {
+    const item = this.currentItem();
+    if (!item) return null;
     const group = item.obrigatorio ? this.required() : this.optional();
-    const pending = group.filter((i) => i.id !== item.id && needsAction(i));
-    const next = pending.find((i) => i.ordem > item.ordem) ?? pending[0];
-    if (next) {
-      this.go('passo', next.id, true);
-    } else if (item.obrigatorio) {
-      this.showSlides(this.afterRequired(), true);
-    } else if (this.corrections().length > 0) {
-      this.showSlides(['correcoes'], true);
-    } else {
-      this.go('lista', null, true);
-    }
-  }
+    return { at: group.findIndex((i) => i.id === item.id) + 1, of: group.length, required: item.obrigatorio };
+  });
 
-  /** O que mostrar quando acaba a etapa dos obrigatórios. */
-  private afterRequired(): SlideKey[] {
-    if (this.pendingRequired() > 0) return ['pendencias'];
-    if (this.corrections().length > 0) return ['correcoes'];
-    return untouched(this.optional()) ? ['obrigado', 'opcionais'] : ['obrigado'];
+  /** Nome da etapa, para o leitor de tela e para a folha. */
+  label(panel: Panel): string {
+    switch (panel.kind) {
+      case 'ola':
+        return 'Boas-vindas';
+      case 'obrigatorios':
+        return 'Documentos obrigatórios';
+      case 'fechamento':
+        return 'Fim dos obrigatórios';
+      case 'opcionais':
+        return 'Documentos opcionais';
+      case 'resumo':
+        return 'Resumo do envio';
+      default:
+        return this.itemOf(panel)?.titulo ?? 'Item';
+    }
   }
 
   // --------------------------------------------------------------------- API

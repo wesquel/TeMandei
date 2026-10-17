@@ -3,79 +3,59 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { Icon } from '@design/icon';
 import { PublicItem } from './api';
 import { daysUntil, formatDate, plural } from './format';
-import { Session } from './session';
-
-const HINT: Record<string, string> = {
-  ARQUIVO: 'Enviar arquivo ou foto',
-  TEXTO: 'Escrever a resposta',
-  VALOR: 'Informar o valor',
-  DATA: 'Escolher a data',
-  SIM_NAO: 'Responder sim ou não',
-};
-
-const TYPE_ICON: Record<string, string> = {
-  ARQUIVO: 'upload_file',
-  TEXTO: 'edit_note',
-  VALOR: 'attach_money',
-  DATA: 'event',
-  SIM_NAO: 'help',
-};
+import { Session, isProvided } from './session';
+import { greeting, itemIcon, itemSub, itemTone } from './status';
 
 /**
- * Visão geral do pedido: quem pede, o que falta e até quando, com um botão grande que leva ao próximo passo. Os itens
- * obrigatórios vêm primeiro; os opcionais ficam à parte, com a indicação de que podem ser deixados para depois.
+ * Resumo do envio, a última etapa da fita: quem pede, o que falta e até quando, e todos os itens com o estado de cada um (cada
+ * linha leva ao item). Os obrigatórios vêm primeiro; os opcionais ficam à parte. Correção pedida, mesmo em item opcional,
+ * aparece no topo, em vermelho, e a barra dos obrigatórios nunca fica verde enquanto houver uma.
  */
 @Component({
-  selector: 'app-overview',
+  selector: 'app-summary',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Icon, NgTemplateOutlet],
   template: `
     @if (session.view(); as view) {
-      <section class="an-card welcome" aria-labelledby="boas-vindas">
-        <p class="welcome__hello">{{ greeting() }}, {{ view.contatoNome }}!</p>
-        <h1 id="boas-vindas">{{ headline() }}</h1>
-        <p class="welcome__title">{{ view.titulo }}</p>
+      <header class="summary__head">
+        <p class="story__eyebrow">Resumo do envio</p>
+        <h1 tabindex="-1" data-panel-title>{{ headline() }}</h1>
+        <p class="summary__title">{{ view.titulo }}</p>
         <p class="text-muted">{{ lead() }}</p>
+      </header>
 
-        @if (deadline(); as due) {
-          <p [class]="'deadline deadline--' + due.tone">
-            <app-icon [name]="due.icon" [size]="18" />{{ due.text }}
+      @if (deadline(); as due) {
+        <p [class]="'deadline deadline--' + due.tone">
+          <app-icon [name]="due.icon" [size]="18" />{{ due.text }}
+        </p>
+      }
+
+      <div
+        class="an-progress"
+        [class.an-progress-success]="session.pendingRequired() === 0 && session.corrections().length === 0 && view.progresso.obrigatoriosTotal > 0"
+        [class.an-progress-danger]="session.corrections().length > 0"
+      >
+        <div class="an-progress-head">
+          <span class="an-progress-label">Itens obrigatórios</span>
+          <span class="an-progress-value">{{ view.progresso.obrigatoriosConcluidos }} de {{ view.progresso.obrigatoriosTotal }}</span>
+        </div>
+        <div
+          class="an-progress-track"
+          role="progressbar"
+          aria-label="Itens obrigatórios prontos"
+          [attr.aria-valuenow]="view.progresso.obrigatoriosConcluidos"
+          aria-valuemin="0"
+          [attr.aria-valuemax]="view.progresso.obrigatoriosTotal"
+        >
+          <div class="an-progress-fill" [style.width.%]="percent()"></div>
+        </div>
+        @if (session.corrections().length > 0) {
+          <p class="progress-alert" role="status">
+            <app-icon name="error" [size]="18" />
+            Precisa de correção em {{ session.corrections().length }} {{ session.corrections().length === 1 ? 'item' : 'itens' }}
           </p>
         }
-
-        <div
-          class="an-progress"
-          [class.an-progress-success]="session.pendingRequired() === 0 && session.corrections().length === 0 && view.progresso.obrigatoriosTotal > 0"
-          [class.an-progress-danger]="session.corrections().length > 0"
-        >
-          <div class="an-progress-head">
-            <span class="an-progress-label">Itens obrigatórios</span>
-            <span class="an-progress-value">{{ view.progresso.obrigatoriosConcluidos }} de {{ view.progresso.obrigatoriosTotal }}</span>
-          </div>
-          <div
-            class="an-progress-track"
-            role="progressbar"
-            aria-label="Itens obrigatórios prontos"
-            [attr.aria-valuenow]="view.progresso.obrigatoriosConcluidos"
-            aria-valuemin="0"
-            [attr.aria-valuemax]="view.progresso.obrigatoriosTotal"
-          >
-            <div class="an-progress-fill" [style.width.%]="percent()"></div>
-          </div>
-          @if (session.corrections().length > 0) {
-            <p class="progress-alert" role="status">
-              <app-icon name="error" [size]="18" />
-              Precisa de correção em {{ session.corrections().length }} {{ session.corrections().length === 1 ? 'item' : 'itens' }}
-            </p>
-          }
-        </div>
-
-        @if (view.status !== 'CONCLUIDA' && session.nextAction()) {
-          <button type="button" class="an-btn an-btn-lg an-btn-primary an-btn-block" (click)="session.continue()">
-            {{ cta() }}<app-icon name="arrow_forward" [size]="20" />
-          </button>
-        }
-      </section>
+      </div>
 
       @if (view.status === 'CONCLUIDA') {
         <div class="done-banner done-banner--info" role="status">
@@ -100,7 +80,7 @@ const TYPE_ICON: Record<string, string> = {
           <app-icon name="check_circle" [size]="24" />
           <div>
             <strong>Tudo o que é obrigatório foi enviado!</strong>
-            O escritório vai conferir. Se lembrar de algo, é só alterar abaixo.
+            O escritório vai conferir. Se lembrar de algo, toque no item para alterar.
           </div>
         </div>
       }
@@ -118,7 +98,7 @@ const TYPE_ICON: Record<string, string> = {
           <ul class="checklist__rows">
             @for (item of session.corrections(); track item.id) {
               <li>
-                <button type="button" class="check-row check-row--fix" (click)="session.open(item)">
+                <button type="button" class="check-row check-row--fix" (click)="session.goToItem(item)">
                   <span class="check-row__icon check-row__icon--fix"><app-icon name="error" [size]="22" /></span>
                   <span class="check-row__main">
                     <span class="check-row__title">{{ item.titulo }}{{ item.obrigatorio ? '' : ' (opcional)' }}</span>
@@ -170,9 +150,9 @@ const TYPE_ICON: Record<string, string> = {
     }
 
     <ng-template #row let-item>
-      <button type="button" class="check-row" [class.check-row--fix]="item.status === 'CORRECAO_PEDIDA'" (click)="session.open(item)">
+      <button type="button" class="check-row" [class.check-row--fix]="item.status === 'CORRECAO_PEDIDA'" (click)="session.goToItem(item)">
         <span class="check-row__icon" [class]="'check-row__icon check-row__icon--' + tone(item)">
-          <app-icon [name]="statusIcon(item)" [size]="22" />
+          <app-icon [name]="icon(item)" [size]="22" />
         </span>
         <span class="check-row__main">
           <span class="check-row__title">{{ item.titulo }}</span>
@@ -183,14 +163,8 @@ const TYPE_ICON: Record<string, string> = {
     </ng-template>
   `,
 })
-export class Overview {
+export class Summary {
   protected readonly session = inject(Session);
-
-  /** Saudação pela hora do aparelho da pessoa. */
-  protected greeting(): string {
-    const hour = new Date().getHours();
-    return hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite';
-  }
 
   protected readonly percent = computed(() => {
     const progress = this.session.view()?.progresso;
@@ -226,26 +200,11 @@ export class Overview {
     if (this.session.corrections().length > 0 && this.session.pendingRequired() === 0) {
       return `${view.escritorioNome} conferiu o que você mandou e pediu um ajuste. Corrija para o pedido poder ser concluído.`;
     }
-    if (this.session.pendingRequired() === 0) return `${view.escritorioNome} vai conferir o que você mandou e avisa se precisar de algo.`;
+    if (this.session.pendingRequired() === 0) return `${greeting()}, ${view.contatoNome}! ${view.escritorioNome} vai conferir o que você mandou e avisa se precisar de algo.`;
     return sent === 0
       ? `${view.escritorioNome} precisa de algumas informações de ${view.clienteNome}. É um item de cada vez e leva poucos minutos.`
       : `Obrigado pelo que já enviou! Falta pouco para ${view.escritorioNome} ter tudo.`;
   });
-
-  protected readonly cta = computed(() => {
-    const view = this.session.view();
-    if (!view) return '';
-    const next = this.session.nextAction();
-    if (!next) return '';
-    if (next.status === 'CORRECAO_PEDIDA') return 'Corrigir o que foi pedido';
-    if (!next.obrigatorio) return 'Enviar os opcionais';
-    return this.touched() ? 'Continuar' : 'Começar';
-  });
-
-  /** Algum item já foi mexido (enviado, aceito, "não se aplica")? Define "Começar" ou "Continuar". */
-  private touched(): boolean {
-    return (this.session.view()?.itens ?? []).some((i) => i.status !== 'PENDENTE');
-  }
 
   protected readonly deadline = computed(() => {
     const view = this.session.view();
@@ -261,51 +220,18 @@ export class Overview {
   });
 
   protected doneCount(items: PublicItem[]): number {
-    return items.filter((i) => i.status === 'ENVIADO' || i.status === 'ACEITO' || i.status === 'NAO_SE_APLICA').length;
+    return items.filter(isProvided).length;
   }
 
   protected tone(item: PublicItem): string {
-    switch (item.status) {
-      case 'ENVIADO':
-      case 'ACEITO':
-        return 'ok';
-      case 'CORRECAO_PEDIDA':
-        return 'fix';
-      case 'NAO_SE_APLICA':
-        return 'muted';
-      default:
-        return 'todo';
-    }
+    return itemTone(item);
   }
 
-  protected statusIcon(item: PublicItem): string {
-    switch (item.status) {
-      case 'ENVIADO':
-      case 'ACEITO':
-        return 'check_circle';
-      case 'CORRECAO_PEDIDA':
-        return 'error';
-      case 'NAO_SE_APLICA':
-        return 'block';
-      default:
-        return TYPE_ICON[item.tipo] ?? 'radio_button_unchecked';
-    }
+  protected icon(item: PublicItem): string {
+    return itemIcon(item);
   }
 
   protected sub(item: PublicItem): string {
-    switch (item.status) {
-      case 'ENVIADO':
-        return item.arquivos.length > 0
-          ? `Enviado · ${item.arquivos.length} ${plural(item.arquivos.length, 'arquivo', 'arquivos')}`
-          : 'Respondido';
-      case 'ACEITO':
-        return 'Aceito pelo escritório';
-      case 'CORRECAO_PEDIDA':
-        return 'Precisa de correção';
-      case 'NAO_SE_APLICA':
-        return 'Não se aplica';
-      default:
-        return HINT[item.tipo] ?? 'Responder';
-    }
+    return itemSub(item);
   }
 }

@@ -58,10 +58,20 @@ await shot(desktop, '10-modelo-edicao');
 const phone = await (await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true })).newPage();
 for (const [name, who] of [['20-cliente-vazio', 'Oficina'], ['21-cliente-andamento', 'Clínica'], ['22-cliente-completo', 'Padaria'], ['23-cliente-irpf', 'Marcos']]) {
   await phone.goto(linkOf(who));
-  await phone.locator('.welcome').waitFor();
+  await phone.locator('.track__panel--on').waitFor();
   await phone.waitForTimeout(400);
   await shot(phone, name);
 }
+// a folha com todas as etapas e o resumo (última etapa), abertos pelo indicador
+await phone.goto(linkOf('Clínica'));
+await phone.locator('.track__panel--on').waitFor();
+await phone.locator('.steps-indicator').click();
+await phone.locator('.sheet').waitFor();
+await phone.waitForTimeout(500);
+await shot(phone, '24-cliente-folha');
+await phone.locator('.sheet .check-row', { hasText: 'Resumo do envio' }).click();
+await phone.waitForTimeout(700);
+await shot(phone, '25-cliente-resumo');
 const mobilePanel = await (await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 })).newPage();
 await mobilePanel.goto(BASE + '/entrar');
 await mobilePanel.getByLabel('E-mail').fill('demo@coleta.local');

@@ -1,24 +1,25 @@
 import { ChangeDetectionStrategy, Component, inject, OnInit } from '@angular/core';
 import { Icon } from '@design/icon';
 import { ThemeService } from '@design/theme';
+import { Actions } from './actions';
+import { Indicator } from './indicator';
 import { avatarTone, initials } from './format';
-import { Overview } from './overview';
 import { Session } from './session';
-import { Slides } from './slides';
-import { Step } from './step';
+import { Sheet } from './sheet';
+import { Track } from './track';
 
 /**
- * Página do cliente final (link sem login). Em vez de um formulário com tudo de uma vez, conduz a pessoa: uma visão geral
- * com o que falta e o prazo, depois um item por vez (obrigatórios primeiro, opcionais depois) e, no fim, o agradecimento. Os slides de
- * explicação aparecem só para etapas ainda não tocadas.
- * Sem Router nem HttpClient, para manter o pacote pequeno em celulares com conexão fraca.
+ * Página do cliente final (link sem login). Em vez de um formulário com tudo de uma vez, é uma fita de etapas em tela cheia:
+ * boas-vindas, um item por etapa (obrigatórios primeiro, opcionais depois) e o resumo do envio. A etapa seguinte entra deslizando
+ * para o lado quando a pessoa termina a anterior; a página em si nunca rola. As explicações só aparecem para etapas ainda não
+ * tocadas. Sem Router nem HttpClient, para manter o pacote pequeno em celulares com conexão fraca.
  */
 @Component({
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icon, Overview, Step, Slides],
+  imports: [Icon, Track, Indicator, Actions, Sheet],
   template: `
-    <main class="client-page">
+    <main class="client-page" [class.client-page--steps]="session.state() === 'ok'">
       @switch (session.state()) {
         @case ('carregando') {
           <div class="topbar"><span class="topbar__brand topbar__brand--solo">Coleta</span></div>
@@ -44,8 +45,8 @@ import { Step } from './step';
         }
         @case ('ok') {
           @if (session.view(); as view) {
-            <header class="topbar">
-              <span [class]="'avatar avatar--t' + tone(view.escritorioNome)" aria-hidden="true">{{ initials(view.escritorioNome) }}</span>
+            <header class="topbar" [attr.inert]="session.sheetOpen() ? '' : null">
+              <span [class]="'avatar avatar--sm avatar--t' + tone(view.escritorioNome)" aria-hidden="true">{{ initials(view.escritorioNome) }}</span>
               <div class="topbar__text">
                 <span class="topbar__name">{{ view.escritorioNome }}</span>
                 <span class="topbar__sub"><app-icon name="lock" [size]="13" />Link seguro para envio</span>
@@ -55,18 +56,10 @@ import { Step } from './step';
                 <app-icon [name]="theme.theme() === 'dark' ? 'light_mode' : 'dark_mode'" />
               </button>
             </header>
-
-            @switch (session.screen()) {
-              @case ('passo') {
-                <app-step />
-              }
-              @case ('slides') {
-                <app-slides />
-              }
-              @default {
-                <app-overview />
-              }
-            }
+            <app-indicator [attr.inert]="session.sheetOpen() ? '' : null" />
+            <app-track [attr.inert]="session.sheetOpen() ? '' : null" />
+            <app-actions [attr.inert]="session.sheetOpen() ? '' : null" />
+            <app-sheet />
           }
         }
       }

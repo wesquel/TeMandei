@@ -45,7 +45,7 @@ let jobSequence = 0;
       [attr.aria-labelledby]="'titulo-' + item().id"
     >
       <div class="item-card__bar">
-        <h3 [id]="'titulo-' + item().id">{{ item().titulo }}</h3>
+        <h3 [id]="'titulo-' + item().id" tabindex="-1" data-panel-title>{{ item().titulo }}</h3>
         @if (!guided() || item().status !== 'PENDENTE') {
           <span [class]="'an-badge an-badge-dotted ' + pillClass()">{{ pillLabel() }}</span>
         }
