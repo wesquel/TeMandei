@@ -42,6 +42,12 @@ export const routes: Routes = [
         title: 'titulos.inicio',
       },
       {
+        // Endereço próprio do painel "Hoje": a raiz do site é a landing page, então quem já tem sessão é mandado para cá.
+        path: 'hoje',
+        loadComponent: () => import('./pages/home-page').then((m) => m.HomePage),
+        title: 'titulos.inicio',
+      },
+      {
         path: 'solicitacoes',
         loadComponent: () => import('./pages/requests-list-page').then((m) => m.RequestsListPage),
         title: 'titulos.solicitacoes',

@@ -1,0 +1,122 @@
+/*
+ * Landing page no navegador: o que ela promete, a calculadora, o formulário da lista de fundadores (mensagens de erro,
+ * envio, gravação no banco) e a leitura no celular.
+ *
+ * Pré-requisitos: `make up`, o backend (perfil local) e `make landing` (http://localhost:4300).
+ * Uso:  node e2e/flow-landing.mjs     (LANDING muda o endereço; SHOTS salva capturas de tela)
+ */
+import { chromium } from 'playwright';
+import { execFileSync } from 'node:child_process';
+
+const LANDING = process.env.LANDING ?? 'http://localhost:4300';
+const SHOTS = process.env.SHOTS;
+const email = `lead-${Date.now()}@escritorio.com`;
+
+const results = [];
+function check(name, ok, extra = '') {
+  results.push({ name, ok });
+  console.log(`${ok ? 'OK  ' : 'FALHA'}  ${name}${extra ? '  -> ' + extra : ''}`);
+}
+
+const browser = await chromium.launch();
+const errors = [];
+const external = [];
+const watch = (page) => {
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => {
+    // frame-ancestors só vale por cabeçalho HTTP; o aviso do navegador sobre a meta é esperado
+    if (m.type() === 'error' && !m.text().includes('frame-ancestors') && !m.text().startsWith('Failed to load resource')) errors.push(m.text());
+  });
+  page.on('request', (r) => { if (!r.url().startsWith(LANDING)) external.push(r.url()); });
+};
+const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true }); };
+
+// ----------------------------------------------------------------------------- desktop
+const desktop = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
+watch(desktop);
+await desktop.goto(LANDING + '/?utm_source=teste-e2e');
+await desktop.getByRole('heading', { level: 1 }).waitFor();
+check('o título diz o propósito do produto', (await desktop.getByRole('heading', { level: 1 }).innerText()).includes('Pare de cobrar documento'));
+check('o título da aba e a descrição existem', (await desktop.title()).startsWith('Coleta') && (await desktop.locator('meta[name="description"]').getAttribute('content')).length > 60);
+check('a ação principal leva ao formulário', (await desktop.getByRole('link', { name: 'Quero entrar na lista' }).getAttribute('href')) === '#lista');
+const headings = await desktop.getByRole('heading', { level: 2 }).allInnerTexts();
+check('as seções contam a história (problema, passos, o que muda, conta, segurança, preço, perguntas, lista)', headings.length === 8, `${headings.length} títulos`);
+await shot(desktop, '40-landing');
+
+// calculadora: 80 x (3 x 5 + 10) / 60 = 33 h; 200 clientes = 83 h
+check('a calculadora parte do exemplo de 33 horas por mês', (await desktop.locator('#calc-horas').innerText()).startsWith('33'));
+await desktop.locator('#calc-clientes').fill('200');
+check('a calculadora recalcula ao digitar', (await desktop.locator('#calc-horas').innerText()).startsWith('83') && (await desktop.locator('#calc-reais').innerText()).includes('60'));
+await desktop.locator('#calc-clientes').fill('');
+check('a calculadora aguenta campo vazio sem quebrar', (await desktop.locator('#calc-horas').innerText()).startsWith('0'));
+
+// perguntas: abrir e fechar
+const first = desktop.locator('.faq details').first();
+await first.locator('summary').click();
+check('as perguntas abrem e mostram a resposta', await first.evaluate((el) => el.open));
+
+// formulário: erros de preenchimento
+const send = desktop.getByRole('button', { name: 'Quero ser fundador' });
+await send.click();
+check('sem nome, pede o nome', (await desktop.locator('#waitlist-erro').innerText()) === 'Informe o seu nome.');
+await desktop.locator('#w-nome').fill('Ana Souza');
+await desktop.locator('#w-email').fill('isto-nao-e-email');
+await send.click();
+check('e-mail inválido é recusado antes de enviar', (await desktop.locator('#waitlist-erro').innerText()).includes('e-mail válido'));
+await desktop.locator('#w-email').fill(email);
+await send.click();
+check('sem a equipe, pede a equipe', (await desktop.locator('#waitlist-erro').innerText()).includes('equipe'));
+await desktop.locator('#w-equipe').selectOption('DE_2_A_5');
+await desktop.locator('#w-clientes').selectOption('DE_51_A_150');
+await desktop.getByLabel('WhatsApp', { exact: true }).check();
+await desktop.getByLabel('Planilha de controle').check();
+await send.click();
+check('sem aceitar o uso dos dados, não envia', (await desktop.locator('#waitlist-erro').innerText()).includes('aceite que usemos'));
+
+// envio de verdade
+await desktop.getByLabel(/Aceito que usem/).check();
+await send.click();
+await desktop.locator('#waitlist-ok').waitFor({ state: 'visible' });
+check('ao enviar, a página confirma que a pessoa está na lista', (await desktop.locator('#waitlist-ok').innerText()).includes('Você está na lista'));
+check('o formulário some depois de enviar', await desktop.locator('#waitlist').isHidden());
+await shot(desktop, '41-landing-lista-ok');
+
+const row = execFileSync('docker', ['compose', 'exec', '-T', 'postgres', 'psql', '-U', 'postgres', '-d', 'coleta', '-At', '-c',
+  `select tamanho_equipe || '|' || faixa_clientes || '|' || array_to_string(como_cobra, ',') || '|' || coalesce(origem, '') from lista_espera where email = '${email}'`],
+  { encoding: 'utf8' }).trim();
+check('a inscrição ficou gravada com as respostas e a origem', row === 'DE_2_A_5|DE_51_A_150|WHATSAPP,PLANILHA|teste-e2e', row);
+check('a página não chamou nenhum domínio externo', external.length === 0, external.join(','));
+
+// -------------------------------------------------------------------------------- celular
+const phone = await (await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true })).newPage();
+watch(phone);
+await phone.goto(LANDING);
+await phone.getByRole('heading', { level: 1 }).waitFor();
+await phone.evaluate(() => document.querySelectorAll('.reveal').forEach((e) => e.classList.add('is-visible')));
+await phone.waitForTimeout(700);
+const overflow = await phone.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+check('a landing não estoura a largura no celular', !overflow);
+check('no celular, a ação principal continua à vista no topo', await phone.getByRole('link', { name: 'Entrar na lista' }).first().isVisible());
+await shot(phone, '42-landing-celular');
+
+// ---------------------------------------------------------- quem já está logado vai direto ao painel
+const member = await browser.newContext({ viewport: { width: 1200, height: 800 } });
+const memberPage = await member.newPage();
+await memberPage.goto(LANDING);
+await memberPage.getByRole('heading', { level: 1 }).waitFor();
+const xsrf = (await member.cookies()).find((c) => c.name === 'XSRF-TOKEN')?.value ?? '';
+const registered = await member.request.post(LANDING + '/api/auth/register', {
+  headers: { 'X-XSRF-TOKEN': xsrf },
+  data: { nomeEscritorio: 'Escritório da Landing', nome: 'Ana Souza', email: `adm-${Date.now()}@teste.com`, senha: 'Cafe-com-leite-2026' },
+});
+check('o cadastro pelo mesmo endereço da landing funciona (mesma origem)', registered.status() === 201, String(registered.status()));
+await memberPage.goto(LANDING);
+await memberPage.waitForURL('**/hoje');
+await memberPage.locator('.sidebar').waitFor();
+check('quem já tem sessão é levado ao painel "Hoje" em vez de ler a landing', memberPage.url().endsWith('/hoje'));
+
+check('sem erros no console do navegador', errors.length === 0, errors.slice(0, 2).join(' | '));
+await browser.close();
+const failed = results.filter((r) => !r.ok);
+console.log(`\n${results.length - failed.length}/${results.length} verificações passaram`);
+process.exit(failed.length ? 1 : 0);

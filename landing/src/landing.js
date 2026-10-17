@@ -1,0 +1,167 @@
+/* Landing page do Coleta: cabeçalho, entrada suave, calculadora e formulário da lista de fundadores. Sem bibliotecas. */
+(function () {
+  'use strict';
+
+  document.documentElement.classList.add('js');
+
+  // ------------------------------------------------------------------ cabeçalho
+  var header = document.querySelector('.site-header');
+  function onScroll() {
+    header.classList.toggle('is-scrolled', window.scrollY > 8);
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  // --------------------------------------------------------------- entrada suave
+  var revealed = document.querySelectorAll('.reveal');
+  if ('IntersectionObserver' in window) {
+    var observer = new IntersectionObserver(
+      function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.12, rootMargin: '0px 0px -40px 0px' }
+    );
+    revealed.forEach(function (el) {
+      observer.observe(el);
+    });
+  } else {
+    revealed.forEach(function (el) {
+      el.classList.add('is-visible');
+    });
+  }
+
+  // ------------------------------------------------- quem já está logado vai para o painel
+  // A raiz do site é a landing; o painel mora em /hoje. Quem já tem sessão completa não precisa ler a landing de novo.
+  fetch('/api/auth/me', { credentials: 'same-origin' })
+    .then(function (response) {
+      return response.ok ? response.json() : null;
+    })
+    .then(function (session) {
+      if (session && session.status === 'OK') {
+        window.location.replace('/hoje');
+      }
+    })
+    .catch(function () {
+      // sem backend ou sem sessão: a landing segue normal
+    });
+
+  // ------------------------------------------------------------------ calculadora
+  var calc = document.getElementById('calc');
+  var hours = document.getElementById('calc-horas');
+  var money = document.getElementById('calc-reais');
+  var note = document.getElementById('calc-nota');
+  var number = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
+  var currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
+
+  function value(id, max) {
+    var n = Number(document.getElementById(id).value);
+    return isFinite(n) && n > 0 ? Math.min(n, max) : 0;
+  }
+
+  function recalc() {
+    var clients = value('calc-clientes', 5000);
+    var requests = value('calc-cobrancas', 30);
+    var minutes = value('calc-minutos', 120);
+    var organize = value('calc-organizar', 240);
+    var rate = value('calc-hora', 2000);
+    var monthly = (clients * (requests * minutes + organize)) / 60;
+    var rounded = Math.round(monthly);
+    hours.textContent = number.format(rounded) + (rounded === 1 ? ' hora por mês' : ' horas por mês');
+    money.textContent = currency.format(Math.round(monthly * rate * 12));
+    if (monthly >= 30) {
+      note.textContent = 'É perto de uma semana de trabalho de uma pessoa, todo mês.';
+    } else if (monthly >= 8) {
+      note.textContent = 'São dias de trabalho por mês que não viram honorário.';
+    } else {
+      note.textContent = 'Mesmo pouco, ao longo do ano é tempo que volta para você.';
+    }
+  }
+  calc.addEventListener('input', recalc);
+  calc.addEventListener('submit', function (event) {
+    event.preventDefault();
+  });
+  recalc();
+
+  // ------------------------------------------------------------ lista de fundadores
+  var form = document.getElementById('waitlist');
+  var errorBox = document.getElementById('waitlist-erro');
+  var okBox = document.getElementById('waitlist-ok');
+  var submit = document.getElementById('waitlist-enviar');
+
+  function showError(message) {
+    errorBox.textContent = message;
+    errorBox.hidden = false;
+    errorBox.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
+
+  function source() {
+    var params = new URLSearchParams(window.location.search);
+    var utm = params.get('utm_source') || params.get('origem');
+    if (utm) {
+      return utm.slice(0, 60);
+    }
+    try {
+      return document.referrer ? new URL(document.referrer).hostname.slice(0, 60) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  form.addEventListener('submit', function (event) {
+    event.preventDefault();
+    errorBox.hidden = true;
+    var data = new FormData(form);
+    var payload = {
+      nome: String(data.get('nome') || '').trim(),
+      email: String(data.get('email') || '').trim(),
+      whatsapp: String(data.get('whatsapp') || '').trim(),
+      equipe: String(data.get('equipe') || ''),
+      clientes: String(data.get('clientes') || ''),
+      comoCobra: data.getAll('comoCobra'),
+      ferramenta: String(data.get('ferramenta') || '').trim(),
+      origem: source(),
+      website: String(data.get('website') || ''),
+      consentimento: data.get('consentimento') === 'on',
+    };
+    if (!payload.nome) return showError('Informe o seu nome.');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.email)) return showError('Informe um e-mail válido.');
+    if (!payload.equipe) return showError('Conte o tamanho da sua equipe.');
+    if (!payload.clientes) return showError('Conte quantos clientes você atende.');
+    if (!payload.consentimento) return showError('Para entrar na lista, aceite que usemos seus dados para falar com você.');
+
+    submit.disabled = true;
+    fetch('/api/public/lista-de-espera', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    })
+      .then(function (response) {
+        if (response.ok) {
+          form.hidden = true;
+          okBox.hidden = false;
+          okBox.focus();
+          return;
+        }
+        return response
+          .json()
+          .catch(function () {
+            return {};
+          })
+          .then(function (problem) {
+            var fields = problem && problem.campos ? Object.values(problem.campos) : [];
+            showError(fields[0] || (problem && problem.detail) || 'Não conseguimos enviar agora. Tente de novo em instantes.');
+          });
+      })
+      .catch(function () {
+        showError('Sem conexão. Verifique a internet e tente de novo.');
+      })
+      .then(function () {
+        submit.disabled = false;
+      });
+  });
+})();

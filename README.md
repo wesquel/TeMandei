@@ -101,6 +101,17 @@ Com `make demo` feito (ou uma solicitação sua):
 4. **Histórico:** mostra quem baixou cada arquivo, quem abriu a solicitação (no máximo uma vez a cada 10 minutos), as
    recusas e as decisões.
 
+### 2d. Ver a landing page
+
+```
+make landing      # monta e serve em http://localhost:4300 (precisa do backend no ar para o formulario gravar)
+make leads        # lista quem entrou na lista de fundadores
+```
+
+Pelo gateway (`make up` + `make landing` + `make front`), `http://localhost:8000/` mostra a landing e o resto
+(`/entrar`, `/hoje`…) é o painel. Quem já tem sessão completa e abre a raiz é levado direto para `/hoje`. A landing não
+carrega nada de fora do próprio domínio (ADR 0014). Preencha o formulário e confira com `make leads`.
+
 ### 3. Conferir o que o banco guardou (e o RLS)
 
 ```
@@ -123,11 +134,11 @@ para o Angular. Em Network, nenhuma requisição vai a domínio externo (as font
 ### 4. Testes automáticos
 
 ```
-make check      # backend (191 testes: arquitetura, TOTP, RLS, clientes, modelos, solicitações, armazenamento e
+make check      # backend (196 testes: arquitetura, TOTP, RLS, clientes, modelos, solicitações, armazenamento e
                 # limite de requisições; sobe um Postgres em contêiner, então precisa do Docker) + build de produção
                 # dos dois frontends
-make e2e        # três fluxos no navegador (conta e 2FA, painel e solicitações com a página do cliente, revisão e conclusão); precisa de
-                # make up, make backend, make front e make front-client
+make e2e        # quatro fluxos no navegador (conta e 2FA, painel, solicitações com a página do cliente e revisão, landing); precisa de
+                # make up, make backend, make front, make front-client e make landing
 make measure    # mede a página do cliente (build de produção, 4G/3G lento, CPU 4x); falha se passar do orçamento
 make secrets    # procura segredos no histórico e nos arquivos (gitleaks via Docker)
 make scan       # vulnerabilidades em dependências Maven e npm (Trivy via Docker); falha se houver HIGH/CRITICAL

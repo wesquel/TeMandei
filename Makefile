@@ -1,4 +1,4 @@
-.PHONY: help up down logs reset-db backend front build test front-install front-build front-client check e2e measure demo secrets scan hooks
+.PHONY: help up down logs reset-db backend front build test front-install front-build front-client landing leads check e2e measure demo secrets scan hooks
 
 help:
 	@echo "make up        sobe Postgres, Mailpit e o gateway Nginx (requer Docker em execucao)"
@@ -10,7 +10,9 @@ help:
 	@echo "make test      roda os testes do backend"
 	@echo "make check     build + testes + regras de arquitetura (use antes de cada commit)"
 	@echo "make front-client  sobe a pagina do cliente final (http://localhost:4201/r/<token>)"
-	@echo "make e2e       fluxos completos no navegador (requer make up, backend, make front e make front-client em execucao)"
+	@echo "make e2e       fluxos completos no navegador (requer make up, backend, make front, make front-client e make landing em execucao)"
+	@echo "make landing   monta e serve a landing page (http://localhost:4300); o formulario grava na lista de espera"
+	@echo "make leads     lista quem entrou na lista de espera da landing"
 	@echo "make demo      cria um escritorio de demonstracao com clientes e pedidos em varios estados (demo@coleta.local)"
 	@echo "make measure   mede a pagina do cliente final com rede e CPU reduzidas (requer make up e backend)"
 	@echo "make secrets   procura segredos no historico e nos arquivos (gitleaks via Docker)"
@@ -41,6 +43,13 @@ front-client:
 demo:
 	node e2e/seed-demo.mjs
 
+landing:
+	node landing/build.mjs
+	node landing/serve.mjs
+
+leads:
+	docker compose exec -T postgres psql -U postgres -d coleta -c "select criado_em::date as dia, nome, email, whatsapp, tamanho_equipe as equipe, faixa_clientes as clientes, como_cobra, ferramenta, origem from lista_espera order by criado_em desc"
+
 measure:
 	cd frontend && npx ng build client-page
 	cd e2e && node measure-client-page.mjs
@@ -63,7 +72,7 @@ check:
 	$(MAKE) front-build
 
 e2e:
-	cd e2e && npm install --no-audit --no-fund && npx playwright install chromium && node flow.mjs && node flow-office.mjs && node flow-requests.mjs
+	cd e2e && npm install --no-audit --no-fund && npx playwright install chromium && node flow.mjs && node flow-office.mjs && node flow-requests.mjs && node flow-landing.mjs
 
 secrets:
 	docker run --rm -v "$(CURDIR):/repo" zricethezav/gitleaks:latest detect --source /repo --no-banner --redact

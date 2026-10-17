@@ -1,0 +1,72 @@
+/*
+ * Gera landing/dist: HTML estático sem framework, para carregar rápido e ser lido por buscadores.
+ * Junta os tokens e os componentes do design system (frontend/shared/design) com as fontes hospedadas no projeto
+ * e troca <i data-icon="nome"></i> pelo SVG Lucide de frontend/shared/design/icons.ts (uma só fonte de ícones).
+ *
+ * Uso: node landing/build.mjs
+ */
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = fileURLToPath(new URL('..', import.meta.url));
+const src = join(root, 'landing', 'src');
+const dist = join(root, 'landing', 'dist');
+const design = join(root, 'frontend', 'shared', 'design');
+const fonts = join(root, 'frontend', 'node_modules', '@fontsource');
+
+if (!existsSync(fonts)) {
+  console.error('Rode antes: cd frontend && npm install (as fontes vêm do @fontsource).');
+  process.exit(1);
+}
+
+rmSync(dist, { recursive: true, force: true });
+mkdirSync(join(dist, 'assets', 'files'), { recursive: true });
+
+// ------------------------------------------------------------------ CSS do design system
+const fontFaces = [
+  ['figtree', ['500', '600', '700']],
+  ['atkinson-hyperlegible-next', ['400', '500', '700']],
+  ['ibm-plex-mono', ['400', '500']],
+];
+let css = '';
+for (const file of ['colors.css', 'colors.fallback.css', 'typography.css', 'spacing.css']) {
+  css += readFileSync(join(design, 'tokens', file), 'utf8') + '\n';
+}
+for (const [family, weights] of fontFaces) {
+  for (const weight of weights) {
+    const faceCss = readFileSync(join(fonts, family, `latin-${weight}.css`), 'utf8');
+    for (const [, name] of faceCss.matchAll(/url\(\.\/files\/([^)]+)\)/g)) {
+      cpSync(join(fonts, family, 'files', name), join(dist, 'assets', 'files', name));
+    }
+    css += faceCss.replace(/\/\*[\s\S]*?\*\//g, '') + '\n';
+  }
+}
+css += readFileSync(join(design, 'components.css'), 'utf8');
+writeFileSync(join(dist, 'assets', 'design.css'), css);
+
+// ------------------------------------------------------------------------- ícones e HTML
+const icons = {};
+for (const [, name, body] of readFileSync(join(design, 'icons.ts'), 'utf8').matchAll(/^ {2}'([a-z0-9-]+)': '(.*)',$/gm)) {
+  icons[name] = body;
+}
+let html = readFileSync(join(src, 'index.html'), 'utf8');
+const missing = new Set();
+html = html.replace(/<i data-icon="([a-z0-9-]+)"(?: data-size="(\d+)")?><\/i>/g, (_, name, size = '18') => {
+  if (!icons[name]) {
+    missing.add(name);
+    return '';
+  }
+  return `<svg class="icon" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${icons[name]}</svg>`;
+});
+if (missing.size) {
+  console.error('Ícones que faltam em icons.ts (acrescente em tools/gen-icons.mjs e rode npm run icons):', [...missing].join(', '));
+  process.exit(1);
+}
+writeFileSync(join(dist, 'index.html'), html);
+
+for (const file of ['landing.css', 'landing.js']) {
+  cpSync(join(src, file), join(dist, file));
+}
+cpSync(join(root, 'frontend', 'projects', 'client-page', 'public', 'favicon.ico'), join(dist, 'favicon.ico'));
+console.log('landing/dist pronta');

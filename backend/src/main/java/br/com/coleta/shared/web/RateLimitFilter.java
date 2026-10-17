@@ -55,6 +55,8 @@ class RateLimitFilter extends OncePerRequestFilter {
             if (blocked.isEmpty() && "POST".equals(request.getMethod()) && path.endsWith("/envios")) {
                 blocked = limiter.tryAcquire("up-tok:" + token, properties.uploadsPerTokenPerMinute(), WINDOW_MILLIS);
             }
+        } else if (path.equals("/api/public/lista-de-espera")) {
+            blocked = limiter.tryAcquire("wait-ip:" + ip, properties.authPerIpPerMinute(), WINDOW_MILLIS);
         } else if (path.equals("/api/auth/login") || path.equals("/api/auth/register")
                 || path.startsWith("/api/convites/")) {
             blocked = limiter.tryAcquire("auth-ip:" + ip, properties.authPerIpPerMinute(), WINDOW_MILLIS);
