@@ -2,12 +2,18 @@ package br.com.coleta.requests.internal;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+
+import br.com.coleta.requests.internal.StateMachines.Actor;
+import br.com.coleta.requests.internal.StateMachines.ItemState;
+import br.com.coleta.requests.internal.StateMachines.ItemStatus;
+import br.com.coleta.requests.internal.StateMachines.RequestStatus;
 
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
@@ -16,12 +22,12 @@ import org.springframework.stereotype.Component;
 
 /**
  * Regras de estado compartilhadas pelo painel do escritorio e pela pagina do cliente final: quando um item esta
- * enviado, quando a solicitacao esta completa, a trilha de eventos e a montagem das telas.
+ * enviado, quando a solicitacao esta completa, a trilha de eventos e a montagem das telas. Os status so mudam pelas
+ * maquinas de estado ({@link StateMachines}).
  */
 @Component
 class RequestSupport {
 
-    static final Set<String> DONE_ITEM_STATUSES = Set.of("ENVIADO", "ACEITO", "NAO_SE_APLICA");
     private static final TypeReference<Map<String, Object>> DETAILS = new TypeReference<>() { };
 
     private final RequestStore store;
@@ -36,12 +42,23 @@ class RequestSupport {
 
     // ------------------------------------------------------------------ estado
 
+    /** Muda o status de um item, se a maquina de estados permitir para este ator. */
+    void transitionItem(UUID office, RequestStore.ItemRow item, ItemStatus to, Actor actor) {
+        ItemStatus from = ItemStatus.valueOf(item.status());
+        StateMachines.requireItemMove(from, to, actor);
+        if (from != to) {
+            store.setItemStatus(office, item.id(), to.name());
+        }
+    }
+
     /**
-     * Reavalia o status de um item depois de uma resposta ou de um arquivo. Itens aceitos, marcados como "nao se
-     * aplica" ou em correcao so mudam por acao propria (aceite, resposta nova), nunca por esta reavaliacao.
+     * Reavalia o status de um item depois de uma resposta ou de um arquivo. Itens aceitos ou marcados como "nao se
+     * aplica" so mudam por acao propria (aceite, resposta nova), nunca por esta reavaliacao; em correcao, so saem dela
+     * quando o cliente de fato responde de novo.
      */
     void reevaluateItem(UUID office, RequestStore.ItemRow item) {
-        if (item.status().equals("ACEITO") || item.status().equals("NAO_SE_APLICA")) {
+        ItemStatus current = ItemStatus.valueOf(item.status());
+        if (current == ItemStatus.ACEITO || current == ItemStatus.NAO_SE_APLICA) {
             return;
         }
         int files = store.countFiles(office, item.id(), "CONCLUIDO");
@@ -54,39 +71,45 @@ class RequestSupport {
                     && !(item.pedeArquivoSeSim() && Boolean.TRUE.equals(item.respostaSimNao()) && files == 0);
             default -> false;
         };
-        String next = provided ? "ENVIADO"
-                : (item.status().equals("CORRECAO_PEDIDA") ? "CORRECAO_PEDIDA" : "PENDENTE");
-        if (!next.equals(item.status())) {
-            store.setItemStatus(office, item.id(), next);
-        }
+        ItemStatus next = provided ? ItemStatus.ENVIADO
+                : (current == ItemStatus.CORRECAO_PEDIDA ? ItemStatus.CORRECAO_PEDIDA : ItemStatus.PENDENTE);
+        transitionItem(office, item, next, Actor.CLIENTE);
     }
 
     /** Recalcula o status da solicitacao a partir dos itens e registra o evento quando ela fica completa. */
     void recompute(UUID office, UUID requestId, String actor, String ip) {
         RequestStore.RequestRow request = store.findRequest(office, requestId).orElseThrow();
-        if (request.status().equals("CONCLUIDA")) {
+        if (request.status().equals(RequestStatus.CONCLUIDA.name())) {
             return;
         }
-        List<RequestStore.ItemRow> items = store.items(office, requestId);
-        boolean anyProgress = items.stream().anyMatch(i -> !i.status().equals("PENDENTE"));
-        boolean noRequired = items.stream().noneMatch(RequestStore.ItemRow::obrigatorio);
-        boolean requiredDone = items.stream().filter(RequestStore.ItemRow::obrigatorio)
-                .allMatch(i -> DONE_ITEM_STATUSES.contains(i.status()));
-        String next = requiredDone && (!noRequired || anyProgress) ? "COMPLETA" : anyProgress ? "PARCIAL" : "ABERTA";
-        if (!next.equals(request.status())) {
-            store.updateStatus(office, requestId, next, next.equals("COMPLETA") ? clock.instant() : null);
-            if (next.equals("COMPLETA")) {
+        RequestStatus next = StateMachines.derive(itemStates(office, requestId));
+        if (!next.name().equals(request.status())) {
+            store.updateStatus(office, requestId, next.name(), next == RequestStatus.COMPLETA ? clock.instant() : null);
+            if (next == RequestStatus.COMPLETA) {
                 event(office, requestId, "SOLICITACAO_COMPLETA", actor, ip, Map.of());
             }
         }
     }
 
+    List<ItemState> itemStates(UUID office, UUID requestId) {
+        return store.items(office, requestId).stream()
+                .map(i -> new ItemState(ItemStatus.valueOf(i.status()), i.obrigatorio())).toList();
+    }
+
+    LocalDate today(UUID office) {
+        return LocalDate.now(clock.withZone(store.officeZone(office)));
+    }
+
     static Progress progress(List<RequestStore.ItemRow> items) {
         int requiredTotal = (int) items.stream().filter(RequestStore.ItemRow::obrigatorio).count();
         int requiredDone = (int) items.stream().filter(RequestStore.ItemRow::obrigatorio)
-                .filter(i -> DONE_ITEM_STATUSES.contains(i.status())).count();
-        int done = (int) items.stream().filter(i -> DONE_ITEM_STATUSES.contains(i.status())).count();
+                .filter(i -> done(i.status())).count();
+        int done = (int) items.stream().filter(i -> done(i.status())).count();
         return new Progress(requiredDone, requiredTotal, done, items.size());
+    }
+
+    private static boolean done(String status) {
+        return StateMachines.DONE.contains(ItemStatus.valueOf(status));
     }
 
     // ------------------------------------------------------------------ eventos
@@ -100,9 +123,15 @@ class RequestSupport {
     RequestView officeView(UUID office, UUID requestId) {
         RequestStore.RequestRow request = store.findRequest(office, requestId).orElseThrow();
         List<RequestStore.ItemRow> items = store.items(office, requestId);
-        Map<UUID, List<FileView>> files = store.files(office, requestId).stream().collect(Collectors.groupingBy(
+        List<RequestStore.FileRow> rows = store.files(office, requestId);
+        Map<UUID, String> itemTitleByFile = new HashMap<>();
+        Map<UUID, String> titleByItem = items.stream().collect(Collectors.toMap(RequestStore.ItemRow::id,
+                RequestStore.ItemRow::titulo));
+        rows.forEach(f -> itemTitleByFile.put(f.id(), titleByItem.get(f.itemId())));
+        Map<UUID, List<FileView>> files = rows.stream().collect(Collectors.groupingBy(
                 RequestStore.FileRow::itemId, LinkedHashMap::new, Collectors.mapping(
-                        f -> new FileView(f.id(), f.nome(), f.tipo(), f.tamanho(), f.status(), f.concluidoEm()),
+                        f -> new FileView(f.id(), f.nome(), f.tipo(), f.tamanho(), f.status(), f.concluidoEm(),
+                                f.duplicadoDe() == null ? null : itemTitleByFile.get(f.duplicadoDe())),
                         Collectors.toList())));
         List<ItemView> itemViews = items.stream().map(i -> new ItemView(i.id(), i.ordem(), i.titulo(), i.instrucao(),
                 i.tipo(), i.obrigatorio(), i.sensivel(), i.pedeArquivoSeSim(), i.status(), i.respostaTexto(),
@@ -113,10 +142,11 @@ class RequestSupport {
                 .toList();
         Instant now = clock.instant();
         RequestStore.LinkRow link = store.activeLink(office, requestId, now).orElse(null);
-        return new RequestView(request.id(), request.titulo(), request.prazo(), request.status(), request.clienteId(),
-                request.clienteNome(), request.contatoId(), request.contatoNome(), request.criadoEm(),
-                request.completaEm(), link != null, link == null ? null : link.expiraEm(), progress(items), itemViews,
-                events);
+        boolean late = StateMachines.late(RequestStatus.valueOf(request.status()), request.prazo(), today(office));
+        return new RequestView(request.id(), request.titulo(), request.prazo(), request.status(), late,
+                request.clienteId(), request.clienteNome(), request.contatoId(), request.contatoNome(),
+                request.criadoEm(), request.completaEm(), link != null, link == null ? null : link.expiraEm(),
+                progress(items), itemViews, events);
     }
 
     PublicRequestView publicView(UUID office, UUID requestId, long maxFileBytes) {

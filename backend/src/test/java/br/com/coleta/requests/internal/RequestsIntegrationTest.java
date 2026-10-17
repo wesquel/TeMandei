@@ -15,6 +15,7 @@ import java.util.UUID;
 
 import br.com.coleta.support.ApiClient;
 import br.com.coleta.support.PostgresTestBase;
+import br.com.coleta.support.TestFiles;
 import br.com.coleta.support.TestOffices;
 import br.com.coleta.support.TestOffices.Office;
 
@@ -323,7 +324,7 @@ class RequestsIntegrationTest extends PostgresTestBase {
     @Test
     void uploadsAFileEndToEndThroughTheSignedUrlAndUpdatesProgress() {
         Created c = newRequest();
-        byte[] content = "conteudo do extrato".getBytes(StandardCharsets.UTF_8);
+        byte[] content = TestFiles.pdf("extrato");
 
         ApiClient.Response done = upload(c, c.itemIds().get(0), "extrato.pdf", content);
 
@@ -376,13 +377,13 @@ class RequestsIntegrationTest extends PostgresTestBase {
         ApiClient client = anonymous();
 
         ApiClient.Response started = client.post(publicPath(c) + "/itens/" + c.itemIds().get(0) + "/envios",
-                Map.of("nome", "..\\..\\pasta/extrato:bom?.PDF", "tamanho", 10));
+                Map.of("nome", "..\\..\\pasta/extrato:bom?.PDF", "tamanho", TestFiles.pdf("nome-estranho").length));
 
         assertThat(started.status()).as(started.raw()).isEqualTo(201);
         assertThat(started.body().path("upload").path("cabecalhos").path("Content-Type").asString(""))
                 .isEqualTo("application/pdf");
         String url = started.body().path("upload").path("url").asString("");
-        assertThat(client.putBytes(url, bytes(10), "application/pdf").status()).isIn(200, 201, 204);
+        assertThat(client.putBytes(url, TestFiles.pdf("nome-estranho"), "application/pdf").status()).isIn(200, 201, 204);
         client.post(publicPath(c) + "/itens/" + c.itemIds().get(0) + "/envios/" + started.body().path("arquivoId").asString("")
                 + "/concluir", null);
         String name = officeView(c).path("itens").get(0).path("arquivos").get(0).path("nome").asString("");
@@ -422,7 +423,7 @@ class RequestsIntegrationTest extends PostgresTestBase {
     void removingAFileSendsTheItemBackToPending() {
         Created c = newRequest();
         String item = c.itemIds().get(0);
-        ApiClient.Response done = upload(c, item, "extrato.pdf", bytes(30));
+        ApiClient.Response done = upload(c, item, "extrato.pdf", TestFiles.pdf("remover"));
         String fileId = publicItem(done, 0).path("arquivos").get(0).path("id").asString("");
 
         ApiClient.Response removed = anonymous().delete(publicPath(c) + "/itens/" + item + "/envios/" + fileId);
@@ -506,7 +507,7 @@ class RequestsIntegrationTest extends PostgresTestBase {
         String item = c.itemIds().get(0);
         anonymous().post(publicPath(c) + "/itens/" + item + "/nao-se-aplica", Map.of("motivo", "Sem conta no banco"));
 
-        ApiClient.Response done = upload(c, item, "extrato.pdf", bytes(30));
+        ApiClient.Response done = upload(c, item, "extrato.pdf", TestFiles.pdf("reativar"));
 
         assertThat(publicItem(done, 0).path("status").asString("")).isEqualTo("ENVIADO");
     }
@@ -515,7 +516,7 @@ class RequestsIntegrationTest extends PostgresTestBase {
     void cannotMarkNotApplicableWhileFilesAreAttached() {
         Created c = newRequest();
         String item = c.itemIds().get(0);
-        upload(c, item, "extrato.pdf", bytes(30));
+        upload(c, item, "extrato.pdf", TestFiles.pdf("com-arquivo"));
 
         ApiClient.Response refused = anonymous().post(publicPath(c) + "/itens/" + item + "/nao-se-aplica",
                 Map.of("motivo", "mudei de ideia"));
@@ -531,7 +532,7 @@ class RequestsIntegrationTest extends PostgresTestBase {
         ApiClient client = anonymous();
         String base = publicPath(c) + "/itens/";
 
-        upload(c, ids.get(0), "extrato.pdf", bytes(40));
+        upload(c, ids.get(0), "extrato.pdf", TestFiles.pdf("completa"));
         client.put(base + ids.get(1) + "/resposta", Map.of("texto", "Simples"));
         client.put(base + ids.get(2) + "/resposta", Map.of("valor", "100"));
         client.put(base + ids.get(3) + "/resposta", Map.of("data", "2020-01-01"));

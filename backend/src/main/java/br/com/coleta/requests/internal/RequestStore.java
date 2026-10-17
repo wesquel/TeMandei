@@ -30,14 +30,22 @@ class RequestStore {
     }
 
     record FileRow(UUID id, UUID itemId, String chave, String nome, String tipo, long tamanho, String sha256,
-                   String status, Instant criadoEm, Instant concluidoEm) {
+                   String status, Instant criadoEm, Instant concluidoEm, UUID duplicadoDe) {
     }
 
     record LinkRow(UUID id, UUID escritorioId, UUID solicitacaoId, Instant expiraEm, Instant revogadoEm) {
     }
 
-    record SummaryRow(UUID id, String titulo, String clienteNome, LocalDate prazo, String status,
+    record SummaryRow(UUID id, String titulo, String clienteNome, LocalDate prazo, String status, boolean atrasada,
                       int obrigatoriosConcluidos, int obrigatoriosTotal, Instant criadoEm) {
+    }
+
+    /** Filtros da lista; {@code today} e o dia no fuso do escritorio (define "atrasada" e "vence hoje"). */
+    record Filter(String status, UUID clientId, String situation, String search, LocalDate today) {
+    }
+
+    record TodayRow(UUID id, String titulo, String clienteNome, LocalDate prazo, String status, int urgency, int days,
+                    int requiredDone, int requiredTotal) {
     }
 
     record EventRow(String tipo, String ator, Instant criadoEm, String detalhesJson) {
@@ -61,7 +69,7 @@ class RequestStore {
             rs.getObject("id", UUID.class), rs.getObject("item_id", UUID.class), rs.getString("chave"),
             rs.getString("nome_original"), rs.getString("tipo"), rs.getLong("tamanho"), rs.getString("sha256"),
             rs.getString("status"), instant(rs.getObject("criado_em", OffsetDateTime.class)),
-            instant(rs.getObject("concluido_em", OffsetDateTime.class)));
+            instant(rs.getObject("concluido_em", OffsetDateTime.class)), rs.getObject("duplicado_de", UUID.class));
 
     private static final RowMapper<LinkRow> LINK = (rs, n) -> new LinkRow(
             rs.getObject("id", UUID.class), rs.getObject("escritorio_id", UUID.class),
@@ -70,6 +78,7 @@ class RequestStore {
 
     private static final String SUMMARY_SELECT = """
             select s.id, s.titulo, s.cliente_nome, s.prazo, s.status, s.criado_em,
+                   (s.status in ('ABERTA', 'PARCIAL') and s.prazo < :hoje) as atrasada,
                    (select count(*) from solicitacao_item i where i.solicitacao_id = s.id and i.obrigatorio
                       and i.status in ('ENVIADO', 'ACEITO', 'NAO_SE_APLICA')) as obrigatorios_concluidos,
                    (select count(*) from solicitacao_item i where i.solicitacao_id = s.id and i.obrigatorio) as obrigatorios_total
@@ -144,36 +153,135 @@ class RequestStore {
                 .param("id", id).param("e", office).update();
     }
 
-    List<SummaryRow> list(UUID office, String status, UUID clientId, int limit, int offset) {
-        return jdbc.sql(SUMMARY_SELECT + " where s.escritorio_id = :e"
-                        + (status != null ? " and s.status = :status" : "")
-                        + (clientId != null ? " and s.cliente_id = :cliente" : "")
+    List<SummaryRow> list(UUID office, Filter filter, int limit, int offset) {
+        return jdbc.sql(SUMMARY_SELECT + " where s.escritorio_id = :e" + conditions(filter)
                         + " order by s.criado_em desc limit :lim offset :off")
-                .params(filterParams(office, status, clientId)).param("lim", limit).param("off", offset)
+                .params(filterParams(office, filter)).param("lim", limit).param("off", offset)
                 .query((rs, n) -> new SummaryRow(rs.getObject("id", UUID.class), rs.getString("titulo"),
                         rs.getString("cliente_nome"), rs.getObject("prazo", LocalDate.class), rs.getString("status"),
-                        rs.getInt("obrigatorios_concluidos"), rs.getInt("obrigatorios_total"),
+                        rs.getBoolean("atrasada"), rs.getInt("obrigatorios_concluidos"), rs.getInt("obrigatorios_total"),
                         instant(rs.getObject("criado_em", OffsetDateTime.class))))
                 .list();
     }
 
-    long count(UUID office, String status, UUID clientId) {
-        return jdbc.sql("select count(*) from solicitacao s where s.escritorio_id = :e"
-                        + (status != null ? " and s.status = :status" : "")
-                        + (clientId != null ? " and s.cliente_id = :cliente" : ""))
-                .params(filterParams(office, status, clientId)).query(Long.class).single();
+    long count(UUID office, Filter filter) {
+        return jdbc.sql("select count(*) from solicitacao s where s.escritorio_id = :e" + conditions(filter))
+                .params(filterParams(office, filter)).query(Long.class).single();
     }
 
-    private static java.util.Map<String, Object> filterParams(UUID office, String status, UUID clientId) {
+    private static String conditions(Filter f) {
+        StringBuilder sql = new StringBuilder();
+        if (f.status() != null) {
+            sql.append(" and s.status = :status");
+        }
+        if (f.clientId() != null) {
+            sql.append(" and s.cliente_id = :cliente");
+        }
+        if (f.search() != null) {
+            sql.append(" and (s.titulo ilike :q escape '\\' or s.cliente_nome ilike :q escape '\\')");
+        }
+        if (f.situation() != null) {
+            sql.append(switch (f.situation()) {
+                case "ATRASADAS" -> " and s.status in ('ABERTA', 'PARCIAL') and s.prazo < :hoje";
+                case "VENCEM_HOJE" -> " and s.status in ('ABERTA', 'PARCIAL') and s.prazo = :hoje";
+                case "PARA_REVISAR" -> " and s.status = 'COMPLETA'";
+                case "EM_ANDAMENTO" -> " and s.status in ('ABERTA', 'PARCIAL')";
+                default -> "";
+            });
+        }
+        return sql.toString();
+    }
+
+    private static java.util.Map<String, Object> filterParams(UUID office, Filter f) {
         java.util.Map<String, Object> params = new java.util.HashMap<>();
         params.put("e", office);
-        if (status != null) {
-            params.put("status", status);
+        params.put("hoje", f.today());
+        if (f.status() != null) {
+            params.put("status", f.status());
         }
-        if (clientId != null) {
-            params.put("cliente", clientId);
+        if (f.clientId() != null) {
+            params.put("cliente", f.clientId());
+        }
+        if (f.search() != null) {
+            String escaped = f.search().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+            params.put("q", "%" + escaped + "%");
         }
         return params;
+    }
+
+    long countAll(UUID office) {
+        return jdbc.sql("select count(*) from solicitacao where escritorio_id = :e").param("e", office)
+                .query(Long.class).single();
+    }
+
+    /** Contagens do painel "Hoje": vencem hoje, atrasadas, para revisar e em andamento. */
+    int[] todayCounts(UUID office, LocalDate today) {
+        return jdbc.sql("""
+                        select count(*) filter (where status in ('ABERTA', 'PARCIAL') and prazo = :hoje),
+                               count(*) filter (where status in ('ABERTA', 'PARCIAL') and prazo < :hoje),
+                               count(*) filter (where status = 'COMPLETA'),
+                               count(*) filter (where status in ('ABERTA', 'PARCIAL'))
+                        from solicitacao where escritorio_id = :e""")
+                .param("e", office).param("hoje", today)
+                .query((rs, n) -> new int[] {rs.getInt(1), rs.getInt(2), rs.getInt(3), rs.getInt(4)}).single();
+    }
+
+    /**
+     * O que pede acao do escritorio, do mais urgente ao menos: atrasadas (0), completas para revisar (1), vencem hoje (2)
+     * e vencem em ate 3 dias (3).
+     */
+    List<TodayRow> needsAttention(UUID office, LocalDate today, int limit) {
+        return jdbc.sql("""
+                        select * from (
+                          select s.id, s.titulo, s.cliente_nome, s.prazo, s.status, (s.prazo - :hoje) as dias,
+                                 case when s.status in ('ABERTA', 'PARCIAL') and s.prazo < :hoje then 0
+                                      when s.status = 'COMPLETA' then 1
+                                      when s.status in ('ABERTA', 'PARCIAL') and s.prazo = :hoje then 2
+                                      when s.status in ('ABERTA', 'PARCIAL') and s.prazo <= :hoje + 3 then 3
+                                      else 4 end as urgencia,
+                                 (select count(*) from solicitacao_item i where i.solicitacao_id = s.id and i.obrigatorio
+                                    and i.status in ('ENVIADO', 'ACEITO', 'NAO_SE_APLICA')) as feitos,
+                                 (select count(*) from solicitacao_item i where i.solicitacao_id = s.id and i.obrigatorio) as total
+                          from solicitacao s where s.escritorio_id = :e and s.status <> 'CONCLUIDA') x
+                        where urgencia < 4 order by urgencia, prazo, titulo limit :lim""")
+                .param("e", office).param("hoje", today).param("lim", limit)
+                .query((rs, n) -> new TodayRow(rs.getObject("id", UUID.class), rs.getString("titulo"),
+                        rs.getString("cliente_nome"), rs.getObject("prazo", LocalDate.class), rs.getString("status"),
+                        rs.getInt("urgencia"), rs.getInt("dias"), rs.getInt("feitos"), rs.getInt("total")))
+                .list();
+    }
+
+    /** Decisao do escritorio (aceitar, pedir correcao ou reabrir): grava status, motivo e quem decidiu. */
+    void decideItem(UUID office, UUID itemId, String status, String correctionReason, UUID decidedBy) {
+        jdbc.sql("""
+                        update solicitacao_item set status = :status, motivo_correcao = :motivo,
+                               decidido_em = now(), decidido_por = :por, atualizado_em = now()
+                        where id = :id and escritorio_id = :e""")
+                .param("status", status).param("motivo", correctionReason, Types.VARCHAR).param("por", decidedBy, Types.OTHER)
+                .param("id", itemId).param("e", office).update();
+    }
+
+    void concludeRequest(UUID office, UUID id) {
+        jdbc.sql("""
+                        update solicitacao set status = 'CONCLUIDA', concluida_em = now(), atualizado_em = now()
+                        where id = :id and escritorio_id = :e""")
+                .param("id", id).param("e", office).update();
+    }
+
+    Optional<FileRow> findFileInRequest(UUID office, UUID requestId, UUID fileId) {
+        return jdbc.sql("""
+                        select * from arquivo where id = :id and solicitacao_id = :s and escritorio_id = :e
+                          and status = 'CONCLUIDO'""")
+                .param("id", fileId).param("s", requestId).param("e", office).query(FILE).optional();
+    }
+
+    /** Ja existe um evento deste tipo, por este ator, nesta solicitacao, depois de {@code since}? */
+    boolean hasRecentEvent(UUID office, UUID requestId, String type, String actor, Instant since) {
+        return jdbc.sql("""
+                        select exists(select 1 from evento where solicitacao_id = :s and escritorio_id = :e
+                          and tipo = :tipo and ator = :ator and criado_em > :desde)""")
+                .param("s", requestId).param("e", office).param("tipo", type).param("ator", actor)
+                .param("desde", OffsetDateTime.ofInstant(since, ZoneOffset.UTC)).query(Boolean.class).single();
     }
 
     // ------------------------------------------------------------------------ itens
@@ -254,11 +362,29 @@ class RequestStore {
                 .param("item", itemId).param("e", office).query(Integer.class).single();
     }
 
-    void completeFile(UUID office, UUID id, String sha256) {
+    /** Grava o que ficou no armazenamento (tamanho e hash podem ter mudado se a imagem foi recodificada). */
+    void completeFile(UUID office, UUID id, String sha256, long size, UUID duplicateOf) {
         jdbc.sql("""
-                        update arquivo set status = 'CONCLUIDO', sha256 = :sha, concluido_em = now()
+                        update arquivo set status = 'CONCLUIDO', sha256 = :sha, tamanho = :tamanho, concluido_em = now(),
+                               duplicado_de = :dup
                         where id = :id and escritorio_id = :e""")
-                .param("sha", sha256).param("id", id).param("e", office).update();
+                .param("sha", sha256).param("tamanho", size).param("dup", duplicateOf, Types.OTHER)
+                .param("id", id).param("e", office).update();
+    }
+
+    void rejectFile(UUID office, UUID id, String reason) {
+        jdbc.sql("""
+                        update arquivo set status = 'REJEITADO', motivo_rejeicao = :motivo, apagado_em = now()
+                        where id = :id and escritorio_id = :e""")
+                .param("motivo", reason).param("id", id).param("e", office).update();
+    }
+
+    /** Arquivos concluidos da solicitacao com o mesmo conteudo (hash), do mais antigo ao mais novo. */
+    List<FileRow> completedWithHash(UUID office, UUID requestId, String sha256) {
+        return jdbc.sql("""
+                        select * from arquivo where solicitacao_id = :s and escritorio_id = :e and status = 'CONCLUIDO'
+                          and sha256 = :sha order by concluido_em""")
+                .param("s", requestId).param("e", office).param("sha", sha256).query(FILE).list();
     }
 
     void removeFile(UUID office, UUID id) {

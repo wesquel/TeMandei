@@ -124,6 +124,25 @@ public interface FileStorageContract {
     }
 
     @Test
+    default void replaceSwapsTheContentOfAnExistingObjectFromInsideTheServer() throws IOException {
+        String key = StorageKeys.newKey();
+        put(uploadUrl(key, SAMPLE.length, Duration.ofMinutes(5)), SAMPLE);
+        byte[] cleaned = "conteúdo recodificado".getBytes(StandardCharsets.UTF_8);
+
+        storage().replace(key, cleaned);
+
+        assertThat(storage().stat(key)).hasValueSatisfying(object -> assertThat(object.sizeBytes()).isEqualTo(cleaned.length));
+        try (InputStream in = storage().open(key)) {
+            assertThat(in.readAllBytes()).isEqualTo(cleaned);
+        }
+    }
+
+    @Test
+    default void replaceFailsForAnObjectThatDoesNotExist() {
+        assertThatThrownBy(() -> storage().replace(StorageKeys.newKey(), SAMPLE)).isInstanceOf(RuntimeException.class);
+    }
+
+    @Test
     default void deleteRemovesTheObjectAndIsIdempotent() {
         String key = StorageKeys.newKey();
         put(uploadUrl(key, SAMPLE.length, Duration.ofMinutes(5)), SAMPLE);

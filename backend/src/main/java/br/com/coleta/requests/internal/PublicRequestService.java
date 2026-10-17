@@ -1,21 +1,21 @@
 package br.com.coleta.requests.internal;
 
-import java.io.IOException;
-import java.io.InputStream;
 import java.math.BigDecimal;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.util.HexFormat;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Supplier;
 
+import br.com.coleta.files.FileInspector;
 import br.com.coleta.files.FileStorage;
 import br.com.coleta.files.StorageKeys;
+import br.com.coleta.requests.internal.StateMachines.Actor;
+import br.com.coleta.requests.internal.StateMachines.ItemStatus;
 import br.com.coleta.shared.tenant.TenantContext;
 import br.com.coleta.shared.web.ApiException;
 
@@ -40,16 +40,18 @@ class PublicRequestService {
     private final RequestStore store;
     private final RequestSupport support;
     private final FileStorage storage;
+    private final FileInspector inspector;
     private final TransactionTemplate tx;
     private final Clock clock;
     private final long maxFileBytes;
 
-    PublicRequestService(RequestStore store, RequestSupport support, FileStorage storage,
+    PublicRequestService(RequestStore store, RequestSupport support, FileStorage storage, FileInspector inspector,
                          PlatformTransactionManager txManager, Clock clock,
                          @Value("${coleta.storage.max-file-bytes:26214400}") long maxFileBytes) {
         this.store = store;
         this.support = support;
         this.storage = storage;
+        this.inspector = inspector;
         this.tx = new TransactionTemplate(txManager);
         this.clock = clock;
         this.maxFileBytes = maxFileBytes;
@@ -103,13 +105,13 @@ class PublicRequestService {
 
     PublicRequestView completeUpload(String token, UUID itemId, UUID fileId, String ip) {
         Resolved r = resolve(token);
-        return inOffice(r.office(), () -> tx.execute(status -> {
+        Completion completion = inOffice(r.office(), () -> tx.execute(status -> {
             openRequest(r);
             RequestStore.ItemRow item = item(r, itemId);
             RequestStore.FileRow file = store.findFile(r.office(), itemId, fileId).orElseThrow(
                     () -> ApiException.notFound("ARQUIVO_NAO_ENCONTRADO", "Arquivo não encontrado."));
             if (file.status().equals("CONCLUIDO")) {
-                return support.publicView(r.office(), r.requestId(), maxFileBytes); // repetir nao muda nada
+                return Completion.ok(support.publicView(r.office(), r.requestId(), maxFileBytes)); // repetir nao muda nada
             }
             if (!file.status().equals("ENVIANDO")) {
                 throw ApiException.conflict("ARQUIVO_INVALIDO", "Este arquivo não pode mais ser concluído.");
@@ -121,17 +123,53 @@ class PublicRequestService {
                 store.removeFile(r.office(), fileId);
                 throw ApiException.conflict("UPLOAD_INCOMPLETO", "O arquivo chegou incompleto. Tente enviar de novo.");
             }
-            store.completeFile(r.office(), fileId, sha256(file.chave()));
-            if (item.status().equals("NAO_SE_APLICA")) {
-                store.setItemStatus(r.office(), itemId, "PENDENTE"); // o cliente mudou de ideia e enviou o arquivo
+            // O que chegou e conferido pelos bytes (tipo verdadeiro, PDF/planilha/imagem); imagens saem recodificadas.
+            FileInspector.Verdict verdict = inspector.inspect(file.chave(), file.nome());
+            if (verdict instanceof FileInspector.Rejected rejected) {
+                return reject(r, item, file, rejected.reason(), rejected.message(), ip);
+            }
+            FileInspector.Accepted accepted = (FileInspector.Accepted) verdict;
+            List<RequestStore.FileRow> twins = store.completedWithHash(r.office(), r.requestId(), accepted.sha256());
+            if (twins.stream().anyMatch(t -> t.itemId().equals(itemId))) {
+                return reject(r, item, file, "ARQUIVO_REPETIDO", "Você já enviou este arquivo neste item.", ip);
+            }
+            UUID duplicateOf = twins.isEmpty() ? null : twins.get(0).id();
+            store.completeFile(r.office(), fileId, accepted.sha256(), accepted.sizeBytes(), duplicateOf);
+            if (item.status().equals(ItemStatus.NAO_SE_APLICA.name())) {
+                support.transitionItem(r.office(), item, ItemStatus.PENDENTE, Actor.CLIENTE); // mudou de ideia e enviou
             }
             reevaluate(r, itemId);
-            support.event(r.office(), r.requestId(), "ARQUIVO_ENVIADO", "CLIENTE", ip,
-                    Map.of("itemId", item.id().toString(), "arquivoId", fileId.toString(), "nome", file.nome(),
-                            "tamanho", file.tamanho()));
+            Map<String, Object> details = new HashMap<>(Map.of("itemId", item.id().toString(),
+                    "arquivoId", fileId.toString(), "nome", file.nome(), "tamanho", accepted.sizeBytes(),
+                    "recodificado", accepted.recoded()));
+            if (duplicateOf != null) {
+                details.put("repetidoDe", duplicateOf.toString());
+            }
+            support.event(r.office(), r.requestId(), "ARQUIVO_ENVIADO", "CLIENTE", ip, details);
             support.recompute(r.office(), r.requestId(), "CLIENTE", ip);
-            return support.publicView(r.office(), r.requestId(), maxFileBytes);
+            return Completion.ok(support.publicView(r.office(), r.requestId(), maxFileBytes));
         }));
+        if (completion.rejection() != null) {
+            throw ApiException.unprocessable("ARQUIVO_REJEITADO", completion.rejection());
+        }
+        return completion.view();
+    }
+
+    /** Registra a recusa (o evento precisa ser gravado, entao nao lanca aqui) e apaga o que foi enviado. */
+    private Completion reject(Resolved r, RequestStore.ItemRow item, RequestStore.FileRow file, String reason,
+                              String message, String ip) {
+        storage.delete(file.chave());
+        store.rejectFile(r.office(), file.id(), reason);
+        support.event(r.office(), r.requestId(), "ARQUIVO_REJEITADO", "CLIENTE", ip,
+                Map.of("itemId", item.id().toString(), "arquivoId", file.id().toString(), "nome", file.nome(),
+                        "motivo", reason));
+        return new Completion(null, message);
+    }
+
+    private record Completion(PublicRequestView view, String rejection) {
+        static Completion ok(PublicRequestView view) {
+            return new Completion(view, null);
+        }
     }
 
     PublicRequestView deleteUpload(String token, UUID itemId, UUID fileId, String ip) {
@@ -191,8 +229,8 @@ class PublicRequestService {
                 }
                 default -> throw ApiException.conflict("ITEM_SO_ARQUIVO", "Este item é respondido com um arquivo.");
             }
-            if (item.status().equals("NAO_SE_APLICA")) {
-                store.setItemStatus(r.office(), itemId, "PENDENTE");
+            if (item.status().equals(ItemStatus.NAO_SE_APLICA.name())) {
+                support.transitionItem(r.office(), item, ItemStatus.PENDENTE, Actor.CLIENTE);
             }
             reevaluate(r, itemId);
             support.event(r.office(), r.requestId(), "RESPOSTA_ENVIADA", "CLIENTE", ip,
@@ -212,6 +250,7 @@ class PublicRequestService {
                 throw ApiException.conflict("ITEM_COM_ARQUIVOS",
                         "Remova os arquivos enviados antes de marcar este item como \"não se aplica\".");
             }
+            StateMachines.requireItemMove(ItemStatus.valueOf(item.status()), ItemStatus.NAO_SE_APLICA, Actor.CLIENTE);
             store.setNotApplicable(r.office(), itemId, input.motivo().trim());
             support.event(r.office(), r.requestId(), "ITEM_NAO_SE_APLICA", "CLIENTE", ip,
                     Map.of("itemId", itemId.toString()));
@@ -257,20 +296,6 @@ class PublicRequestService {
 
     private void reevaluate(Resolved r, UUID itemId) {
         support.reevaluateItem(r.office(), item(r, itemId));
-    }
-
-    private String sha256(String key) {
-        try (InputStream in = storage.open(key)) {
-            MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            byte[] buffer = new byte[64 * 1024];
-            int read;
-            while ((read = in.read(buffer)) != -1) {
-                digest.update(buffer, 0, read);
-            }
-            return HexFormat.of().formatHex(digest.digest());
-        } catch (IOException | NoSuchAlgorithmException e) {
-            throw new IllegalStateException("Falha ao calcular o hash do arquivo " + key, e);
-        }
     }
 
     /** O arquivo so sai do armazenamento se a transacao do banco for confirmada. */

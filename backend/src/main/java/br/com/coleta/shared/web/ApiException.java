@@ -49,6 +49,10 @@ public class ApiException extends RuntimeException {
         return new ApiException(HttpStatus.FORBIDDEN, code, message);
     }
 
+    public static ApiException unprocessable(String code, String message) {
+        return new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, code, message);
+    }
+
     public static ApiException payloadTooLarge(String code, String message) {
         return new ApiException(HttpStatus.CONTENT_TOO_LARGE, code, message);
     }

@@ -37,6 +37,11 @@ record AnswerInput(
         Boolean simNao) {
 }
 
+record CorrectionInput(
+        @NotBlank(message = "Conte o que precisa ser corrigido.")
+        @Size(min = 3, max = 300, message = "Explique em poucas palavras (3 a 300 caracteres).") String motivo) {
+}
+
 record NotApplicableInput(
         @NotBlank(message = "Conte por que não se aplica.")
         @Size(min = 3, max = 300, message = "Explique em poucas palavras (3 a 300 caracteres).") String motivo) {
@@ -47,7 +52,8 @@ record NotApplicableInput(
 record Progress(int obrigatoriosConcluidos, int obrigatoriosTotal, int itensConcluidos, int itensTotal) {
 }
 
-record FileView(UUID id, String nome, String tipo, long tamanho, String status, Instant enviadoEm) {
+record FileView(UUID id, String nome, String tipo, long tamanho, String status, Instant enviadoEm,
+                String duplicadoDeItem) {
 }
 
 record ItemView(UUID id, int ordem, String titulo, String instrucao, String tipo, boolean obrigatorio,
@@ -59,7 +65,7 @@ record ItemView(UUID id, int ordem, String titulo, String instrucao, String tipo
 record EventView(String tipo, String ator, Instant criadoEm, Map<String, Object> detalhes) {
 }
 
-record RequestView(UUID id, String titulo, LocalDate prazo, String status, UUID clienteId, String clienteNome,
+record RequestView(UUID id, String titulo, LocalDate prazo, String status, boolean atrasada, UUID clienteId, String clienteNome,
                    UUID contatoId, String contatoNome, Instant criadoEm, Instant completaEm, boolean linkAtivo,
                    Instant linkExpiraEm, Progress progresso, List<ItemView> itens, List<EventView> eventos) {
 }
@@ -68,7 +74,7 @@ record RequestView(UUID id, String titulo, LocalDate prazo, String status, UUID 
 record RequestWithLink(RequestView solicitacao, String link, Instant linkExpiraEm) {
 }
 
-record RequestSummaryView(UUID id, String titulo, String clienteNome, LocalDate prazo, String status,
+record RequestSummaryView(UUID id, String titulo, String clienteNome, LocalDate prazo, String status, boolean atrasada,
                           int obrigatoriosConcluidos, int obrigatoriosTotal, Instant criadoEm) {
 }
 
@@ -97,4 +103,21 @@ record UploadTarget(String url, String metodo, Map<String, String> cabecalhos, I
 }
 
 record UploadStarted(UUID arquivoId, UploadTarget upload) {
+}
+
+/** Link curto e temporario para baixar um arquivo; o download e sempre como anexo. */
+record DownloadView(String url, Instant expiraEm, String nome) {
+}
+
+// ---------------------------------------------------------------------------- painel "Hoje"
+
+record TodayCounts(int venceHoje, int atrasadas, int paraRevisar, int emAndamento) {
+}
+
+/** @param urgencia ATRASADA, REVISAR, HOJE ou PRAZO; @param dias dias ate o prazo (negativo = atrasada) */
+record TodayItem(UUID id, String titulo, String clienteNome, LocalDate prazo, String status, String urgencia, int dias,
+                 int obrigatoriosConcluidos, int obrigatoriosTotal) {
+}
+
+record TodayView(TodayCounts contagem, List<TodayItem> precisaDeVoce, long totalSolicitacoes) {
 }

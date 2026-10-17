@@ -5,6 +5,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -18,7 +19,11 @@ import java.util.function.Supplier;
 
 import br.com.coleta.billing.ActiveClients;
 import br.com.coleta.clients.ClientDirectory;
+import br.com.coleta.files.FileStorage;
 import br.com.coleta.identity.AuthenticatedUser;
+import br.com.coleta.requests.internal.StateMachines.Actor;
+import br.com.coleta.requests.internal.StateMachines.ItemStatus;
+import br.com.coleta.requests.internal.StateMachines.RequestStatus;
 import br.com.coleta.shared.config.PublicUrls;
 import br.com.coleta.shared.tenant.EscritorioId;
 import br.com.coleta.shared.tenant.TenantContext;
@@ -40,25 +45,29 @@ class RequestService {
 
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final int MAX_PAGE_SIZE = 100;
+    private static final Duration DOWNLOAD_VALIDITY = Duration.ofMinutes(2);
+    private static final Duration VIEW_DEDUP = Duration.ofMinutes(10);
 
     private final RequestStore store;
     private final RequestSupport support;
     private final ClientDirectory clients;
     private final TemplateCatalog templates;
     private final ActiveClients activeClients;
+    private final FileStorage storage;
     private final PublicUrls urls;
     private final TransactionTemplate tx;
     private final Clock clock;
     private final JsonMapper json;
 
     RequestService(RequestStore store, RequestSupport support, ClientDirectory clients, TemplateCatalog templates,
-                   ActiveClients activeClients, PublicUrls urls, PlatformTransactionManager txManager, Clock clock,
-                   JsonMapper json) {
+                   ActiveClients activeClients, FileStorage storage, PublicUrls urls, PlatformTransactionManager txManager,
+                   Clock clock, JsonMapper json) {
         this.store = store;
         this.support = support;
         this.clients = clients;
         this.templates = templates;
         this.activeClients = activeClients;
+        this.storage = storage;
         this.urls = urls;
         this.tx = new TransactionTemplate(txManager);
         this.clock = clock;
@@ -117,17 +126,153 @@ class RequestService {
         }));
     }
 
-    RequestPage list(AuthenticatedUser user, String status, UUID clientId, int page, int size) {
+    RequestPage list(AuthenticatedUser user, String status, String situation, String search, UUID clientId, int page,
+                     int size) {
         UUID office = user.escritorioId();
         int safeSize = Math.max(1, Math.min(size, MAX_PAGE_SIZE));
         int safePage = Math.max(0, page);
-        String filter = status == null || status.isBlank() ? null : status.trim().toUpperCase();
-        return inOffice(office, () -> tx.execute(s -> new RequestPage(
-                store.list(office, filter, clientId, safeSize, safePage * safeSize).stream()
-                        .map(r -> new RequestSummaryView(r.id(), r.titulo(), r.clienteNome(), r.prazo(), r.status(),
-                                r.obrigatoriosConcluidos(), r.obrigatoriosTotal(), r.criadoEm()))
-                        .toList(),
-                store.count(office, filter, clientId), safePage, safeSize)));
+        return inOffice(office, () -> tx.execute(s -> {
+            RequestStore.Filter filter = new RequestStore.Filter(blankToNull(status == null ? null : status.toUpperCase()),
+                    clientId, blankToNull(situation == null ? null : situation.toUpperCase()), blankToNull(search),
+                    support.today(office));
+            return new RequestPage(
+                    store.list(office, filter, safeSize, safePage * safeSize).stream()
+                            .map(r -> new RequestSummaryView(r.id(), r.titulo(), r.clienteNome(), r.prazo(), r.status(),
+                                    r.atrasada(), r.obrigatoriosConcluidos(), r.obrigatoriosTotal(), r.criadoEm()))
+                            .toList(),
+                    store.count(office, filter), safePage, safeSize);
+        }));
+    }
+
+    // ----------------------------------------------------- decisao do escritorio sobre os itens
+
+    RequestView acceptItem(AuthenticatedUser user, UUID id, UUID itemId, String ip) {
+        return decide(user, id, itemId, ItemStatus.ACEITO, null, "ITEM_ACEITO", ip);
+    }
+
+    RequestView requestCorrection(AuthenticatedUser user, UUID id, UUID itemId, String reason, String ip) {
+        return decide(user, id, itemId, ItemStatus.CORRECAO_PEDIDA, reason.trim(), "CORRECAO_PEDIDA", ip);
+    }
+
+    /** Desfaz um aceite: o item volta a "enviado" para ser revisado de novo. */
+    RequestView reopenItem(AuthenticatedUser user, UUID id, UUID itemId, String ip) {
+        return decide(user, id, itemId, ItemStatus.ENVIADO, null, "ITEM_REABERTO", ip);
+    }
+
+    private RequestView decide(AuthenticatedUser user, UUID id, UUID itemId, ItemStatus to, String reason,
+                               String eventType, String ip) {
+        UUID office = user.escritorioId();
+        return inOffice(office, () -> tx.execute(status -> {
+            openForReview(office, id);
+            RequestStore.ItemRow item = store.findItem(office, id, itemId).orElseThrow(
+                    () -> ApiException.notFound("ITEM_NAO_ENCONTRADO", "Item não encontrado."));
+            ItemStatus from = ItemStatus.valueOf(item.status());
+            StateMachines.requireItemMove(from, to, Actor.ESCRITORIO);
+            if (from != to) {
+                store.decideItem(office, itemId, to.name(), reason, user.userId());
+                Map<String, Object> details = new java.util.HashMap<>(Map.of("itemId", itemId.toString(),
+                        "titulo", item.titulo()));
+                if (reason != null) {
+                    details.put("motivo", reason);
+                }
+                support.event(office, id, eventType, actorOf(user), ip, details);
+                support.recompute(office, id, actorOf(user), ip);
+            }
+            return support.officeView(office, id);
+        }));
+    }
+
+    /** Aceita de uma vez tudo o que o cliente enviou e ainda nao foi revisado. */
+    RequestView acceptAll(AuthenticatedUser user, UUID id, String ip) {
+        UUID office = user.escritorioId();
+        return inOffice(office, () -> tx.execute(status -> {
+            openForReview(office, id);
+            int accepted = 0;
+            for (RequestStore.ItemRow item : store.items(office, id)) {
+                if (item.status().equals(ItemStatus.ENVIADO.name())) {
+                    store.decideItem(office, item.id(), ItemStatus.ACEITO.name(), null, user.userId());
+                    accepted++;
+                }
+            }
+            if (accepted > 0) {
+                support.event(office, id, "ITENS_ACEITOS", actorOf(user), ip, Map.of("quantidade", accepted));
+            }
+            return support.officeView(office, id);
+        }));
+    }
+
+    /** Fecha a solicitacao: so se esta completa e todo item obrigatorio foi aceito (ou nao se aplica). */
+    RequestView conclude(AuthenticatedUser user, UUID id, String ip) {
+        UUID office = user.escritorioId();
+        return inOffice(office, () -> tx.execute(status -> {
+            RequestStore.RequestRow request = openForReview(office, id);
+            if (!StateMachines.canConclude(RequestStatus.valueOf(request.status()), support.itemStates(office, id))) {
+                throw ApiException.conflict("ITENS_SEM_REVISAO", "Para concluir, a solicitação precisa estar completa e "
+                        + "todos os itens obrigatórios aceitos. Revise os itens enviados.");
+            }
+            store.concludeRequest(office, id); // o link continua valendo: o cliente ve "pedido concluido"
+            support.event(office, id, "CONCLUIDA", actorOf(user), ip, Map.of());
+            return support.officeView(office, id);
+        }));
+    }
+
+    private RequestStore.RequestRow openForReview(UUID office, UUID id) {
+        RequestStore.RequestRow request = store.findRequestLocked(office, id).orElseThrow(
+                () -> ApiException.notFound("SOLICITACAO_NAO_ENCONTRADA", "Solicitação não encontrada."));
+        if (request.status().equals(RequestStatus.CONCLUIDA.name())) {
+            throw ApiException.conflict("SOLICITACAO_ENCERRADA", "Esta solicitação já foi concluída.");
+        }
+        return request;
+    }
+
+    // ------------------------------------------------------------- arquivos e auditoria de acesso
+
+    /** Link de download de 2 minutos, sempre como anexo; cada download fica na trilha com quem baixou. */
+    DownloadView download(AuthenticatedUser user, UUID id, UUID fileId, String ip) {
+        UUID office = user.escritorioId();
+        return inOffice(office, () -> tx.execute(status -> {
+            require(office, id);
+            RequestStore.FileRow file = store.findFileInRequest(office, id, fileId).orElseThrow(
+                    () -> ApiException.notFound("ARQUIVO_NAO_ENCONTRADO", "Arquivo não encontrado."));
+            FileStorage.SignedUrl signed = storage.signedDownload(file.chave(), file.nome(), DOWNLOAD_VALIDITY);
+            support.event(office, id, "ARQUIVO_BAIXADO", actorOf(user), ip,
+                    Map.of("arquivoId", fileId.toString(), "nome", file.nome(), "itemId", file.itemId().toString()));
+            return new DownloadView(signed.url().toString(), signed.expiresAt(), file.nome());
+        }));
+    }
+
+    /** Registra que o usuario abriu a solicitacao, no maximo uma vez a cada 10 minutos para nao encher a trilha. */
+    void markViewed(AuthenticatedUser user, UUID id, String ip) {
+        UUID office = user.escritorioId();
+        inOffice(office, () -> tx.execute(status -> {
+            require(office, id);
+            Instant since = clock.instant().minus(VIEW_DEDUP);
+            if (!store.hasRecentEvent(office, id, "SOLICITACAO_VISUALIZADA", actorOf(user), since)) {
+                support.event(office, id, "SOLICITACAO_VISUALIZADA", actorOf(user), ip, Map.of());
+            }
+            return null;
+        }));
+    }
+
+    // ------------------------------------------------------------------------- painel "Hoje"
+
+    TodayView today(AuthenticatedUser user) {
+        UUID office = user.escritorioId();
+        return inOffice(office, () -> tx.execute(status -> {
+            LocalDate today = support.today(office);
+            int[] counts = store.todayCounts(office, today);
+            List<TodayItem> items = store.needsAttention(office, today, 8).stream()
+                    .map(r -> new TodayItem(r.id(), r.titulo(), r.clienteNome(), r.prazo(), r.status(),
+                            switch (r.urgency()) {
+                                case 0 -> "ATRASADA";
+                                case 1 -> "REVISAR";
+                                case 2 -> "HOJE";
+                                default -> "PRAZO";
+                            }, r.days(), r.requiredDone(), r.requiredTotal()))
+                    .toList();
+            return new TodayView(new TodayCounts(counts[0], counts[1], counts[2], counts[3]), items,
+                    store.countAll(office));
+        }));
     }
 
     /** Gera um link novo e invalida os anteriores (por exemplo, se o link foi enviado a quem nao devia). */
@@ -172,6 +317,10 @@ class RequestService {
 
     private static String actorOf(AuthenticatedUser user) {
         return "USUARIO:" + user.userId();
+    }
+
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
     }
 
     private static String truncate(String text, int max) {

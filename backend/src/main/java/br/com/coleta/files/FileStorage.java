@@ -23,6 +23,12 @@ public interface FileStorage {
 
     InputStream open(String key);
 
+    /**
+     * Troca o conteudo de um arquivo que ja existe, de dentro do servidor (por exemplo, a foto recodificada sem
+     * EXIF). Nao passa por URL assinada. Falha se a chave nao existir.
+     */
+    void replace(String key, byte[] content);
+
     void delete(String key);
 
     record SignedUrl(URI url, Instant expiresAt, Map<String, String> requiredHeaders) {
