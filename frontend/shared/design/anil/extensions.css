@@ -329,3 +329,42 @@ a.row:hover { background: var(--surface-2); color: inherit; }
 .choice { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
 .choice__btn { height: 56px; font-size: 16px; }
 .choice__btn[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+
+/* ---------------------------------------------------------------- Slides da página do cliente */
+.slide { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-6); }
+.slide h1 { font: 500 26px/34px var(--font-sans); letter-spacing: -0.01em; text-wrap: balance; }
+.slide__eyebrow { font: 500 11px/16px var(--font-sans); letter-spacing: .08em; text-transform: uppercase; color: var(--primary-text); margin-bottom: calc(var(--space-2) * -1); }
+.slide__text { color: var(--text-muted); font-size: 15px; line-height: 24px; }
+.slide__text strong { color: var(--text); font-weight: 500; }
+.slide__icon { width: 56px; height: 56px; border-radius: var(--radius-full); display: grid; place-items: center; background: var(--primary-soft); color: var(--primary-text); }
+.slide__icon--ok { background: var(--success-soft); color: var(--success); }
+.slide__icon--warn { background: var(--warning-soft); color: var(--warning); }
+.slide__icon--fix { background: var(--danger-soft); color: var(--danger); }
+.slide__actions { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-2); }
+.dots { display: flex; justify-content: center; gap: var(--space-2); }
+.dots__dot { width: 8px; height: 8px; padding: 0; border: 0; border-radius: var(--radius-full); background: var(--border-strong); cursor: pointer; transition: width .15s ease, background-color .15s ease; }
+.dots__dot--on { width: 24px; background: var(--primary); }
+.roadmap { padding: var(--space-4); border-radius: var(--radius-md); background: var(--surface-2); }
+.roadmap__title { font: 500 12px/16px var(--font-sans); letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); margin-bottom: var(--space-3); }
+.roadmap ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); counter-reset: r; }
+.roadmap li { position: relative; display: flex; flex-direction: column; padding-left: 36px; counter-increment: r; }
+.roadmap li::before { content: counter(r); position: absolute; left: 0; top: 0; width: 24px; height: 24px; border-radius: var(--radius-full); display: grid; place-items: center; background: var(--primary-soft); color: var(--primary-text); font: 500 13px/1 var(--font-sans); }
+.roadmap strong { font: 500 15px/22px var(--font-sans); }
+.roadmap li span { font-size: 13px; line-height: 20px; color: var(--text-muted); }
+.preview { list-style: none; margin: 0; padding: var(--space-2) 0; display: flex; flex-direction: column; border-block: 1px solid var(--border); }
+.preview li { display: flex; align-items: center; gap: var(--space-3); padding: 6px 0; font-size: 14px; line-height: 20px; }
+.preview .icon { color: var(--primary-text); flex: none; }
+.preview__more { color: var(--text-muted); padding-left: 30px !important; }
+.how-to--tip { background: var(--surface-2); color: var(--text-muted); }
+.how-to--tip strong { display: inline; color: var(--text); font-size: 14px; }
+.fixes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.fixes li { display: flex; flex-direction: column; gap: 2px; padding: var(--space-3); border-radius: var(--radius-sm); background: var(--danger-soft); }
+.fixes strong { font: 500 15px/22px var(--font-sans); }
+.fixes span { font-size: 14px; line-height: 20px; color: var(--danger); }
+
+/* Correção pedida: tem que saltar aos olhos, mesmo com os obrigatórios todos enviados */
+.progress-alert { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-2); color: var(--danger); font: 500 14px/20px var(--font-sans); }
+.done-banner--fix { border-color: var(--danger); background: var(--danger-soft); color: var(--danger); }
+.checklist--fix { border-color: var(--danger); }
+.checklist--fix .checklist__head { background: var(--danger-soft); }
+app-overview, app-step, app-slides { display: flex; flex-direction: column; gap: var(--space-4); }

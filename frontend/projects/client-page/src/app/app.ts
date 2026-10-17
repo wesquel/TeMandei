@@ -2,20 +2,21 @@ import { ChangeDetectionStrategy, Component, inject, OnInit } from '@angular/cor
 import { Icon } from '@design/icon';
 import { ThemeService } from '@design/theme';
 import { avatarTone, initials } from './format';
-import { Finish } from './finish';
 import { Overview } from './overview';
 import { Session } from './session';
+import { Slides } from './slides';
 import { Step } from './step';
 
 /**
  * Página do cliente final (link sem login). Em vez de um formulário com tudo de uma vez, conduz a pessoa: uma visão geral
- * com o que falta e o prazo, depois um item por vez (obrigatórios primeiro, opcionais depois) e, no fim, o agradecimento.
+ * com o que falta e o prazo, depois um item por vez (obrigatórios primeiro, opcionais depois) e, no fim, o agradecimento. Os slides de
+ * explicação aparecem só para etapas ainda não tocadas.
  * Sem Router nem HttpClient, para manter o pacote pequeno em celulares com conexão fraca.
  */
 @Component({
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icon, Overview, Step, Finish],
+  imports: [Icon, Overview, Step, Slides],
   template: `
     <main class="client-page">
       @switch (session.state()) {
@@ -59,8 +60,8 @@ import { Step } from './step';
               @case ('passo') {
                 <app-step />
               }
-              @case ('fim') {
-                <app-finish />
+              @case ('slides') {
+                <app-slides />
               }
               @default {
                 <app-overview />
@@ -77,7 +78,6 @@ export class App implements OnInit {
   protected readonly theme = inject(ThemeService);
 
   ngOnInit(): void {
-    history.replaceState({ screen: 'lista', id: null }, '');
     void this.session.load();
   }
 

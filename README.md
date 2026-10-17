@@ -75,11 +75,12 @@ Conferência rápida: `http://localhost:8080/actuator/health` deve responder `{"
 4. **Solicitações → Nova solicitação**: escolha o cliente e o modelo "IRPF 2027" e crie. A tela mostra o **link do
    cliente** (só aparece agora) com **Copiar link** e **Enviar pelo WhatsApp** (abre o WhatsApp com a mensagem pronta).
 5. Abra o link (`http://localhost:4201/r/...`) numa **janela anônima** ou no celular da mesma rede (troque `localhost`
-   pelo IP do computador): não pede login. A página cumprimenta pelo nome e mostra o que falta e o prazo. **Começar** leva
-   ao primeiro item **obrigatório**, um por vez: envie um PDF (um `.exe` é recusado), responda sim ou não (avança sozinho),
-   escreva um texto. Ao terminar os obrigatórios aparece o agradecimento e a oferta dos **opcionais**, que podem ser pulados
-   ou marcados "Não se aplica a mim". **Todos os itens** volta à visão geral (o botão voltar do celular também). Recarregue
-   a página: tudo continua lá.
+   pelo IP do computador): não pede login. Sem nada enviado, o link abre em **slides**: boas-vindas pelo nome, o que o
+   escritório pede e o prazo; depois a explicação dos **obrigatórios**. **Começar** leva ao primeiro item, um por vez:
+   envie um PDF (um `.exe` é recusado), responda sim ou não (avança sozinho), escreva um texto. Ao terminar os obrigatórios
+   vêm o agradecimento e o slide dos **opcionais**, que podem ser pulados ou marcados "Não se aplica a mim". **Todos os
+   itens** volta à visão geral (o botão voltar do celular também). Recarregue a página: se a etapa já foi tocada, os slides
+   não voltam e tudo continua lá.
 6. De volta ao painel, abra a solicitação: status, respostas, arquivos e o histórico. **Gerar novo link** desativa o
    anterior; **Revogar link** bloqueia o acesso (a página do cliente passa a dizer "Este link não funciona").
 7. Os arquivos ficam em `backend/data/files` (configurável em `coleta.storage.local.root`), com nomes aleatórios.

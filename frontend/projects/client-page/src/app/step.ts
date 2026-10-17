@@ -27,7 +27,7 @@ import { Session, isProvided } from './session';
           </div>
         </div>
 
-        @if (!item.obrigatorio) {
+        @if (!item.obrigatorio && item.status !== 'CORRECAO_PEDIDA') {
           <p class="step__optional"><app-icon name="info" [size]="18" />Este item é opcional. Se não tiver agora, pode pular.</p>
         }
 

@@ -43,7 +43,11 @@ const TYPE_ICON: Record<string, string> = {
           </p>
         }
 
-        <div class="an-progress" [class.an-progress-success]="session.pendingRequired() === 0 && view.progresso.obrigatoriosTotal > 0">
+        <div
+          class="an-progress"
+          [class.an-progress-success]="session.pendingRequired() === 0 && session.corrections().length === 0 && view.progresso.obrigatoriosTotal > 0"
+          [class.an-progress-danger]="session.corrections().length > 0"
+        >
           <div class="an-progress-head">
             <span class="an-progress-label">Itens obrigatórios</span>
             <span class="an-progress-value">{{ view.progresso.obrigatoriosConcluidos }} de {{ view.progresso.obrigatoriosTotal }}</span>
@@ -58,9 +62,15 @@ const TYPE_ICON: Record<string, string> = {
           >
             <div class="an-progress-fill" [style.width.%]="percent()"></div>
           </div>
+          @if (session.corrections().length > 0) {
+            <p class="progress-alert" role="status">
+              <app-icon name="error" [size]="18" />
+              Precisa de correção em {{ session.corrections().length }} {{ session.corrections().length === 1 ? 'item' : 'itens' }}
+            </p>
+          }
         </div>
 
-        @if (view.status !== 'CONCLUIDA') {
+        @if (view.status !== 'CONCLUIDA' && session.nextAction()) {
           <button type="button" class="an-btn an-btn-lg an-btn-primary an-btn-block" (click)="session.continue()">
             {{ cta() }}<app-icon name="arrow_forward" [size]="20" />
           </button>
@@ -75,6 +85,16 @@ const TYPE_ICON: Record<string, string> = {
             O escritório já conferiu tudo. Não precisa fazer mais nada. Obrigado!
           </div>
         </div>
+      } @else if (session.corrections().length > 0) {
+        <div class="done-banner done-banner--fix" role="alert">
+          <app-icon name="error" [size]="24" />
+          <div>
+            <strong>
+              {{ session.corrections().length === 1 ? 'O escritório pediu uma correção' : 'O escritório pediu ' + session.corrections().length + ' correções' }}
+            </strong>
+            Corrija {{ session.corrections().length === 1 ? 'o item' : 'os itens' }} abaixo para o escritório conseguir concluir o seu pedido.
+          </div>
+        </div>
       } @else if (session.pendingRequired() === 0 && view.progresso.obrigatoriosTotal > 0) {
         <div class="done-banner" role="status">
           <app-icon name="check_circle" [size]="24" />
@@ -87,6 +107,29 @@ const TYPE_ICON: Record<string, string> = {
 
       @if (session.notice()) {
         <p class="note note--fix" role="alert"><app-icon name="error" [size]="18" /><span>{{ session.notice() }}</span></p>
+      }
+
+      @if (session.corrections().length > 0) {
+        <section class="an-card an-card-flush checklist checklist--fix" aria-labelledby="titulo-correcoes">
+          <header class="checklist__head">
+            <h2 id="titulo-correcoes">Precisa de correção</h2>
+            <span class="text-muted">{{ session.corrections().length }}</span>
+          </header>
+          <ul class="checklist__rows">
+            @for (item of session.corrections(); track item.id) {
+              <li>
+                <button type="button" class="check-row check-row--fix" (click)="session.open(item)">
+                  <span class="check-row__icon check-row__icon--fix"><app-icon name="error" [size]="22" /></span>
+                  <span class="check-row__main">
+                    <span class="check-row__title">{{ item.titulo }}{{ item.obrigatorio ? '' : ' (opcional)' }}</span>
+                    <span class="check-row__sub">{{ item.motivoCorrecao || 'O escritório pediu um ajuste' }}</span>
+                  </span>
+                  <app-icon name="chevron_right" [size]="20" />
+                </button>
+              </li>
+            }
+          </ul>
+        </section>
       }
 
       @if (session.required().length > 0) {
@@ -161,8 +204,16 @@ export class Overview {
     if (!view) return '';
     if (view.status === 'CONCLUIDA') return 'Pedido concluído';
     const missing = this.session.pendingRequired();
+    const fixes = this.session.corrections().length;
+    const fixText = `${fixes} ${plural(fixes, 'correção', 'correções')}`;
+    if (missing > 0 && fixes > 0) {
+      return `Faltam ${missing} ${plural(missing, 'item', 'itens')} e ${fixText}`;
+    }
     if (missing > 0) {
       return `${plural(missing, 'Falta', 'Faltam')} ${missing} ${plural(missing, 'item', 'itens')}`;
+    }
+    if (fixes > 0) {
+      return `${plural(fixes, 'Falta', 'Faltam')} ${fixText}`;
     }
     return this.session.pendingOptional() > 0 ? 'O essencial já foi enviado' : 'Tudo certo por aqui';
   });
@@ -172,6 +223,9 @@ export class Overview {
     if (!view) return '';
     const sent = view.progresso.obrigatoriosConcluidos;
     if (view.status === 'CONCLUIDA') return `${view.escritorioNome} já tem tudo o que precisava de ${view.clienteNome}.`;
+    if (this.session.corrections().length > 0 && this.session.pendingRequired() === 0) {
+      return `${view.escritorioNome} conferiu o que você mandou e pediu um ajuste. Corrija para o pedido poder ser concluído.`;
+    }
     if (this.session.pendingRequired() === 0) return `${view.escritorioNome} vai conferir o que você mandou e avisa se precisar de algo.`;
     return sent === 0
       ? `${view.escritorioNome} precisa de algumas informações de ${view.clienteNome}. É um item de cada vez e leva poucos minutos.`
@@ -182,7 +236,7 @@ export class Overview {
     const view = this.session.view();
     if (!view) return '';
     const next = this.session.nextAction();
-    if (!next) return 'Ver o resumo do envio';
+    if (!next) return '';
     if (next.status === 'CORRECAO_PEDIDA') return 'Corrigir o que foi pedido';
     if (!next.obrigatorio) return 'Enviar os opcionais';
     return this.touched() ? 'Continuar' : 'Começar';
@@ -195,7 +249,7 @@ export class Overview {
 
   protected readonly deadline = computed(() => {
     const view = this.session.view();
-    if (!view || !view.prazo || view.status === 'COMPLETA' || view.status === 'CONCLUIDA' || this.session.pendingRequired() === 0) {
+    if (!view || !view.prazo || view.status === 'CONCLUIDA' || (this.session.pendingRequired() === 0 && this.session.corrections().length === 0)) {
       return null;
     }
     const days = daysUntil(view.prazo);

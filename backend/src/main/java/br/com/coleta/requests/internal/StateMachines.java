@@ -64,12 +64,17 @@ final class StateMachines {
     record ItemState(ItemStatus status, boolean required) {
     }
 
-    /** Status que a solicitacao deve ter, dado o estado dos itens. Concluida nunca e calculada: so o escritorio conclui. */
+    /**
+     * Status que a solicitacao deve ter, dado o estado dos itens. Completa exige os obrigatorios prontos e nenhuma correcao
+     * pendente (de obrigatorio ou de opcional). Concluida nunca e calculada: so o escritorio conclui.
+     */
     static RequestStatus derive(List<ItemState> items) {
         boolean anyProgress = items.stream().anyMatch(i -> i.status() != ItemStatus.PENDENTE);
         boolean noRequired = items.stream().noneMatch(ItemState::required);
         boolean requiredDone = items.stream().filter(ItemState::required).allMatch(i -> DONE.contains(i.status()));
-        if (requiredDone && (!noRequired || anyProgress)) {
+        // Correcao pedida em QUALQUER item (ate opcional) mantem o pedido em andamento: o cliente nao pode achar que acabou.
+        boolean pendingCorrection = items.stream().anyMatch(i -> i.status() == ItemStatus.CORRECAO_PEDIDA);
+        if (requiredDone && !pendingCorrection && (!noRequired || anyProgress)) {
             return RequestStatus.COMPLETA;
         }
         return anyProgress ? RequestStatus.PARCIAL : RequestStatus.ABERTA;

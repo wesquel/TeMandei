@@ -75,6 +75,16 @@ class StateMachinesTest {
     }
 
     @Test
+    void aCorrectionOnAnOptionalItemKeepsTheRequestFromBeingComplete() {
+        List<ItemState> items = List.of(item(ItemStatus.ACEITO, true), item(ItemStatus.CORRECAO_PEDIDA, false));
+
+        assertThat(StateMachines.derive(items)).as("o cliente precisa ver que falta corrigir").isEqualTo(RequestStatus.PARCIAL);
+        assertThat(StateMachines.derive(List.of(item(ItemStatus.ACEITO, true), item(ItemStatus.ENVIADO, false))))
+                .as("corrigido, volta a completa").isEqualTo(RequestStatus.COMPLETA);
+        assertThat(StateMachines.canConclude(StateMachines.derive(items), items)).isFalse();
+    }
+
+    @Test
     void aRequestWithOnlyOptionalItemsNeedsSomeProgressToBeComplete() {
         assertThat(StateMachines.derive(List.of(item(ItemStatus.PENDENTE, false)))).isEqualTo(RequestStatus.ABERTA);
         assertThat(StateMachines.derive(List.of(item(ItemStatus.ENVIADO, false)))).isEqualTo(RequestStatus.COMPLETA);

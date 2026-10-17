@@ -261,6 +261,32 @@ class ReviewIntegrationTest extends PostgresTestBase {
     }
 
     @Test
+    void aCorrectionOnAnOptionalItemReopensTheRequestSoTheClientDoesNotMissIt() {
+        Created c = newRequest();
+        completeRequiredItems(c, "opcional");
+        String photo = itemId(c, 2);
+        assertThat(sendFile(c, photo, "foto.jpg", TestFiles.jpeg(40, 30)).status()).isEqualTo(200);
+        assertThat(officeView(c).path("status").asString("")).isEqualTo("COMPLETA");
+
+        ApiClient.Response corrected = c.office().api().post("/api/solicitacoes/" + c.requestId() + "/itens/" + photo
+                + "/corrigir", Map.of("motivo", "A foto está escura"));
+
+        assertThat(corrected.status()).as(corrected.raw()).isEqualTo(200);
+        assertThat(corrected.text("status")).as("opcional com correção também reabre o pedido").isEqualTo("PARCIAL");
+        JsonNode seenByClient = new ApiClient(port).get(publicPath(c)).body();
+        assertThat(seenByClient.path("status").asString("")).isEqualTo("PARCIAL");
+        assertThat(seenByClient.path("itens").get(2).path("status").asString("")).isEqualTo("CORRECAO_PEDIDA");
+        assertThat(seenByClient.path("itens").get(2).path("motivoCorrecao").asString("")).isEqualTo("A foto está escura");
+        c.office().api().post("/api/solicitacoes/" + c.requestId() + "/aceitar-todos", null);
+        assertThat(c.office().api().post("/api/solicitacoes/" + c.requestId() + "/concluir", null).status())
+                .as("não conclui com correção pendente").isEqualTo(409);
+
+        ApiClient.Response resent = sendFile(c, photo, "foto-clara.jpg", TestFiles.jpeg(41, 31));
+        assertThat(resent.status()).isEqualTo(200);
+        assertThat(resent.text("status")).as("corrigido, volta a completa").isEqualTo("COMPLETA");
+    }
+
+    @Test
     void anAcceptedItemIsLockedForTheClientUntilTheOfficeReopensIt() {
         Created c = newRequest();
         completeRequiredItems(c, "aceite");
