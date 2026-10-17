@@ -52,7 +52,7 @@ const sair = async () => {
 };
 const entrar = async () => {
   await page.getByLabel('E-mail').fill(email);
-  await page.getByLabel('Senha').fill(password);
+  await page.getByLabel('Senha', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
 };
 
@@ -68,14 +68,26 @@ await page.waitForURL('**/cadastrar');
 await page.getByLabel('Nome do escritório').fill('Escritório Silva');
 await page.getByLabel('Seu nome').fill('Ana Silva');
 await page.getByLabel('E-mail').fill(email);
-await page.getByLabel('Senha').fill('1234567890');
+await page.getByLabel('Senha', { exact: true }).fill('1234567890');
 await page.getByRole('button', { name: 'Criar conta' }).click();
 await page.getByText('Essa senha é muito comum').waitFor();
 check('senha comum é rejeitada com mensagem em português', true);
 await shot('02-cadastro-erro');
 
+// o "olho" mostra e esconde a senha digitada, sem perder o texto
+const senhaInput = page.locator('#senha');
+check('a senha começa escondida e o botão do "olho" diz que pode mostrar',
+  (await senhaInput.getAttribute('type')) === 'password' && (await page.getByRole('button', { name: 'Mostrar senha' }).getAttribute('aria-pressed')) === 'false');
+await page.getByRole('button', { name: 'Mostrar senha' }).click();
+await page.locator('#senha[type="text"]').waitFor();
+check('o olho mostra a senha digitada e o botão passa a dizer "Ocultar senha"',
+  (await senhaInput.inputValue()) === '1234567890' && (await page.getByRole('button', { name: 'Ocultar senha' }).getAttribute('aria-pressed')) === 'true');
+await page.getByRole('button', { name: 'Ocultar senha' }).click();
+await page.locator('#senha[type="password"]').waitFor();
+check('clicar de novo esconde a senha', true);
+
 // 3. Cadastro correto entra direto: o 2FA é opcional
-await page.getByLabel('Senha').fill(password);
+await page.getByLabel('Senha', { exact: true }).fill(password);
 await page.getByRole('button', { name: 'Criar conta' }).click();
 await page.getByRole('heading', { name: /(Bom dia|Boa tarde|Boa noite), Ana./ }).waitFor();
 check('cadastro entra direto na tela inicial (2FA não é obrigatório)', new URL(page.url()).pathname === '/hoje');
@@ -142,11 +154,11 @@ check('recarregar a página mantém a sessão', true);
 // 8. Com 2FA ativo, entrar exige o código
 await sair();
 await page.getByLabel('E-mail').fill(email);
-await page.getByLabel('Senha').fill('senha-errada-123');
+await page.getByLabel('Senha', { exact: true }).fill('senha-errada-123');
 await page.getByRole('button', { name: 'Entrar', exact: true }).click();
 await page.getByText('E-mail ou senha incorretos').waitFor();
 check('senha errada mostra mensagem genérica', true);
-await page.getByLabel('Senha').fill(password);
+await page.getByLabel('Senha', { exact: true }).fill(password);
 await page.getByRole('button', { name: 'Entrar', exact: true }).click();
 await page.waitForURL('**/verificacao');
 check('com 2FA ativo, o login pede o código', true);
@@ -180,12 +192,15 @@ await page.getByRole('link', { name: 'Segurança' }).click();
 await page.waitForURL('**/seguranca');
 await page.getByText(/restantes: 7/).waitFor();
 check('um código de recuperação a menos depois do uso', true);
-await page.getByLabel('Senha').fill('senha-errada-123');
+await page.getByLabel('Senha', { exact: true }).fill('senha-errada-123');
+await page.getByRole('button', { name: 'Mostrar senha' }).click();
+await page.locator('#senha[type="text"]').waitFor();
+check('na tela de Segurança a senha também tem o olho', true);
 await page.getByLabel('Código', { exact: true }).fill(recovery[1]);
 await page.getByRole('button', { name: 'Desativar verificação' }).click();
 await page.getByText('Senha incorreta.').waitFor();
 check('desativar com senha errada é recusado', true);
-await page.getByLabel('Senha').fill(password);
+await page.getByLabel('Senha', { exact: true }).fill(password);
 await page.getByRole('button', { name: 'Desativar verificação' }).click();
 await page.getByText('Verificação em duas etapas desativada.').waitFor();
 await page.getByText(/está desativada/).waitFor();

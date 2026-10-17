@@ -29,7 +29,7 @@ import { CampoImportacao, ClientsApi, Mapeamento, PreviaImportacao, RelatorioImp
         <div class="an-field">
           <label class="an-field-label" for="arquivo">{{ 'importacao.arquivo' | transloco }}</label>
           <input id="arquivo" class="an-input" type="file" accept=".csv,text/csv,.txt"
-                 (change)="escolher($any($event.target).files?.[0])" style="padding-top: 10px" />
+                 (change)="escolher($any($event.target).files?.[0])" />
         </div>
       </div>
 

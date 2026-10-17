@@ -6,11 +6,12 @@ import { ApiError } from '../core/api-error';
 import { InfoConvite, TeamApi } from '../core/api';
 import { AuthService } from '../core/auth.service';
 import { AuthBrand, AuthPoints } from '../shared/auth-layout';
+import { PasswordInput } from '../shared/password-input';
 
 /** Página aberta pelo link do convite: o convidado só define o nome e a senha. */
 @Component({
   selector: 'app-accept-invite-page',
-  imports: [ReactiveFormsModule, RouterLink, TranslocoPipe, AuthBrand, AuthPoints],
+  imports: [ReactiveFormsModule, RouterLink, TranslocoPipe, AuthBrand, AuthPoints, PasswordInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="auth-page">
@@ -39,7 +40,7 @@ import { AuthBrand, AuthPoints } from '../shared/auth-layout';
           <div class="an-field" [class.an-field-error]="form.controls.senha.invalid && form.controls.senha.touched">
             <label class="an-field-label" for="senha">{{ 'convite.senha' | transloco }}</label>
             <span class="an-field-hint">{{ 'auth.cadastro.dicaSenha' | transloco }}</span>
-            <input id="senha" class="an-input" type="password" formControlName="senha" autocomplete="new-password" />
+            <app-password-input inputId="senha" formControlName="senha" autocomplete="new-password" />
           </div>
 
           <button class="an-btn an-btn-md an-btn-primary an-btn-block" type="submit" [disabled]="enviando()">

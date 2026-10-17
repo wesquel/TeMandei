@@ -3,6 +3,7 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { ApiError } from '../core/api-error';
+import { PasswordInput } from '../shared/password-input';
 import { AuthService } from '../core/auth.service';
 import { AuthBrand, AuthPoints } from '../shared/auth-layout';
 import { Icon } from '@design/icon';
@@ -11,7 +12,7 @@ type Campo = 'nomeEscritorio' | 'nome' | 'email' | 'senha';
 
 @Component({
   selector: 'app-register-page',
-  imports: [ReactiveFormsModule, RouterLink, TranslocoPipe, AuthBrand, AuthPoints, Icon],
+  imports: [ReactiveFormsModule, RouterLink, TranslocoPipe, AuthBrand, AuthPoints, Icon, PasswordInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="auth-page">
@@ -58,11 +59,7 @@ type Campo = 'nomeEscritorio' | 'nome' | 'email' | 'senha';
         <div class="an-field" [class.an-field-error]="invalido('senha')">
           <label class="an-field-label" for="senha">{{ 'auth.cadastro.senha' | transloco }}</label>
           <span class="an-field-hint">{{ 'auth.cadastro.dicaSenha' | transloco }}</span>
-          <div class="an-input-wrap">
-            <app-icon name="lock" />
-            <input id="senha" class="an-input" type="password" formControlName="senha"
-                 autocomplete="new-password" />
-          </div>
+          <app-password-input inputId="senha" formControlName="senha" autocomplete="new-password" [icon]="true" />
           @if (invalido('senha')) {
             <span class="an-field-hint an-field-hint-error">{{ mensagem('senha', 'auth.cadastro.senhaCurta') }}</span>
           }

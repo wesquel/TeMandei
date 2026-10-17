@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { ApiError } from '../core/api-error';
 import { AuthService, TwoFactorStatus } from '../core/auth.service';
+import { PasswordInput } from '../shared/password-input';
 
 /**
  * Segurança do perfil: ativar ou desativar a verificação em duas etapas (opcional, ADR 0012).
@@ -11,7 +12,7 @@ import { AuthService, TwoFactorStatus } from '../core/auth.service';
  */
 @Component({
   selector: 'app-security-page',
-  imports: [ReactiveFormsModule, TranslocoPipe],
+  imports: [ReactiveFormsModule, TranslocoPipe, PasswordInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="page page--narrow">
@@ -44,8 +45,7 @@ import { AuthService, TwoFactorStatus } from '../core/auth.service';
 
             <div class="an-field">
               <label class="an-field-label" for="senha">{{ 'seguranca.senha' | transloco }}</label>
-              <input id="senha" class="an-input" type="password" formControlName="senha"
-                     autocomplete="current-password" />
+              <app-password-input inputId="senha" formControlName="senha" autocomplete="current-password" />
             </div>
             <div class="an-field">
               <label class="an-field-label" for="codigo">{{ 'seguranca.codigo' | transloco }}</label>

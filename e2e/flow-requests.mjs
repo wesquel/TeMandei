@@ -42,7 +42,7 @@ await admin.goto(BASE + '/cadastrar');
 await admin.getByLabel('Nome do escritório').fill('Escritório Silva');
 await admin.getByLabel('Seu nome').fill('Ana Silva');
 await admin.getByLabel('E-mail').fill(email);
-await admin.getByLabel('Senha').fill(password);
+await admin.getByLabel('Senha', { exact: true }).fill(password);
 await admin.getByRole('button', { name: 'Criar conta' }).click();
 await admin.getByRole('heading', { name: /(Bom dia|Boa tarde|Boa noite), Ana./ }).waitFor();
 

@@ -441,3 +441,33 @@ app-story h1, app-summary h1 { font: 500 26px/34px var(--font-sans); letter-spac
 .reason-chip:hover:not(:disabled) { border-color: var(--primary); background: var(--primary-soft); }
 .reason-chip:disabled { opacity: .6; cursor: default; }
 .reason-chip--other { border-style: dashed; color: var(--text-muted); }
+
+/* ---------------------------------------------------------------- Alinhamento dos campos e senha com "olho" */
+/* A dica fica sempre ABAIXO do controle: assim, em campos lado a lado, os rótulos e os controles alinham com ou sem dica. */
+.an-field > .an-field-hint { order: 1; }
+.grid-2, .grid-3 { align-items: start; }
+/* Item solto ao lado de campos (checkbox, botão): alinha com o controle, abaixo do rótulo (20px de rótulo + 6px de espaço). */
+.field-aside { align-self: start; margin-top: 26px; }
+.check--inline.field-aside { min-height: 40px; }
+.field-aside--stack { margin-top: 34px; }
+.reminder-row { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: var(--space-4) var(--space-6); align-items: start; }
+.reminder-row__foot { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.an-field > .field-extra { order: 2; }
+@media (max-width: 700px) {
+  .reminder-row { grid-template-columns: 1fr; }
+  .field-aside, .field-aside--stack { margin-top: 0; }
+  .field-aside.an-btn { justify-self: start; }
+}
+/* Campo de etiquetas com a mesma altura dos demais campos */
+.chips { box-sizing: border-box; min-height: 40px; padding: 4px 6px; }
+.chips input { height: 26px; }
+
+/* Senha com o "olho" (mostrar/esconder) */
+.an-input-wrap--toggle .an-input { padding-right: 44px; }
+.input-toggle { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); }
+.icon-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+
+/* Campo de arquivo (importar planilha): o botão nativo com o visual do sistema */
+.an-input[type="file"] { height: auto; padding: 6px var(--space-3); color: var(--text-muted); cursor: pointer; }
+.an-input[type="file"]::file-selector-button { margin-right: var(--space-3); padding: 6px var(--space-4); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font: 500 13px/20px var(--font-sans); cursor: pointer; transition: background-color .15s ease; }
+.an-input[type="file"]::file-selector-button:hover { background: var(--surface-2); }

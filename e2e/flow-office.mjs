@@ -54,7 +54,7 @@ await admin.goto(BASE + '/cadastrar');
 await admin.getByLabel('Nome do escritório').fill('Escritório Silva');
 await admin.getByLabel('Seu nome').fill('Ana Silva');
 await admin.getByLabel('E-mail').fill(adminEmail);
-await admin.getByLabel('Senha').fill(password);
+await admin.getByLabel('Senha', { exact: true }).fill(password);
 await admin.getByRole('button', { name: 'Criar conta' }).click();
 await admin.getByRole('heading', { name: /(Bom dia|Boa tarde|Boa noite), Ana./ }).waitFor();
 check('menu lateral com as áreas do painel', (await admin.locator('.an-nav').allInnerTexts()).join('|') === 'Início|Solicitações|Clientes|Modelos|Equipe|Segurança');
@@ -119,6 +119,12 @@ await admin.getByLabel('Etiquetas').press('Enter');
 await admin.getByRole('button', { name: 'Salvar', exact: true }).click();
 await admin.getByText('Cliente criado. Agora adicione um contato.').waitFor();
 check('cliente criado leva para a edição com aviso', true);
+
+// campos lado a lado alinham pelo topo, com ou sem dica (a dica fica abaixo do campo)
+const top = async (target) => (await (typeof target === 'string' ? admin.locator(target) : target).first().boundingBox()).y;
+const alinhados = async (a, b) => Math.abs((await top(a)) - (await top(b))) < 1;
+check('no formulário de contato, o telefone (com dica) e o "avisar por" estão alinhados',
+  (await alinhados(admin.getByLabel('Telefone (WhatsApp)'), admin.getByLabel('Avisar por'))) && (await alinhados(admin.getByLabel('Nome do contato'), admin.getByLabel('E-mail'))));
 
 await admin.getByLabel('Nome do contato').fill('Sr. João');
 await admin.getByLabel('E-mail').fill('joao@padaria.com');
@@ -218,6 +224,9 @@ await admin.getByText('Modelo salvo.').waitFor();
 await admin.reload();
 await admin.locator('#item-titulo-7').waitFor();
 check('a nova ordem dos itens fica gravada', (await admin.locator('#item-titulo-7').inputValue()) === 'Foto do balcão');
+check('no editor de modelos os campos lado a lado alinham (categoria e prazo, lembrete, por que pedimos e exemplo)',
+  (await alinhados('#categoria', '#prazo')) && (await alinhados('#lembrete-ref-0', '#lembrete-dias-0'))
+  && (await alinhados('#item-porque-3', '#item-exemplo-3')));
 check('a explicação e as opções editadas ficam gravadas',
   (await admin.locator('#item-porque-3').inputValue()) === 'Compras no cartão são despesas da empresa.'
   && (await admin.locator('#item-exemplo-3').inputValue()) === 'PDF da fatura de setembro'
@@ -231,7 +240,7 @@ check('a cópia aparece em "Meus modelos" com 9 itens', (await admin.locator('ta
 const mobile = await (await browser.newContext({ viewport: { width: 375, height: 667 }, deviceScaleFactor: 2 })).newPage();
 await mobile.goto(BASE + '/entrar');
 await mobile.getByLabel('E-mail').fill(adminEmail);
-await mobile.getByLabel('Senha').fill(password);
+await mobile.getByLabel('Senha', { exact: true }).fill(password);
 await mobile.getByRole('button', { name: 'Entrar', exact: true }).click();
 await mobile.getByRole('heading', { name: /(Bom dia|Boa tarde|Boa noite), Ana./ }).waitFor();
 await mobile.getByRole('link', { name: 'Clientes', exact: true }).click();

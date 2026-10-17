@@ -3,13 +3,14 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ApiError } from '../core/api-error';
+import { PasswordInput } from '../shared/password-input';
 import { AuthService } from '../core/auth.service';
 import { AuthBrand, AuthPoints } from '../shared/auth-layout';
 import { Icon } from '@design/icon';
 
 @Component({
   selector: 'app-login-page',
-  imports: [ReactiveFormsModule, RouterLink, TranslocoPipe, AuthBrand, AuthPoints, Icon],
+  imports: [ReactiveFormsModule, RouterLink, TranslocoPipe, AuthBrand, AuthPoints, Icon, PasswordInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="auth-page">
@@ -38,11 +39,7 @@ import { Icon } from '@design/icon';
 
         <div class="an-field" [class.an-field-error]="invalido('senha')">
           <label class="an-field-label" for="senha">{{ 'auth.login.senha' | transloco }}</label>
-          <div class="an-input-wrap">
-            <app-icon name="lock" />
-            <input id="senha" class="an-input" type="password" formControlName="senha"
-                 autocomplete="current-password" />
-          </div>
+          <app-password-input inputId="senha" formControlName="senha" autocomplete="current-password" [icon]="true" />
           @if (invalido('senha')) {
             <span class="an-field-hint an-field-hint-error">{{ 'auth.login.senhaObrigatoria' | transloco }}</span>
           }

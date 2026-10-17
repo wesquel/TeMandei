@@ -110,7 +110,7 @@ const SUGESTOES_OPCOES = ['modelos.opcaoSugestao1', 'modelos.opcaoSugestao2', 'm
           <fieldset class="stack" [disabled]="somenteLeitura()" style="border: 0; padding: 0; margin: 0" formArrayName="lembretes">
             @for (passo of lembretes.controls; track passo; let i = $index) {
               <div class="item-card" [formGroupName]="i">
-                <div class="grid-3">
+                <div class="reminder-row">
                   <div class="an-field">
                     <label class="an-field-label" [attr.for]="'lembrete-ref-' + i">{{ 'modelos.lembreteQuando' | transloco }}</label>
                     <select [id]="'lembrete-ref-' + i" class="an-input" formControlName="ref">
@@ -121,16 +121,17 @@ const SUGESTOES_OPCOES = ['modelos.opcaoSugestao1', 'modelos.opcaoSugestao2', 'm
                   <div class="an-field">
                     <label class="an-field-label" [attr.for]="'lembrete-dias-' + i">{{ 'modelos.lembreteDias' | transloco }}</label>
                     <input [id]="'lembrete-dias-' + i" class="an-input" type="number" min="-30" max="90" formControlName="dias" />
+                    <span class="an-field-hint">{{ 'modelos.lembreteDiasDica' | transloco }}</span>
                   </div>
-                  <label class="check--inline" style="align-self: end; height: 48px">
-                    <input type="checkbox" formControlName="alertaContador" /> {{ 'modelos.lembreteAlerta' | transloco }}
-                  </label>
+                  <div class="reminder-row__foot">
+                    <label class="check--inline">
+                      <input type="checkbox" formControlName="alertaContador" /> {{ 'modelos.lembreteAlerta' | transloco }}
+                    </label>
+                    @if (!somenteLeitura()) {
+                      <button class="an-btn an-btn-sm an-btn-danger" type="button" (click)="removerLembrete(i)">{{ 'comum.remover' | transloco }}</button>
+                    }
+                  </div>
                 </div>
-                @if (!somenteLeitura()) {
-                  <div class="actions">
-                    <button class="an-btn an-btn-sm an-btn-danger" type="button" (click)="removerLembrete(i)">{{ 'comum.remover' | transloco }}</button>
-                  </div>
-                }
               </div>
             }
           </fieldset>
@@ -192,7 +193,7 @@ const SUGESTOES_OPCOES = ['modelos.opcaoSugestao1', 'modelos.opcaoSugestao2', 'm
                     [maxItems]="maxOpcoes"
                   />
                   @if (!somenteLeitura()) {
-                    <span class="actions">
+                    <span class="actions field-extra">
                       <span class="text-sm text-muted">{{ 'modelos.itemOpcoesSugestoes' | transloco }}</span>
                       @for (chave of sugestoesOpcoes; track chave) {
                         <button class="an-btn an-btn-sm an-btn-ghost" type="button" (click)="sugerirOpcao(item, chave)">+ {{ chave | transloco }}</button>
@@ -209,7 +210,7 @@ const SUGESTOES_OPCOES = ['modelos.opcaoSugestao1', 'modelos.opcaoSugestao2', 'm
                       }
                     </select>
                   </div>
-                  <div class="stack-sm" style="justify-content: end">
+                  <div class="stack-sm field-aside field-aside--stack">
                     <label class="check--inline"><input type="checkbox" formControlName="obrigatorio" /> {{ 'modelos.itemObrigatorio' | transloco }}</label>
                     <label class="check--inline"><input type="checkbox" formControlName="sensivel" /> {{ 'modelos.itemSensivel' | transloco }}</label>
                     @if (item.controls.tipo.value === 'SIM_NAO') {

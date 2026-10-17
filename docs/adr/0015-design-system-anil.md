@@ -38,3 +38,17 @@ por padrão, azuis profundos e navy, Roboto, cantos de 4 px em controles e 6 px 
 - Os testes de e2e usam os seletores do Anil (`.an-badge`, `.an-nav`, `.an-sidebar`, `.an-tabs`).
 - Novos componentes do Anil (por exemplo `Sparkline` nos cartões de número, gráficos com `chart-1` a `chart-5`) entram quando
   a tela precisar, pelo mesmo caminho: copiar o CSS e a estrutura para `shared/design/anil`.
+
+## Convenções de formulário (painel)
+
+- **A dica fica abaixo do campo.** No HTML a `.an-field-hint` pode vir antes ou depois do controle: o CSS a põe sempre por
+  último (`order`). Assim, em campos lado a lado (`.grid-2`, `.grid-3`, que alinham pelo topo), rótulos e controles ficam na
+  mesma linha com ou sem dica.
+- **Item solto ao lado de campos** (checkbox, botão): `.field-aside` o alinha com o controle (abaixo do rótulo);
+  `.field-aside--stack` para uma pilha de checkboxes. Nada de `align-self`/`style` na tela.
+- **Rótulos curtos.** Explicação vai na dica, não no rótulo (ex.: "Dias" + "Use número negativo para contar antes do prazo").
+- **Senha sempre com o "olho":** `<app-password-input inputId="senha" formControlName="senha" autocomplete="…" [icon]="true">`
+  (login, cadastro, convite, segurança). Mostra e esconde sem tirar o foco, avisa o estado com `aria-pressed` e funciona como
+  um input comum nos formulários reativos. Como o botão se chama "Mostrar senha", os testes buscam o campo com
+  `getByLabel('Senha', { exact: true })`.
+- Campo de arquivo e campo de etiquetas seguem a mesma altura dos demais (40 px).
