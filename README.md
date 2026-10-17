@@ -81,6 +81,10 @@ Conferência rápida: `http://localhost:8080/actuator/health` deve responder `{"
    anterior; **Revogar link** bloqueia o acesso (a página do cliente passa a dizer "Este link não funciona").
 7. Os arquivos ficam em `backend/data/files` (configurável em `coleta.storage.local.root`), com nomes aleatórios.
 
+**Atalho para ver o painel com dados:** `make demo` (com o backend no ar) cria o escritório `demo@coleta.local` /
+`Cafe-com-leite-2026` com 8 clientes e 6 solicitações em estados diferentes (aguardando, em andamento, completa,
+atrasada). Os links dos clientes aparecem no terminal.
+
 ### 3. Conferir o que o banco guardou (e o RLS)
 
 ```

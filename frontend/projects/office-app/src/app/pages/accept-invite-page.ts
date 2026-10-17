@@ -5,15 +5,16 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { ApiError } from '../core/api-error';
 import { InfoConvite, TeamApi } from '../core/api';
 import { AuthService } from '../core/auth.service';
+import { AuthBrand, AuthPoints } from '../shared/auth-layout';
 
 /** Página aberta pelo link do convite: o convidado só define o nome e a senha. */
 @Component({
   selector: 'app-accept-invite-page',
-  imports: [ReactiveFormsModule, RouterLink, TranslocoPipe],
+  imports: [ReactiveFormsModule, RouterLink, TranslocoPipe, AuthBrand, AuthPoints],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="auth-page">
-      <span class="auth-page__brand">Coleta</span>
+      <app-auth-brand />
 
       @if (carregando()) {
         <p class="text-muted">{{ 'comum.carregando' | transloco }}</p>
@@ -54,6 +55,7 @@ import { AuthService } from '../core/auth.service';
           <a class="btn btn--secondary btn--block" routerLink="/entrar">{{ 'auth.login.entrar' | transloco }}</a>
         </section>
       }
+      <app-auth-points />
     </main>
   `,
 })

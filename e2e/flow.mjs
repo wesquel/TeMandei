@@ -77,7 +77,7 @@ await shot('02-cadastro-erro');
 // 3. Cadastro correto entra direto: o 2FA é opcional
 await page.getByLabel('Senha').fill(password);
 await page.getByRole('button', { name: 'Criar conta' }).click();
-await page.getByRole('heading', { name: /Olá, Ana Silva/ }).waitFor();
+await page.getByRole('heading', { name: /(Bom dia|Boa tarde|Boa noite), Ana./ }).waitFor();
 check('cadastro entra direto na tela inicial (2FA não é obrigatório)', new URL(page.url()).pathname === '/');
 await page.getByText('Proteja a sua conta').waitFor();
 check('tela inicial sugere ativar o 2FA, sem obrigar', true);
@@ -86,7 +86,7 @@ await shot('03-home-sem-2fa');
 // 4. Sair e entrar de novo: sem 2FA ativo, entra direto
 await sair();
 await entrar();
-await page.getByRole('heading', { name: /Olá, Ana Silva/ }).waitFor();
+await page.getByRole('heading', { name: /(Bom dia|Boa tarde|Boa noite), Ana./ }).waitFor();
 check('login sem 2FA ativo entra direto', true);
 
 // 5. Ativar o 2FA pela tela de Segurança
@@ -162,7 +162,7 @@ await page.getByText('Código inválido ou expirado').waitFor();
 check('código já usado é recusado', true);
 await page.getByLabel('Código do aplicativo').fill(totp(secret, nowStep() + 1));
 await page.getByRole('button', { name: 'Confirmar código' }).click();
-await page.getByRole('heading', { name: /Olá, Ana Silva/ }).waitFor();
+await page.getByRole('heading', { name: /(Bom dia|Boa tarde|Boa noite), Ana./ }).waitFor();
 check('código do passo seguinte entra', true);
 
 // 10. Código de recuperação funciona uma vez
@@ -172,7 +172,7 @@ await page.waitForURL('**/verificacao');
 await page.getByRole('button', { name: 'Usar um código de recuperação' }).click();
 await page.getByLabel('Código de recuperação').fill(recovery[0]);
 await page.getByRole('button', { name: 'Confirmar código' }).click();
-await page.getByRole('heading', { name: /Olá, Ana Silva/ }).waitFor();
+await page.getByRole('heading', { name: /(Bom dia|Boa tarde|Boa noite), Ana./ }).waitFor();
 check('código de recuperação entra', true);
 
 // 11. Desativar o 2FA exige senha e código
@@ -193,7 +193,7 @@ check('desativar com senha e código certos funciona', true);
 await shot('09-seguranca-desativado-de-novo');
 await sair();
 await entrar();
-await page.getByRole('heading', { name: /Olá, Ana Silva/ }).waitFor();
+await page.getByRole('heading', { name: /(Bom dia|Boa tarde|Boa noite), Ana./ }).waitFor();
 check('depois de desativar, o login volta a ser direto', true);
 
 // 12. Layout no celular

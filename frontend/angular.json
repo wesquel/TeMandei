@@ -63,6 +63,8 @@
               "node_modules/@fontsource/atkinson-hyperlegible-next/latin-400.css",
               "node_modules/@fontsource/atkinson-hyperlegible-next/latin-500.css",
               "node_modules/@fontsource/atkinson-hyperlegible-next/latin-700.css",
+              "node_modules/@fontsource/ibm-plex-mono/latin-400.css",
+              "node_modules/@fontsource/ibm-plex-mono/latin-500.css",
               "shared/design/components.css",
               "projects/office-app/src/styles.scss"
             ],
@@ -174,6 +176,8 @@
               "node_modules/@fontsource/atkinson-hyperlegible-next/latin-400.css",
               "node_modules/@fontsource/atkinson-hyperlegible-next/latin-500.css",
               "node_modules/@fontsource/atkinson-hyperlegible-next/latin-700.css",
+              "node_modules/@fontsource/ibm-plex-mono/latin-400.css",
+              "node_modules/@fontsource/ibm-plex-mono/latin-500.css",
               "shared/design/components.css",
               "projects/client-page/src/styles.scss"
             ],

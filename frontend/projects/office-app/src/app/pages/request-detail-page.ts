@@ -1,15 +1,16 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { Icon } from '@design/icon';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ApiError } from '../core/api-error';
-import { ItemSolicitacao, RequestsApi, Solicitacao, SolicitacaoComLink } from '../core/api';
+import { EventoSolicitacao, ItemSolicitacao, RequestsApi, Solicitacao, SolicitacaoComLink } from '../core/api';
 import { classeStatusItem, classeStatusSolicitacao } from '../shared/status';
 
 /** Acompanhamento de uma solicitação: andamento dos itens, trilha de eventos e controle do link. */
 @Component({
   selector: 'app-request-detail-page',
-  imports: [RouterLink, TranslocoPipe, DatePipe, CurrencyPipe],
+  imports: [RouterLink, TranslocoPipe, DatePipe, CurrencyPipe, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="page">
@@ -19,126 +20,142 @@ import { classeStatusItem, classeStatusSolicitacao } from '../shared/status';
       @if (solicitacao(); as s) {
         <header class="page-header">
           <div class="page-header__text">
-            <a routerLink="/solicitacoes" class="text-sm">← {{ 'solicitacao.voltar' | transloco }}</a>
+            <a routerLink="/solicitacoes" class="back-link"><app-icon name="arrow-left" [size]="16" />{{ 'solicitacao.voltar' | transloco }}</a>
             <h1>{{ s.titulo }}</h1>
-            <p class="text-muted">
-              <a [routerLink]="['/clientes', s.clienteId]">{{ s.clienteNome }}</a>
-              · {{ 'solicitacao.contato' | transloco }}: {{ s.contatoNome }}
-              · {{ 'solicitacao.prazo' | transloco }}: {{ s.prazo | date: 'dd/MM/yyyy' }}
+            <p class="meta">
+              <span><app-icon name="briefcase" [size]="16" /><a [routerLink]="['/clientes', s.clienteId]">{{ s.clienteNome }}</a></span>
+              <span><app-icon name="user" [size]="16" />{{ 'solicitacao.contato' | transloco }}: {{ s.contatoNome }}</span>
+              <span><app-icon name="calendar-days" [size]="16" />{{ 'solicitacao.prazo' | transloco }}: {{ s.prazo | date: 'dd/MM/yyyy' }}</span>
             </p>
           </div>
           <span [class]="'pill ' + classeSolicitacao()">{{ 'solicitacoes.status.' + s.status | transloco }}</span>
         </header>
 
-        <div class="card stack">
-          <p>
-            <strong>{{ s.progresso.obrigatoriosConcluidos }}/{{ s.progresso.obrigatoriosTotal }}</strong>
-            {{ 'solicitacao.obrigatoriosProntos' | transloco }}
-          </p>
-          <div class="progress" role="progressbar" [attr.aria-valuenow]="s.progresso.obrigatoriosConcluidos"
-               aria-valuemin="0" [attr.aria-valuemax]="s.progresso.obrigatoriosTotal">
-            <span [style.width.%]="percentual()"></span>
-          </div>
-        </div>
-
-        <div class="card stack">
-          <div class="card-title">
-            <h2>{{ 'solicitacao.linkTitulo' | transloco }}</h2>
-            <span [class]="'pill ' + (s.linkAtivo ? 'pill--aceito' : '')">
-              {{ (s.linkAtivo ? 'solicitacao.linkAtivo' : 'solicitacao.linkInativo') | transloco }}
-            </span>
-          </div>
-          @if (s.linkAtivo && s.linkExpiraEm) {
-            <p class="text-sm text-muted">{{ 'solicitacao.linkExpira' | transloco: { data: (s.linkExpiraEm | date: 'dd/MM/yyyy') } }}</p>
-          }
-          @if (novoLink(); as nl) {
-            <div class="copy-box">
-              <code>{{ nl.link }}</code>
-              <button class="btn btn--secondary btn--sm" type="button" (click)="copiar(nl.link)">
-                {{ (copiado() ? 'comum.copiado' : 'comum.copiar') | transloco }}
-              </button>
+        <div class="grid-2">
+          <div class="card stack">
+            <div class="card-title">
+              <h2>{{ 'solicitacao.andamento' | transloco }}</h2>
+              <span class="text-muted">
+                <strong>{{ s.progresso.obrigatoriosConcluidos }}/{{ s.progresso.obrigatoriosTotal }}</strong>
+                {{ 'solicitacao.obrigatoriosProntos' | transloco }}
+              </span>
             </div>
-            <p class="text-sm text-muted">{{ 'solicitacaoNova.linkAviso' | transloco }}</p>
-          }
-          <div class="actions">
-            <button class="btn btn--secondary btn--sm" type="button" [disabled]="ocupado()" (click)="renovar()">
-              {{ 'solicitacao.gerarNovoLink' | transloco }}
-            </button>
-            @if (s.linkAtivo) {
-              <button class="btn btn--danger btn--sm" type="button" [disabled]="ocupado()" (click)="revogar()">
-                {{ 'solicitacao.revogarLink' | transloco }}
-              </button>
-            }
+            <div class="segments" role="progressbar" [attr.aria-valuenow]="s.progresso.obrigatoriosConcluidos"
+                 aria-valuemin="0" [attr.aria-valuemax]="s.progresso.obrigatoriosTotal">
+              @for (feito of segmentos(); track $index) { <span [class.is-done]="feito"></span> }
+            </div>
+            <p class="text-sm text-muted">
+              {{ 'solicitacao.itensTotal' | transloco: { feitos: s.progresso.itensConcluidos, total: s.progresso.itensTotal } }}
+            </p>
           </div>
-          <p class="text-sm text-muted">{{ 'solicitacao.linkExplicacao' | transloco }}</p>
+
+          <div class="card stack">
+            <div class="card-title">
+              <h2>{{ 'solicitacao.linkTitulo' | transloco }}</h2>
+              <span [class]="'pill ' + (s.linkAtivo ? 'pill--aceito' : '')">
+                {{ (s.linkAtivo ? 'solicitacao.linkAtivo' : 'solicitacao.linkInativo') | transloco }}
+              </span>
+            </div>
+            @if (s.linkAtivo && s.linkExpiraEm) {
+              <p class="text-sm text-muted">{{ 'solicitacao.linkExpira' | transloco: { data: (s.linkExpiraEm | date: 'dd/MM/yyyy') } }}</p>
+            }
+            @if (novoLink(); as nl) {
+              <div class="copy-box">
+                <code>{{ nl.link }}</code>
+                <button class="btn btn--secondary btn--sm" type="button" (click)="copiar(nl.link)">
+                  <app-icon [name]="copiado() ? 'check' : 'copy'" [size]="15" />{{ (copiado() ? 'comum.copiado' : 'comum.copiar') | transloco }}
+                </button>
+              </div>
+              <p class="text-sm text-muted">{{ 'solicitacaoNova.linkAviso' | transloco }}</p>
+            }
+            <div class="actions">
+              <button class="btn btn--secondary btn--sm" type="button" [disabled]="ocupado()" (click)="renovar()">
+                <app-icon name="refresh-cw" [size]="15" />{{ 'solicitacao.gerarNovoLink' | transloco }}
+              </button>
+              @if (s.linkAtivo) {
+                <button class="btn btn--danger btn--sm" type="button" [disabled]="ocupado()" (click)="revogar()">
+                  <app-icon name="ban" [size]="15" />{{ 'solicitacao.revogarLink' | transloco }}
+                </button>
+              }
+            </div>
+            <p class="text-sm text-muted">{{ 'solicitacao.linkExplicacao' | transloco }}</p>
+          </div>
         </div>
 
         <h2>{{ 'solicitacao.itens' | transloco }}</h2>
-        <div class="stack">
-          @for (item of s.itens; track item.id) {
-            <article class="item-card">
-              <div class="item-card__bar">
-                <h3>{{ item.titulo }}</h3>
+        <div class="card card--flush">
+          <ul class="rows">
+            @for (item of s.itens; track item.id) {
+              <li class="row row--top">
+                <span class="row__index" aria-hidden="true">{{ item.ordem }}</span>
+                <span class="row__main">
+                  <span class="row__title">{{ item.titulo }}</span>
+                  <span class="item-card__tags">
+                    <span>{{ (item.obrigatorio ? 'solicitacao.obrigatorio' : 'solicitacao.opcional') | transloco }}</span>
+                    @if (item.sensivel) {
+                      <span><app-icon name="lock" [size]="14" />{{ 'solicitacao.sensivel' | transloco }}</span>
+                    }
+                  </span>
+                  @switch (item.tipo) {
+                    @case ('TEXTO') {
+                      @if (item.respostaTexto) {
+                        <span class="note note--muted"><app-icon name="file-text" [size]="18" /><span>{{ item.respostaTexto }}</span></span>
+                      }
+                    }
+                    @case ('VALOR') {
+                      @if (item.respostaValor !== null) {
+                        <span class="note note--muted"><app-icon name="file-text" [size]="18" /><span>{{ item.respostaValor | currency: 'BRL' }}</span></span>
+                      }
+                    }
+                    @case ('DATA') {
+                      @if (item.respostaData) {
+                        <span class="note note--muted"><app-icon name="calendar-days" [size]="18" /><span>{{ item.respostaData | date: 'dd/MM/yyyy' }}</span></span>
+                      }
+                    }
+                    @case ('SIM_NAO') {
+                      @if (item.respostaSimNao !== null) {
+                        <span class="note note--muted"><app-icon name="check" [size]="18" /><span>{{ (item.respostaSimNao ? 'solicitacao.sim' : 'solicitacao.nao') | transloco }}</span></span>
+                      }
+                    }
+                  }
+                  @if (item.status === 'NAO_SE_APLICA' && item.motivoNaoSeAplica) {
+                    <span class="note note--muted"><app-icon name="ban" [size]="18" /><span>“{{ item.motivoNaoSeAplica }}”</span></span>
+                  }
+                  @if (item.arquivos.length > 0) {
+                    <span class="file-list">
+                      @for (arquivo of item.arquivos; track arquivo.id) {
+                        <span class="file-row">
+                          <app-icon name="file-text" [size]="20" />
+                          <span class="file-row__name">{{ arquivo.nome }}</span>
+                        </span>
+                      }
+                    </span>
+                  }
+                </span>
                 <span [class]="'pill ' + classeItem(item)">{{ 'solicitacao.statusItem.' + item.status | transloco }}</span>
-              </div>
-              <p class="text-sm text-muted">
-                {{ (item.obrigatorio ? 'solicitacao.obrigatorio' : 'solicitacao.opcional') | transloco }}
-                @if (item.sensivel) {
-                  · {{ 'solicitacao.sensivel' | transloco }}
-                }
-              </p>
-              @switch (item.tipo) {
-                @case ('TEXTO') {
-                  @if (item.respostaTexto) {
-                    <p>{{ item.respostaTexto }}</p>
-                  }
-                }
-                @case ('VALOR') {
-                  @if (item.respostaValor !== null) {
-                    <p>{{ item.respostaValor | currency: 'BRL' }}</p>
-                  }
-                }
-                @case ('DATA') {
-                  @if (item.respostaData) {
-                    <p>{{ item.respostaData | date: 'dd/MM/yyyy' }}</p>
-                  }
-                }
-                @case ('SIM_NAO') {
-                  @if (item.respostaSimNao !== null) {
-                    <p>{{ (item.respostaSimNao ? 'solicitacao.sim' : 'solicitacao.nao') | transloco }}</p>
-                  }
-                }
-              }
-              @if (item.status === 'NAO_SE_APLICA' && item.motivoNaoSeAplica) {
-                <p class="text-sm text-muted">“{{ item.motivoNaoSeAplica }}”</p>
-              }
-              @if (item.arquivos.length > 0) {
-                <ul class="file-list">
-                  @for (arquivo of item.arquivos; track arquivo.id) {
-                    <li class="file-row"><span class="file-row__name">{{ arquivo.nome }}</span></li>
-                  }
-                </ul>
-              }
-            </article>
-          }
+              </li>
+            }
+          </ul>
         </div>
 
         <h2>{{ 'solicitacao.historico' | transloco }}</h2>
-        <div class="table-wrap">
-          <table class="table">
-            <tbody>
-              @for (evento of eventos(); track $index) {
-                <tr>
-                  <td class="text-sm text-muted">{{ evento.criadoEm | date: 'dd/MM/yyyy HH:mm' }}</td>
-                  <td>{{ 'solicitacao.evento.' + evento.tipo | transloco }}</td>
-                  <td class="text-sm text-muted">{{ (evento.ator === 'CLIENTE' ? 'solicitacao.atorCliente' : 'solicitacao.atorEscritorio') | transloco }}</td>
-                </tr>
-              }
-            </tbody>
-          </table>
+        <div class="card">
+          <ol class="timeline">
+            @for (evento of eventos(); track $index) {
+              <li>
+                <span [class]="'timeline__dot ' + pontoEvento(evento)"></span>
+                <span>
+                  {{ 'solicitacao.evento.' + evento.tipo | transloco }}
+                  <span class="text-sm text-muted">· {{ (evento.ator === 'CLIENTE' ? 'solicitacao.atorCliente' : 'solicitacao.atorEscritorio') | transloco }}</span>
+                </span>
+                <span class="timeline__when">{{ evento.criadoEm | date: 'dd/MM HH:mm' }}</span>
+              </li>
+            }
+          </ol>
         </div>
       } @else if (!erro()) {
-        <p class="empty">{{ 'comum.carregando' | transloco }}</p>
+        <div class="skeleton" style="height: 120px"></div>
+        <div class="skeleton" style="height: 180px"></div>
       }
     </section>
   `,
@@ -157,9 +174,9 @@ export class RequestDetailPage implements OnInit {
     const s = this.solicitacao();
     return s ? classeStatusSolicitacao(s.status) : '';
   });
-  protected readonly percentual = computed(() => {
+  protected readonly segmentos = computed(() => {
     const p = this.solicitacao()?.progresso;
-    return p && p.obrigatoriosTotal > 0 ? Math.round((p.obrigatoriosConcluidos / p.obrigatoriosTotal) * 100) : 0;
+    return p ? Array.from({ length: p.obrigatoriosTotal }, (_, i) => i < p.obrigatoriosConcluidos) : [];
   });
   protected readonly eventos = computed(() => [...(this.solicitacao()?.eventos ?? [])].reverse());
 
@@ -173,6 +190,22 @@ export class RequestDetailPage implements OnInit {
 
   protected classeItem(item: ItemSolicitacao): string {
     return classeStatusItem(item.status);
+  }
+
+  /** Cor do ponto na linha do tempo: verde para o que fecha etapa, azul para envio do cliente, âmbar para link. */
+  protected pontoEvento(evento: EventoSolicitacao): string {
+    switch (evento.tipo) {
+      case 'SOLICITACAO_COMPLETA':
+        return 'timeline__dot--ok';
+      case 'ARQUIVO_ENVIADO':
+      case 'RESPOSTA_ENVIADA':
+        return 'timeline__dot--info';
+      case 'LINK_RENOVADO':
+      case 'LINK_REVOGADO':
+        return 'timeline__dot--warn';
+      default:
+        return '';
+    }
   }
 
   protected async renovar(): Promise<void> {

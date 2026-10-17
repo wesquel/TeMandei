@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { Icon } from '@design/icon';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { ApiError } from '../core/api-error';
 import { Cliente, ClienteResumo, ClientsApi, ModeloResumo, RequestsApi, SolicitacaoComLink, TemplatesApi } from '../core/api';
@@ -8,10 +9,10 @@ import { formatarTelefone } from '../shared/phone';
 /** Nova solicitação: cliente, contato, modelo e prazo. Ao criar, mostra o link para copiar ou mandar pelo WhatsApp. */
 @Component({
   selector: 'app-request-new-page',
-  imports: [RouterLink, TranslocoPipe],
+  imports: [RouterLink, TranslocoPipe, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="page page--narrow">
+    <section class="page">
       <header class="page-header">
         <div class="page-header__text">
           <h1>{{ 'solicitacaoNova.titulo' | transloco }}</h1>
@@ -20,29 +21,33 @@ import { formatarTelefone } from '../shared/phone';
       </header>
 
       @if (criada(); as resultado) {
-        <div class="card stack">
-          <p class="alert alert--ok" role="status">{{ 'solicitacaoNova.criada' | transloco }}</p>
+        <div class="card stack narrow">
+          <div class="done-banner" role="status">
+            <app-icon name="circle-check" [size]="24" />
+            <div><strong>{{ 'solicitacaoNova.criada' | transloco }}</strong>{{ 'solicitacaoNova.criadaTexto' | transloco }}</div>
+          </div>
           <div class="stack-sm">
             <span class="field__label">{{ 'solicitacaoNova.linkDoCliente' | transloco }}</span>
             <div class="copy-box">
               <code>{{ resultado.link }}</code>
               <button class="btn btn--secondary btn--sm" type="button" (click)="copiar(resultado.link)">
-                {{ (copiado() ? 'comum.copiado' : 'comum.copiar') | transloco }}
+                <app-icon [name]="copiado() ? 'check' : 'copy'" [size]="15" />{{ (copiado() ? 'comum.copiado' : 'comum.copiar') | transloco }}
               </button>
             </div>
             <p class="text-sm text-muted">{{ 'solicitacaoNova.linkAviso' | transloco }}</p>
           </div>
           <div class="actions">
             @if (linkWhatsapp(); as url) {
-              <a class="btn btn--primary" [href]="url" target="_blank" rel="noopener">{{ 'solicitacaoNova.whatsapp' | transloco }}</a>
+              <a class="btn btn--primary" [href]="url" target="_blank" rel="noopener"><app-icon name="message-circle" />{{ 'solicitacaoNova.whatsapp' | transloco }}</a>
             }
             <a class="btn btn--secondary" [routerLink]="['/solicitacoes', resultado.solicitacao.id]">
-              {{ 'solicitacaoNova.verSolicitacao' | transloco }}
+              <app-icon name="eye" />{{ 'solicitacaoNova.verSolicitacao' | transloco }}
             </a>
             <button class="btn btn--link" type="button" (click)="outra()">{{ 'solicitacaoNova.criarOutra' | transloco }}</button>
           </div>
         </div>
       } @else {
+        <div class="split">
         <form class="card stack" (submit)="$event.preventDefault(); criar()">
           @if (erro()) {
             <p class="alert alert--erro" role="alert">{{ erro() }}</p>
@@ -50,8 +55,11 @@ import { formatarTelefone } from '../shared/phone';
 
           <div class="field">
             <label class="field__label" for="busca">{{ 'solicitacaoNova.cliente' | transloco }}</label>
-            <input id="busca" class="field__input" type="search" autocomplete="off" [value]="busca()"
-                   [placeholder]="'solicitacaoNova.buscarCliente' | transloco" (input)="aoDigitar($any($event.target).value)" />
+            <div class="input-group">
+              <app-icon name="search" />
+              <input id="busca" class="field__input" type="search" autocomplete="off" [value]="busca()"
+                     [placeholder]="'solicitacaoNova.buscarCliente' | transloco" (input)="aoDigitar($any($event.target).value)" />
+            </div>
             <select id="cliente" class="field__input" [attr.aria-label]="'solicitacaoNova.cliente' | transloco"
                     (change)="escolherCliente($any($event.target).value)">
               <option value="" [selected]="!clienteId()">{{ 'solicitacaoNova.escolhaCliente' | transloco }}</option>
@@ -121,11 +129,38 @@ import { formatarTelefone } from '../shared/phone';
 
           <div class="actions">
             <button class="btn btn--primary" type="submit" [disabled]="!podeCriar() || salvando()">
-              {{ (salvando() ? 'comum.salvando' : 'solicitacaoNova.criar') | transloco }}
+              <app-icon name="send" />{{ (salvando() ? 'comum.salvando' : 'solicitacaoNova.criar') | transloco }}
             </button>
             <a class="btn btn--link" routerLink="/solicitacoes">{{ 'comum.cancelar' | transloco }}</a>
           </div>
         </form>
+
+        <aside class="card stack summary-card" aria-label="{{ 'solicitacaoNova.resumo' | transloco }}">
+          <h2>{{ 'solicitacaoNova.resumo' | transloco }}</h2>
+          <dl class="summary-list">
+            <div>
+              <dt><app-icon name="briefcase" [size]="16" />{{ 'solicitacaoNova.cliente' | transloco }}</dt>
+              <dd>{{ clienteNome() || '—' }}</dd>
+            </div>
+            <div>
+              <dt><app-icon name="user" [size]="16" />{{ 'solicitacaoNova.contato' | transloco }}</dt>
+              <dd>{{ contatoNome() || '—' }}</dd>
+            </div>
+            <div>
+              <dt><app-icon name="list-checks" [size]="16" />{{ 'solicitacaoNova.modelo' | transloco }}</dt>
+              <dd>
+                @if (modelo(); as m) {
+                  {{ m.nome }}<span class="text-sm text-muted"> · {{ 'solicitacaoNova.itensDias' | transloco: { itens: m.totalItens, dias: m.prazoPadraoDias } }}</span>
+                } @else { — }
+              </dd>
+            </div>
+          </dl>
+          <p class="note note--muted">
+            <app-icon name="lock" [size]="18" />
+            <span>{{ 'solicitacaoNova.dicaLink' | transloco }}</span>
+          </p>
+        </aside>
+        </div>
       }
     </section>
   `,
@@ -153,6 +188,8 @@ export class RequestNewPage implements OnInit {
   protected readonly criada = signal<SolicitacaoComLink | null>(null);
   protected readonly copiado = signal(false);
 
+  protected readonly clienteNome = computed(() => this.cliente()?.nome ?? '');
+  protected readonly contatoNome = computed(() => this.cliente()?.contatos.find((c) => c.id === this.contatoId())?.nome ?? '');
   protected readonly modelo = computed(() =>
     [...this.proprios(), ...this.biblioteca()].find((m) => m.id === this.modeloId()) ?? null,
   );

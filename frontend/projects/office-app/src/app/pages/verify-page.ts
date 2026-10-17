@@ -4,14 +4,15 @@ import { Router } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { ApiError } from '../core/api-error';
 import { AuthService } from '../core/auth.service';
+import { AuthBrand, AuthPoints } from '../shared/auth-layout';
 
 @Component({
   selector: 'app-verify-page',
-  imports: [ReactiveFormsModule, TranslocoPipe],
+  imports: [ReactiveFormsModule, TranslocoPipe, AuthBrand, AuthPoints],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="auth-page">
-      <span class="auth-page__brand">Coleta</span>
+      <app-auth-brand />
       <form class="card auth-card" [formGroup]="form" (ngSubmit)="verificar()" novalidate>
         <header class="auth-card__header">
           <h1>{{ 'auth.verificacao.titulo' | transloco }}</h1>
@@ -48,6 +49,7 @@ import { AuthService } from '../core/auth.service';
           <button class="btn btn--link" type="button" (click)="sair()">{{ 'comum.sair' | transloco }}</button>
         </div>
       </form>
+      <app-auth-points />
     </main>
   `,
 })

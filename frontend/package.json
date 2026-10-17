@@ -7,7 +7,8 @@
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
-    "i18n:check": "node tools/check-i18n.mjs"
+    "i18n:check": "node tools/check-i18n.mjs",
+    "icons": "node tools/gen-icons.mjs"
   },
   "private": true,
   "packageManager": "npm@11.12.1",
@@ -31,6 +32,7 @@
     "@angular/cli": "^22.2.3",
     "@angular/compiler-cli": "^22.2.0",
     "@types/qrcode": "^1.5.6",
+    "lucide-static": "^1.58.0",
     "prettier": "^3.8.1",
     "typescript": "~6.0.2"
   }

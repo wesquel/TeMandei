@@ -1,7 +1,13 @@
 const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+const plain = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export function formatMoney(value: number): string {
   return money.format(value);
+}
+
+/** "1.234,56" (sem o símbolo: o campo já mostra o prefixo R$). */
+export function formatMoneyPlain(value: number): string {
+  return plain.format(value);
 }
 
 /** "2026-11-12" -> "12/11/2026" (sem passar por Date, para não deslocar o dia pelo fuso). */
@@ -53,4 +59,21 @@ export function nameWithExtension(file: File): string {
   }
   const extension = TYPE_EXTENSION[file.type];
   return extension ? `${name}.${extension}` : name;
+}
+
+/** Iniciais para o avatar: "Ana Contabilidade" -> "AC". */
+export function initials(name: string): string {
+  const words = name.split(/\s+/).filter((w) => /^\p{L}/u.test(w));
+  return ((words[0]?.[0] ?? '') + (words.length > 1 ? words[words.length - 1][0] : words[0]?.[1] ?? '')).toUpperCase();
+}
+
+/** "2026-11-12" -> "12/11" (curto, para o resumo). */
+export function formatDateShort(iso: string): string {
+  const [, month, day] = iso.split('-');
+  return `${day}/${month}`;
+}
+
+/** Verdadeiro se a data (AAAA-MM-DD) já passou, no fuso do aparelho. */
+export function isPast(iso: string): boolean {
+  return iso < new Date().toLocaleDateString('sv-SE');
 }

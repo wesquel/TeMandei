@@ -4,16 +4,18 @@ import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { ApiError } from '../core/api-error';
 import { AuthService } from '../core/auth.service';
+import { AuthBrand, AuthPoints } from '../shared/auth-layout';
+import { Icon } from '@design/icon';
 
 type Campo = 'nomeEscritorio' | 'nome' | 'email' | 'senha';
 
 @Component({
   selector: 'app-register-page',
-  imports: [ReactiveFormsModule, RouterLink, TranslocoPipe],
+  imports: [ReactiveFormsModule, RouterLink, TranslocoPipe, AuthBrand, AuthPoints, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="auth-page">
-      <span class="auth-page__brand">Coleta</span>
+      <app-auth-brand />
       <form class="card auth-card" [formGroup]="form" (ngSubmit)="criar()" novalidate>
         <header class="auth-card__header">
           <h1>{{ 'auth.cadastro.titulo' | transloco }}</h1>
@@ -43,8 +45,11 @@ type Campo = 'nomeEscritorio' | 'nome' | 'email' | 'senha';
 
         <div class="field" [class.field--error]="invalido('email')">
           <label class="field__label" for="email">{{ 'auth.cadastro.email' | transloco }}</label>
-          <input id="email" class="field__input" type="email" formControlName="email"
+          <div class="input-group">
+            <app-icon name="mail" />
+            <input id="email" class="field__input" type="email" formControlName="email"
                  autocomplete="username" inputmode="email" />
+          </div>
           @if (invalido('email')) {
             <span class="field__error">{{ mensagem('email', 'auth.cadastro.emailInvalido') }}</span>
           }
@@ -53,8 +58,11 @@ type Campo = 'nomeEscritorio' | 'nome' | 'email' | 'senha';
         <div class="field" [class.field--error]="invalido('senha')">
           <label class="field__label" for="senha">{{ 'auth.cadastro.senha' | transloco }}</label>
           <span class="field__hint">{{ 'auth.cadastro.dicaSenha' | transloco }}</span>
-          <input id="senha" class="field__input" type="password" formControlName="senha"
+          <div class="input-group">
+            <app-icon name="lock" />
+            <input id="senha" class="field__input" type="password" formControlName="senha"
                  autocomplete="new-password" />
+          </div>
           @if (invalido('senha')) {
             <span class="field__error">{{ mensagem('senha', 'auth.cadastro.senhaCurta') }}</span>
           }
@@ -69,6 +77,7 @@ type Campo = 'nomeEscritorio' | 'nome' | 'email' | 'senha';
           <a routerLink="/entrar">{{ 'auth.cadastro.entrar' | transloco }}</a>
         </p>
       </form>
+      <app-auth-points />
     </main>
   `,
 })

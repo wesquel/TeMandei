@@ -3,10 +3,11 @@ import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ApiError } from '../core/api-error';
 import { ModeloResumo, TemplatesApi } from '../core/api';
+import { Icon } from '@design/icon';
 
 @Component({
   selector: 'app-templates-list-page',
-  imports: [RouterLink, TranslocoPipe],
+  imports: [Icon, RouterLink, TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="page">
@@ -30,7 +31,10 @@ import { ModeloResumo, TemplatesApi } from '../core/api';
 
       <div class="table-wrap">
         @if (meus().length === 0) {
-          <p class="empty">{{ 'modelos.vazio' | transloco }}</p>
+          <div class="empty-state">
+              <span class="empty-state__icon"><app-icon name="list-checks" [size]="28" /></span>
+              <p>{{ 'modelos.vazio' | transloco }}</p>
+            </div>
         } @else {
           <table class="table">
             <thead>
@@ -51,7 +55,7 @@ import { ModeloResumo, TemplatesApi } from '../core/api';
                       <span class="pill" style="margin-left: 8px">{{ 'modelos.arquivado' | transloco }}</span>
                     }
                   </td>
-                  <td><span class="pill pill--enviado">{{ 'modelos.categorias.' + modelo.categoria | transloco }}</span></td>
+                  <td><span class="tag">{{ 'modelos.categorias.' + modelo.categoria | transloco }}</span></td>
                   <td>{{ modelo.totalItens }}</td>
                   <td>{{ 'modelos.prazoDias' | transloco: { n: modelo.prazoPadraoDias } }}</td>
                   <td>

@@ -2,8 +2,13 @@
 .client-page {
   max-width: 640px;
   margin: 0 auto;
-  padding: 24px 16px 64px;
+  padding: 20px 16px 64px;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 18px;
+}
+
+.summary h1 {
+  font: 600 26px/1.2 var(--font-display);
+  letter-spacing: -0.015em;
 }

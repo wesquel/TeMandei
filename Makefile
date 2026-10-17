@@ -1,4 +1,4 @@
-.PHONY: help up down logs reset-db backend front build test front-install front-build front-client check e2e measure secrets scan hooks
+.PHONY: help up down logs reset-db backend front build test front-install front-build front-client check e2e measure demo secrets scan hooks
 
 help:
 	@echo "make up        sobe Postgres, Mailpit e o gateway Nginx (requer Docker em execucao)"
@@ -11,6 +11,7 @@ help:
 	@echo "make check     build + testes + regras de arquitetura (use antes de cada commit)"
 	@echo "make front-client  sobe a pagina do cliente final (http://localhost:4201/r/<token>)"
 	@echo "make e2e       fluxos completos no navegador (requer make up, backend, make front e make front-client em execucao)"
+	@echo "make demo      cria um escritorio de demonstracao com clientes e pedidos em varios estados (demo@coleta.local)"
 	@echo "make measure   mede a pagina do cliente final com rede e CPU reduzidas (requer make up e backend)"
 	@echo "make secrets   procura segredos no historico e nos arquivos (gitleaks via Docker)"
 	@echo "make scan      varre dependencias (Maven e npm) com Trivy via Docker; falha se houver HIGH/CRITICAL"
@@ -36,6 +37,9 @@ front:
 
 front-client:
 	cd frontend && npx ng serve client-page
+
+demo:
+	node e2e/seed-demo.mjs
 
 measure:
 	cd frontend && npx ng build client-page

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { Icon } from '@design/icon';
 import { ApiError, ItemStatus, PublicFile, PublicItem, putFile } from './api';
-import { extensionOf, formatMoney, formatSize, nameWithExtension, parseMoney } from './format';
+import { extensionOf, formatMoneyPlain, formatSize, nameWithExtension, parseMoney } from './format';
 import { Session } from './session';
 
 interface UploadJob {
@@ -34,26 +35,35 @@ let jobSequence = 0;
 @Component({
   selector: 'app-item',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [Icon],
   template: `
-    <article class="item-card" [attr.aria-labelledby]="'titulo-' + item().id">
+    <article
+      class="item-card"
+      [class.item-card--ok]="item().status === 'ACEITO'"
+      [class.item-card--fix]="item().status === 'CORRECAO_PEDIDA'"
+      [attr.aria-labelledby]="'titulo-' + item().id"
+    >
       <div class="item-card__bar">
         <h3 [id]="'titulo-' + item().id">{{ item().titulo }}</h3>
         <span [class]="'pill ' + pillClass()">{{ pillLabel() }}</span>
       </div>
-      <p class="text-sm text-muted">
-        {{ item().obrigatorio ? 'Obrigatório' : 'Opcional' }}
+      <p class="item-card__tags">
+        <span>{{ item().obrigatorio ? 'Obrigatório' : 'Opcional' }}</span>
         @if (item().sensivel) {
-          · Documento sensível: só o escritório vê.
+          <span><app-icon name="lock" [size]="14" />Só o escritório vê</span>
         }
       </p>
       @if (item().instrucao) {
-        <p>{{ item().instrucao }}</p>
+        <p class="item-card__instruction">{{ item().instrucao }}</p>
       }
       @if (item().status === 'CORRECAO_PEDIDA' && item().motivoCorrecao) {
-        <p class="alert alert--erro">O escritório pediu uma correção: {{ item().motivoCorrecao }}</p>
+        <p class="note note--fix">
+          <app-icon name="circle-alert" [size]="18" />
+          <span><strong>O escritório pediu uma correção:</strong> {{ item().motivoCorrecao }}</span>
+        </p>
       }
       @if (item().status === 'NAO_SE_APLICA' && item().motivoNaoSeAplica) {
-        <p class="text-sm text-muted">Você avisou: “{{ item().motivoNaoSeAplica }}”</p>
+        <p class="note note--muted"><app-icon name="ban" [size]="18" /><span>Você avisou: “{{ item().motivoNaoSeAplica }}”</span></p>
       }
 
       @if (item().tipo === 'TEXTO') {
@@ -66,12 +76,13 @@ let jobSequence = 0;
             [value]="item().respostaTexto ?? ''"
             [disabled]="locked()"
             maxlength="4000"
+            rows="3"
           ></textarea>
         </div>
         @if (!locked()) {
           <div class="actions">
             <button type="button" class="btn btn--primary" [disabled]="busy()" (click)="saveText(text.value)">
-              Salvar resposta
+              <app-icon name="check" />Salvar resposta
             </button>
           </div>
         }
@@ -80,20 +91,23 @@ let jobSequence = 0;
       @if (item().tipo === 'VALOR') {
         <div class="field">
           <label class="field__label" [for]="'valor-' + item().id">Valor em reais</label>
-          <input
-            #value
-            class="field__input"
-            [id]="'valor-' + item().id"
-            inputmode="decimal"
-            placeholder="0,00"
-            [value]="moneyText()"
-            [disabled]="locked()"
-          />
+          <div class="input-group">
+            <span class="input-addon" aria-hidden="true">R$</span>
+            <input
+              #value
+              class="field__input"
+              [id]="'valor-' + item().id"
+              inputmode="decimal"
+              placeholder="0,00"
+              [value]="moneyText()"
+              [disabled]="locked()"
+            />
+          </div>
         </div>
         @if (!locked()) {
           <div class="actions">
             <button type="button" class="btn btn--primary" [disabled]="busy()" (click)="saveMoney(value.value)">
-              Salvar valor
+              <app-icon name="check" />Salvar valor
             </button>
           </div>
         }
@@ -114,7 +128,7 @@ let jobSequence = 0;
         @if (!locked()) {
           <div class="actions">
             <button type="button" class="btn btn--primary" [disabled]="busy()" (click)="saveDate(date.value)">
-              Salvar data
+              <app-icon name="check" />Salvar data
             </button>
           </div>
         }
@@ -135,47 +149,66 @@ let jobSequence = 0;
           <ul class="file-list" aria-label="Arquivos enviados">
             @for (file of item().arquivos; track file.id) {
               <li class="file-row">
-                <span class="file-row__name">{{ file.nome }} <span class="text-muted text-sm">({{ size(file) }})</span></span>
+                <app-icon name="file-text" [size]="20" />
+                <span class="file-row__name">{{ file.nome }}<span class="file-row__size">{{ size(file) }}</span></span>
                 @if (!locked()) {
-                  <button type="button" class="btn btn--link" [disabled]="busy()" (click)="removeFile(file)">Remover</button>
+                  <button type="button" class="btn btn--link" [disabled]="busy()" (click)="removeFile(file)">
+                    <app-icon name="trash-2" [size]="16" />Remover
+                  </button>
                 }
               </li>
             }
           </ul>
         }
         @for (job of jobs(); track job.key) {
-          <div class="file-row file-row--job" role="status">
+          <div class="file-row file-row--job" [class.file-row--error]="job.state === 'erro'" role="status">
+            <app-icon [name]="job.state === 'erro' ? 'circle-alert' : 'upload'" [size]="20" />
             <span class="file-row__name">{{ job.name }}</span>
             @if (job.state === 'enviando') {
+              <span class="text-sm text-muted">{{ job.progress }}%</span>
               <span class="progress" aria-hidden="true"><span [style.width.%]="job.progress"></span></span>
-              <span class="text-sm text-muted">Enviando… {{ job.progress }}%</span>
             } @else {
               <span class="text-sm file-row__error">{{ job.error }}</span>
               <span class="actions">
-                <button type="button" class="btn btn--secondary btn--sm" (click)="retry(job)">Tentar de novo</button>
+                <button type="button" class="btn btn--secondary btn--sm" (click)="retry(job)"><app-icon name="refresh-cw" [size]="15" />Tentar de novo</button>
                 <button type="button" class="btn btn--link" (click)="dismiss(job)">Descartar</button>
               </span>
             }
           </div>
         }
         @if (!locked()) {
-          <div class="actions">
+          <div
+            class="dropzone"
+            [class.dropzone--compact]="item().arquivos.length > 0"
+            [class.dropzone--over]="over()"
+            (dragover)="dragOver($event)"
+            (dragleave)="over.set(false)"
+            (drop)="drop($event)"
+          >
             <input #picker type="file" hidden multiple [accept]="accept()" (change)="pick(picker)" />
             <input #camera type="file" hidden accept="image/*" capture="environment" (change)="pick(camera)" />
-            <button type="button" class="btn btn--primary" (click)="picker.click()">Escolher arquivos</button>
-            <button type="button" class="btn btn--secondary" (click)="camera.click()">Tirar foto</button>
+            <div class="dropzone__actions">
+              @if (item().arquivos.length === 0) {
+                <button type="button" class="btn btn--primary" (click)="picker.click()"><app-icon name="file-up" />Escolher arquivos</button>
+              } @else {
+                <button type="button" class="btn btn--secondary" (click)="picker.click()"><app-icon name="plus" />Adicionar mais</button>
+              }
+              <button type="button" class="btn btn--secondary" (click)="camera.click()"><app-icon name="camera" />Tirar foto</button>
+            </div>
+            @if (item().arquivos.length === 0) {
+              <p class="dropzone__hint">Até {{ maxSize() }} por arquivo. Aceitamos {{ accepted() }}.</p>
+            }
           </div>
-          <p class="text-sm text-muted">Até {{ maxSize() }} por arquivo. Aceitamos {{ accepted() }}.</p>
         }
       }
 
       @if (error()) {
-        <p class="alert alert--erro" role="alert">{{ error() }}</p>
+        <p class="note note--fix" role="alert"><app-icon name="circle-alert" [size]="18" /><span>{{ error() }}</span></p>
       }
 
       @if (!locked() && !askingReason() && item().status !== 'NAO_SE_APLICA') {
         <div>
-          <button type="button" class="btn btn--link" (click)="askingReason.set(true)">Não se aplica a mim</button>
+          <button type="button" class="link-btn" (click)="askingReason.set(true)">Não se aplica a mim</button>
         </div>
       }
       @if (askingReason()) {
@@ -200,13 +233,14 @@ export class ItemCard {
   protected readonly error = signal<string | null>(null);
   protected readonly busy = signal(false);
   protected readonly askingReason = signal(false);
+  protected readonly over = signal(false);
 
   protected readonly locked = computed(() => this.readonly() || this.item().status === 'ACEITO');
   protected readonly pillLabel = computed(() => STATUS_LABEL[this.item().status]);
   protected readonly pillClass = computed(() => STATUS_CLASS[this.item().status]);
   protected readonly moneyText = computed(() => {
     const value = this.item().respostaValor;
-    return value === null ? '' : formatMoney(Number(value));
+    return value === null ? '' : formatMoneyPlain(Number(value));
   });
   protected readonly takesFiles = computed(() => {
     const item = this.item();
@@ -291,6 +325,21 @@ export class ItemCard {
   protected pick(input: HTMLInputElement): void {
     const files = Array.from(input.files ?? []);
     input.value = '';
+    this.add(files);
+  }
+
+  protected dragOver(event: DragEvent): void {
+    event.preventDefault();
+    this.over.set(true);
+  }
+
+  protected drop(event: DragEvent): void {
+    event.preventDefault();
+    this.over.set(false);
+    this.add(Array.from(event.dataTransfer?.files ?? []));
+  }
+
+  private add(files: File[]): void {
     this.error.set(null);
     for (const file of files) {
       this.start(file);

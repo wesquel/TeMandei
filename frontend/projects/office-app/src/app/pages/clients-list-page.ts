@@ -1,13 +1,15 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { Icon } from '@design/icon';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ApiError } from '../core/api-error';
 import { ClientsApi, ClienteResumo, Pagina, Situacao } from '../core/api';
+import { iniciais } from '../shared/formato';
 import { formatarTelefone } from '../shared/phone';
 
 @Component({
   selector: 'app-clients-list-page',
-  imports: [RouterLink, TranslocoPipe],
+  imports: [RouterLink, TranslocoPipe, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="page">
@@ -17,16 +19,19 @@ import { formatarTelefone } from '../shared/phone';
           <p class="text-muted">{{ 'clientes.subtitulo' | transloco }}</p>
         </div>
         <div class="actions">
-          <a class="btn btn--secondary" routerLink="/clientes/importar">{{ 'clientes.importar' | transloco }}</a>
-          <a class="btn btn--primary" routerLink="/clientes/novo">{{ 'clientes.novo' | transloco }}</a>
+          <a class="btn btn--secondary" routerLink="/clientes/importar"><app-icon name="file-up" />{{ 'clientes.importar' | transloco }}</a>
+          <a class="btn btn--primary" routerLink="/clientes/novo"><app-icon name="plus" />{{ 'clientes.novo' | transloco }}</a>
         </div>
       </header>
 
       <div class="toolbar">
         <div class="field field--grow">
           <label class="field__label" for="busca">{{ 'clientes.buscar' | transloco }}</label>
-          <input id="busca" class="field__input" type="search" [value]="busca()"
-                 [placeholder]="'clientes.buscarDica' | transloco" (input)="aoDigitar($any($event.target).value)" />
+          <div class="input-group">
+            <app-icon name="search" />
+            <input id="busca" class="field__input" type="search" [value]="busca()"
+                   [placeholder]="'clientes.buscarDica' | transloco" (input)="aoDigitar($any($event.target).value)" />
+          </div>
         </div>
         <div class="field">
           <label class="field__label" for="etiqueta">{{ 'clientes.etiqueta' | transloco }}</label>
@@ -54,7 +59,13 @@ import { formatarTelefone } from '../shared/phone';
       <div class="table-wrap">
         @if (resultado(); as page) {
           @if (page.itens.length === 0) {
-            <p class="empty">{{ (temFiltro() ? 'clientes.nenhumEncontrado' : 'clientes.vazio') | transloco }}</p>
+            <div class="empty-state">
+              <span class="empty-state__icon"><app-icon [name]="temFiltro() ? 'search' : 'briefcase'" [size]="28" /></span>
+              <h3>{{ (temFiltro() ? 'clientes.nenhumEncontrado' : 'clientes.vazio') | transloco }}</h3>
+              @if (!temFiltro()) {
+                <a class="btn btn--primary" routerLink="/clientes/novo"><app-icon name="plus" />{{ 'clientes.novo' | transloco }}</a>
+              }
+            </div>
           } @else {
             <table class="table">
               <thead>
@@ -68,15 +79,18 @@ import { formatarTelefone } from '../shared/phone';
                 @for (cliente of page.itens; track cliente.id) {
                   <tr>
                     <td>
-                      <a [routerLink]="['/clientes', cliente.id]">{{ cliente.nome }}</a>
-                      @if (cliente.arquivado) {
-                        <span class="pill" style="margin-left: 8px">{{ 'clientes.arquivado' | transloco }}</span>
-                      }
+                      <span class="cell-person">
+                        <span class="avatar avatar--sm" aria-hidden="true">{{ iniciais(cliente.nome) }}</span>
+                        <a [routerLink]="['/clientes', cliente.id]">{{ cliente.nome }}</a>
+                        @if (cliente.arquivado) {
+                          <span class="pill pill--plain">{{ 'clientes.arquivado' | transloco }}</span>
+                        }
+                      </span>
                     </td>
                     <td>
                       <span class="pill-list">
                         @for (tag of cliente.etiquetas; track tag) {
-                          <span class="pill pill--enviado">{{ tag }}</span>
+                          <span class="tag">{{ tag }}</span>
                         }
                       </span>
                     </td>
@@ -143,6 +157,10 @@ export class ClientsListPage implements OnInit {
       // As etiquetas só alimentam o filtro; a lista funciona sem elas.
     }
     await this.carregar();
+  }
+
+  protected iniciais(nome: string): string {
+    return iniciais(nome);
   }
 
   protected telefone(valor: string | null): string {

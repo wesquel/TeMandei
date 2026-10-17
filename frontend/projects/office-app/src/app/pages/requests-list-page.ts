@@ -1,14 +1,16 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { Icon } from '@design/icon';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ApiError } from '../core/api-error';
 import { Pagina, RequestsApi, ResumoSolicitacao } from '../core/api';
+import { iniciais } from '../shared/formato';
 import { classeStatusSolicitacao } from '../shared/status';
 
 @Component({
   selector: 'app-requests-list-page',
-  imports: [RouterLink, TranslocoPipe, DatePipe],
+  imports: [RouterLink, TranslocoPipe, DatePipe, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="page">
@@ -18,7 +20,7 @@ import { classeStatusSolicitacao } from '../shared/status';
           <p class="text-muted">{{ 'solicitacoes.subtitulo' | transloco }}</p>
         </div>
         <div class="actions">
-          <a class="btn btn--primary" routerLink="/solicitacoes/nova">{{ 'solicitacoes.nova' | transloco }}</a>
+          <a class="btn btn--primary" routerLink="/solicitacoes/nova"><app-icon name="plus" />{{ 'solicitacoes.nova' | transloco }}</a>
         </div>
       </header>
 
@@ -41,13 +43,18 @@ import { classeStatusSolicitacao } from '../shared/status';
       <div class="table-wrap">
         @if (resultado(); as page) {
           @if (page.itens.length === 0) {
-            <p class="empty">{{ (status() ? 'solicitacoes.nenhumaComFiltro' : 'solicitacoes.vazio') | transloco }}</p>
+            <div class="empty-state">
+              <span class="empty-state__icon"><app-icon name="inbox" [size]="28" /></span>
+              <h3>{{ (status() ? 'solicitacoes.nenhumaComFiltro' : 'solicitacoes.vazio') | transloco }}</h3>
+              @if (!status()) {
+                <a class="btn btn--primary" routerLink="/solicitacoes/nova"><app-icon name="plus" />{{ 'solicitacoes.nova' | transloco }}</a>
+              }
+            </div>
           } @else {
             <table class="table">
               <thead>
                 <tr>
                   <th>{{ 'solicitacoes.colTitulo' | transloco }}</th>
-                  <th>{{ 'solicitacoes.colCliente' | transloco }}</th>
                   <th>{{ 'solicitacoes.colPrazo' | transloco }}</th>
                   <th>{{ 'solicitacoes.colProgresso' | transloco }}</th>
                   <th>{{ 'solicitacoes.colStatus' | transloco }}</th>
@@ -56,10 +63,24 @@ import { classeStatusSolicitacao } from '../shared/status';
               <tbody>
                 @for (item of page.itens; track item.id) {
                   <tr>
-                    <td><a [routerLink]="['/solicitacoes', item.id]">{{ item.titulo }}</a></td>
-                    <td>{{ item.clienteNome }}</td>
+                    <td>
+                      <span class="cell-person">
+                        <span class="avatar avatar--sm" aria-hidden="true">{{ iniciais(item.clienteNome) }}</span>
+                        <span class="row__main">
+                          <a [routerLink]="['/solicitacoes', item.id]">{{ item.titulo }}</a>
+                          <span class="row__sub">{{ item.clienteNome }}</span>
+                        </span>
+                      </span>
+                    </td>
                     <td>{{ item.prazo | date: 'dd/MM/yyyy' }}</td>
-                    <td>{{ item.obrigatoriosConcluidos }}/{{ item.obrigatoriosTotal }}</td>
+                    <td>
+                      <span class="cell-progress" [attr.aria-label]="item.obrigatoriosConcluidos + '/' + item.obrigatoriosTotal">
+                        <span class="segments">
+                          @for (feito of segmentos(item); track $index) { <span [class.is-done]="feito"></span> }
+                        </span>
+                        <span class="text-sm text-muted">{{ item.obrigatoriosConcluidos }}/{{ item.obrigatoriosTotal }}</span>
+                      </span>
+                    </td>
                     <td><span [class]="'pill ' + classe(item)">{{ 'solicitacoes.status.' + item.status | transloco }}</span></td>
                   </tr>
                 }
@@ -107,6 +128,14 @@ export class RequestsListPage implements OnInit {
 
   ngOnInit(): Promise<void> {
     return this.carregar();
+  }
+
+  protected iniciais(nome: string): string {
+    return iniciais(nome);
+  }
+
+  protected segmentos(item: ResumoSolicitacao): boolean[] {
+    return Array.from({ length: item.obrigatoriosTotal }, (_, i) => i < item.obrigatoriosConcluidos);
   }
 
   protected classe(item: ResumoSolicitacao): string {

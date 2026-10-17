@@ -4,14 +4,16 @@ import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ApiError } from '../core/api-error';
 import { AuthService } from '../core/auth.service';
+import { AuthBrand, AuthPoints } from '../shared/auth-layout';
+import { Icon } from '@design/icon';
 
 @Component({
   selector: 'app-login-page',
-  imports: [ReactiveFormsModule, RouterLink, TranslocoPipe],
+  imports: [ReactiveFormsModule, RouterLink, TranslocoPipe, AuthBrand, AuthPoints, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="auth-page">
-      <span class="auth-page__brand">Coleta</span>
+      <app-auth-brand />
       <form class="card auth-card" [formGroup]="form" (ngSubmit)="entrar()" novalidate>
         <header class="auth-card__header">
           <h1>{{ 'auth.login.titulo' | transloco }}</h1>
@@ -24,8 +26,11 @@ import { AuthService } from '../core/auth.service';
 
         <div class="field" [class.field--error]="invalido('email')">
           <label class="field__label" for="email">{{ 'auth.login.email' | transloco }}</label>
-          <input id="email" class="field__input" type="email" formControlName="email"
+          <div class="input-group">
+            <app-icon name="mail" />
+            <input id="email" class="field__input" type="email" formControlName="email"
                  autocomplete="username" inputmode="email" autofocus />
+          </div>
           @if (invalido('email')) {
             <span class="field__error">{{ 'auth.login.emailInvalido' | transloco }}</span>
           }
@@ -33,8 +38,11 @@ import { AuthService } from '../core/auth.service';
 
         <div class="field" [class.field--error]="invalido('senha')">
           <label class="field__label" for="senha">{{ 'auth.login.senha' | transloco }}</label>
-          <input id="senha" class="field__input" type="password" formControlName="senha"
+          <div class="input-group">
+            <app-icon name="lock" />
+            <input id="senha" class="field__input" type="password" formControlName="senha"
                  autocomplete="current-password" />
+          </div>
           @if (invalido('senha')) {
             <span class="field__error">{{ 'auth.login.senhaObrigatoria' | transloco }}</span>
           }
@@ -49,6 +57,7 @@ import { AuthService } from '../core/auth.service';
           <a routerLink="/cadastrar">{{ 'auth.login.criarConta' | transloco }}</a>
         </p>
       </form>
+      <app-auth-points />
     </main>
   `,
 })

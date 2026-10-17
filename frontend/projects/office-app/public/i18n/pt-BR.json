@@ -85,22 +85,19 @@
       "usarRecuperacao": "Usar um código de recuperação",
       "usarApp": "Usar o código do aplicativo",
       "informeCodigo": "Informe o código."
+    },
+    "marca": {
+      "frase": "O sistema sabe o que foi pedido, o que chegou e o que falta.",
+      "pedir": "Peça os documentos por um link, sem o cliente criar conta.",
+      "receber": "Receba tudo organizado por cliente e por item.",
+      "cobrar": "Cobre só o que falta, no tom do seu escritório."
     }
   },
   "inicio": {
-    "ola": "Olá, {{nome}}",
-    "entrouComo": "Você entrou como {{papel}} ({{email}}).",
     "papelAdmin": "administrador",
     "papelColab": "colaborador",
     "protejaConta": "Proteja a sua conta: ative a verificação em duas etapas.",
-    "ativarAgora": "Ativar agora",
-    "avisoPainel": "O painel “Hoje” chega em breve. Por enquanto, use os atalhos abaixo.",
-    "atalhoSolicitacao": "Nova solicitação",
-    "atalhoSolicitacaoDica": "Peça documentos a um cliente por um link.",
-    "atalhoClientes": "Clientes",
-    "atalhoClientesDica": "Cadastre ou importe os seus clientes.",
-    "atalhoModelos": "Modelos",
-    "atalhoModelosDica": "Listas prontas de documentos para cada situação."
+    "ativarAgora": "Ativar agora"
   },
   "seguranca": {
     "titulo": "Segurança",
@@ -371,7 +368,11 @@
     "whatsapp": "Enviar pelo WhatsApp",
     "verSolicitacao": "Ver solicitação",
     "criarOutra": "Criar outra",
-    "mensagemWhatsapp": "Olá, {{nome}}! Precisamos de alguns documentos ({{titulo}}). Envie por este link, é rápido e seguro: {{link}}"
+    "mensagemWhatsapp": "Olá, {{nome}}! Precisamos de alguns documentos ({{titulo}}). Envie por este link, é rápido e seguro: {{link}}",
+    "criadaTexto": "Agora é só enviar o link ao cliente.",
+    "resumo": "Resumo",
+    "itensDias": "{{itens}} itens · {{dias}} dias",
+    "dicaLink": "O cliente abre o link no celular, sem criar conta nem baixar nada. Só quem tem o link acessa."
   },
   "solicitacao": {
     "voltar": "Solicitações",
@@ -410,6 +411,42 @@
       "RESPOSTA_ENVIADA": "Resposta enviada",
       "ITEM_NAO_SE_APLICA": "Item marcado como não se aplica",
       "SOLICITACAO_COMPLETA": "Todos os itens obrigatórios prontos"
-    }
+    },
+    "andamento": "Andamento",
+    "itensTotal": "{{feitos}} de {{total}} itens no total (obrigatórios e opcionais)."
+  },
+  "hoje": {
+    "bomDia": "Bom dia, {{nome}}.",
+    "boaTarde": "Boa tarde, {{nome}}.",
+    "boaNoite": "Boa noite, {{nome}}.",
+    "nova": "Nova solicitação",
+    "venceHoje": "Vencem hoje",
+    "atrasadas": "Atrasadas",
+    "paraRevisar": "Para revisar",
+    "emAndamento": "Em andamento",
+    "precisaDeVoce": "Precisa de você",
+    "verTodas": "Ver todas",
+    "tudoEmDia": "Tudo em dia",
+    "tudoEmDiaTexto": "Nada atrasado nem esperando a sua conferência. Os clientes estão enviando no ritmo.",
+    "revisar": "Revisar",
+    "abrir": "Abrir",
+    "atrasada1": "Atrasada · {{dias}} dia",
+    "atrasadaN": "Atrasada · {{dias}} dias",
+    "completaRevisar": "Completa · revisar",
+    "venceHojeRotulo": "Vence hoje · {{feitos}} de {{total}}",
+    "venceEm1": "Vence em {{dias}} dia · {{feitos}} de {{total}}",
+    "venceEmN": "Vence em {{dias}} dias · {{feitos}} de {{total}}",
+    "progresso": "{{feitos}} de {{total}}",
+    "boasVindasTitulo": "Vamos pedir o primeiro documento",
+    "boasVindasTexto": "Em três passos o seu cliente recebe um link e envia tudo pelo celular. O que faltar, o sistema cobra.",
+    "passo1": "Cadastre um cliente",
+    "passo1Texto": "Com e-mail ou WhatsApp de quem vai enviar. Dá para importar uma planilha.",
+    "passo1Acao": "Novo cliente",
+    "passo2": "Escolha um modelo",
+    "passo2Texto": "A biblioteca já traz IRPF, fechamento mensal, admissão e abertura de empresa.",
+    "passo2Acao": "Ver modelos",
+    "passo3": "Envie o link",
+    "passo3Texto": "Copie o link ou mande pelo WhatsApp com a mensagem pronta.",
+    "passo3Acao": "Nova solicitação"
   }
 }

@@ -43,10 +43,10 @@ await admin.getByLabel('Seu nome').fill('Ana Silva');
 await admin.getByLabel('E-mail').fill(email);
 await admin.getByLabel('Senha').fill(password);
 await admin.getByRole('button', { name: 'Criar conta' }).click();
-await admin.getByRole('heading', { name: /Olá, Ana Silva/ }).waitFor();
+await admin.getByRole('heading', { name: /(Bom dia|Boa tarde|Boa noite), Ana./ }).waitFor();
 
 await admin.getByRole('link', { name: 'Clientes', exact: true }).click();
-await admin.getByRole('link', { name: 'Novo cliente' }).click();
+await admin.getByRole('link', { name: 'Novo cliente' }).first().click();
 await admin.getByLabel('Nome do cliente').fill('Padaria Pão Nosso');
 await admin.getByRole('button', { name: 'Salvar', exact: true }).click();
 await admin.getByText('Cliente criado. Agora adicione um contato.').waitFor();
@@ -60,7 +60,7 @@ await admin.waitForFunction(() => [...document.querySelectorAll('input[type="tel
 await admin.getByRole('link', { name: 'Solicitações', exact: true }).click();
 await admin.getByText(/Você ainda não pediu documentos/).waitFor();
 check('lista de solicitações vazia convida a criar a primeira', true);
-await admin.getByRole('link', { name: 'Nova solicitação' }).click();
+await admin.getByRole('link', { name: 'Nova solicitação' }).first().click();
 await admin.getByRole('heading', { name: 'Nova solicitação' }).waitFor();
 check('não dá para criar sem escolher cliente e modelo', await admin.getByRole('button', { name: 'Criar solicitação' }).isDisabled());
 await admin.locator('#cliente').selectOption({ label: 'Padaria Pão Nosso' });
@@ -137,7 +137,7 @@ for (let i = 0; i < total; i++) {
 check('cada item respondido ou enviado vira "Enviado"', (await phone.locator('.pill', { hasText: 'Enviado' }).count()) === total);
 await phone.getByText(/Tudo enviado!/).waitFor();
 check('ao completar, a página avisa que está tudo enviado', true);
-check('o progresso mostra todos os obrigatórios prontos', /(\d+) de \1\s+itens obrigatórios prontos/.test((await phone.locator('section[aria-label="Seu progresso"]').innerText()).replace(/\s+/g, ' ')));
+check('o progresso mostra todos os obrigatórios prontos', /(\d+) de \1\s+itens obrigatórios prontos/.test((await phone.locator('section[aria-label="Seu pedido"]').innerText()).replace(/\s+/g, ' ')));
 await shot(phone, '23-cliente-completo');
 const overflow = await phone.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
 check('a página do cliente não estoura a largura no celular', !overflow);
