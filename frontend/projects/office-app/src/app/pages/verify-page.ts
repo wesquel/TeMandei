@@ -13,7 +13,7 @@ import { AuthBrand, AuthPoints } from '../shared/auth-layout';
   template: `
     <main class="auth-page">
       <app-auth-brand />
-      <form class="card auth-card" [formGroup]="form" (ngSubmit)="verificar()" novalidate>
+      <form class="an-card auth-card" [formGroup]="form" (ngSubmit)="verificar()" novalidate>
         <header class="auth-card__header">
           <h1>{{ 'auth.verificacao.titulo' | transloco }}</h1>
           <p class="text-muted">
@@ -22,31 +22,31 @@ import { AuthBrand, AuthPoints } from '../shared/auth-layout';
         </header>
 
         @if (erro()) {
-          <p class="alert alert--erro" role="alert">{{ erro() }}</p>
+          <p class="an-alert an-alert-danger" role="alert">{{ erro() }}</p>
         }
 
-        <div class="field" [class.field--error]="!!erro()">
-          <label class="field__label" for="codigo">
+        <div class="an-field" [class.an-field-error]="!!erro()">
+          <label class="an-field-label" for="codigo">
             {{ (usandoRecuperacao() ? 'auth.verificacao.rotuloRecuperacao' : 'auth.verificacao.rotuloApp') | transloco }}
           </label>
           @if (usandoRecuperacao()) {
-            <input id="codigo" class="field__input" type="text" formControlName="codigo"
+            <input id="codigo" class="an-input" type="text" formControlName="codigo"
                    autocomplete="off" autocapitalize="characters" placeholder="XXXXX-XXXXX" autofocus />
           } @else {
-            <input id="codigo" class="field__input field__input--code" type="text" formControlName="codigo"
+            <input id="codigo" class="an-input an-input-code" type="text" formControlName="codigo"
                    inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" autofocus />
           }
         </div>
 
-        <button class="btn btn--primary btn--block" type="submit" [disabled]="enviando()">
+        <button class="an-btn an-btn-md an-btn-primary an-btn-block" type="submit" [disabled]="enviando()">
           {{ (enviando() ? 'auth.verificacao.verificando' : 'auth.verificacao.confirmar') | transloco }}
         </button>
 
         <div class="stack">
-          <button class="btn btn--link" type="button" (click)="alternar()">
+          <button class="an-btn an-btn-md an-btn-ghost" type="button" (click)="alternar()">
             {{ (usandoRecuperacao() ? 'auth.verificacao.usarApp' : 'auth.verificacao.usarRecuperacao') | transloco }}
           </button>
-          <button class="btn btn--link" type="button" (click)="sair()">{{ 'comum.sair' | transloco }}</button>
+          <button class="an-btn an-btn-md an-btn-ghost" type="button" (click)="sair()">{{ 'comum.sair' | transloco }}</button>
         </div>
       </form>
       <app-auth-points />

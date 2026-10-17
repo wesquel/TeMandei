@@ -1,0 +1,19 @@
+<!-- @dsCard group="Navegação" height=300 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>NavItem — preview</title></head>
+<body style="margin:0;padding:16px">
+<div id="root"></div>
+<script>
+  var A = window.Anil, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h('nav', {className:'an-sidebar', 'aria-label':'Principal'},
+    h('div', {className:'an-sidebar-group'}, 'Menu principal'),
+    h(A.NavItem, {icon:'dashboard', active:true}, 'Visão geral'),
+    h(A.NavItem, {icon:'bar_chart'}, 'Relatórios'),
+    h(A.NavItem, {icon:'receipt_long', count:24}, 'Pedidos'),
+    h(A.NavItem, {icon:'group'}, 'Clientes'),
+    h('div', {className:'an-sidebar-group'}, 'Sistema'),
+    h(A.NavItem, {icon:'settings'}, 'Configurações')));
+</script>
+</body>
+</html>

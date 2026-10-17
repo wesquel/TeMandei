@@ -22,15 +22,15 @@ import { AuthService, TwoFactorStatus } from '../core/auth.service';
         </div>
       </header>
 
-      <div class="card stack">
+      <div class="an-card stack">
         @if (aviso()) {
-          <p class="alert alert--ok" role="status">{{ aviso() }}</p>
+          <p class="an-alert an-alert-success" role="status">{{ aviso() }}</p>
         }
 
         @if (carregando()) {
           <p class="text-muted">{{ 'comum.carregando' | transloco }}</p>
         } @else if (status()?.ativo) {
-          <p class="alert alert--ok">
+          <p class="an-alert an-alert-success">
             {{ 'seguranca.ativada' | transloco: { n: status()?.codigosRecuperacaoRestantes } }}
           </p>
 
@@ -39,31 +39,31 @@ import { AuthService, TwoFactorStatus } from '../core/auth.service';
             <p class="text-muted">{{ 'seguranca.desativarDica' | transloco }}</p>
 
             @if (erro()) {
-              <p class="alert alert--erro" role="alert">{{ erro() }}</p>
+              <p class="an-alert an-alert-danger" role="alert">{{ erro() }}</p>
             }
 
-            <div class="field">
-              <label class="field__label" for="senha">{{ 'seguranca.senha' | transloco }}</label>
-              <input id="senha" class="field__input" type="password" formControlName="senha"
+            <div class="an-field">
+              <label class="an-field-label" for="senha">{{ 'seguranca.senha' | transloco }}</label>
+              <input id="senha" class="an-input" type="password" formControlName="senha"
                      autocomplete="current-password" />
             </div>
-            <div class="field">
-              <label class="field__label" for="codigo">{{ 'seguranca.codigo' | transloco }}</label>
-              <input id="codigo" class="field__input" type="text" formControlName="codigo"
+            <div class="an-field">
+              <label class="an-field-label" for="codigo">{{ 'seguranca.codigo' | transloco }}</label>
+              <input id="codigo" class="an-input" type="text" formControlName="codigo"
                      autocomplete="off" [placeholder]="'seguranca.placeholderCodigo' | transloco" />
             </div>
 
-            <button class="btn btn--secondary btn--block" type="submit" [disabled]="enviando()">
+            <button class="an-btn an-btn-md an-btn-secondary an-btn-block" type="submit" [disabled]="enviando()">
               {{ (enviando() ? 'seguranca.desativando' : 'seguranca.desativar') | transloco }}
             </button>
           </form>
         } @else if (status()) {
-          <p class="alert alert--aviso">{{ 'seguranca.desativada' | transloco }}</p>
-          <button class="btn btn--primary btn--block" type="button" (click)="ativar()">
+          <p class="an-alert an-alert-warning">{{ 'seguranca.desativada' | transloco }}</p>
+          <button class="an-btn an-btn-md an-btn-primary an-btn-block" type="button" (click)="ativar()">
             {{ 'seguranca.ativar' | transloco }}
           </button>
         } @else if (erro()) {
-          <p class="alert alert--erro" role="alert">{{ erro() }}</p>
+          <p class="an-alert an-alert-danger" role="alert">{{ erro() }}</p>
         }
       </div>
     </section>

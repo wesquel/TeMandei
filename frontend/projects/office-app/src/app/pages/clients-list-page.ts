@@ -19,32 +19,32 @@ import { formatarTelefone } from '../shared/phone';
           <p class="text-muted">{{ 'clientes.subtitulo' | transloco }}</p>
         </div>
         <div class="actions">
-          <a class="btn btn--secondary" routerLink="/clientes/importar"><app-icon name="file-up" />{{ 'clientes.importar' | transloco }}</a>
-          <a class="btn btn--primary" routerLink="/clientes/novo"><app-icon name="plus" />{{ 'clientes.novo' | transloco }}</a>
+          <a class="an-btn an-btn-md an-btn-secondary" routerLink="/clientes/importar"><app-icon name="upload_file" />{{ 'clientes.importar' | transloco }}</a>
+          <a class="an-btn an-btn-md an-btn-primary" routerLink="/clientes/novo"><app-icon name="add" />{{ 'clientes.novo' | transloco }}</a>
         </div>
       </header>
 
       <div class="toolbar">
-        <div class="field field--grow">
-          <label class="field__label" for="busca">{{ 'clientes.buscar' | transloco }}</label>
-          <div class="input-group">
+        <div class="an-field an-field--grow">
+          <label class="an-field-label" for="busca">{{ 'clientes.buscar' | transloco }}</label>
+          <div class="an-input-wrap">
             <app-icon name="search" />
-            <input id="busca" class="field__input" type="search" [value]="busca()"
+            <input id="busca" class="an-input" type="search" [value]="busca()"
                    [placeholder]="'clientes.buscarDica' | transloco" (input)="aoDigitar($any($event.target).value)" />
           </div>
         </div>
-        <div class="field">
-          <label class="field__label" for="etiqueta">{{ 'clientes.etiqueta' | transloco }}</label>
-          <select id="etiqueta" class="field__input" (change)="aoMudarEtiqueta($any($event.target).value)">
+        <div class="an-field">
+          <label class="an-field-label" for="etiqueta">{{ 'clientes.etiqueta' | transloco }}</label>
+          <select id="etiqueta" class="an-input" (change)="aoMudarEtiqueta($any($event.target).value)">
             <option value="" [selected]="etiqueta() === ''">{{ 'clientes.todasEtiquetas' | transloco }}</option>
             @for (tag of etiquetas(); track tag) {
               <option [value]="tag" [selected]="etiqueta() === tag">{{ tag }}</option>
             }
           </select>
         </div>
-        <div class="field">
-          <label class="field__label" for="situacao">{{ 'clientes.situacao' | transloco }}</label>
-          <select id="situacao" class="field__input" [value]="situacao()" (change)="aoMudarSituacao($any($event.target).value)">
+        <div class="an-field">
+          <label class="an-field-label" for="situacao">{{ 'clientes.situacao' | transloco }}</label>
+          <select id="situacao" class="an-input" [value]="situacao()" (change)="aoMudarSituacao($any($event.target).value)">
             <option value="ATIVOS">{{ 'clientes.ativos' | transloco }}</option>
             <option value="ARQUIVADOS">{{ 'clientes.arquivados' | transloco }}</option>
             <option value="TODOS">{{ 'clientes.todos' | transloco }}</option>
@@ -53,21 +53,21 @@ import { formatarTelefone } from '../shared/phone';
       </div>
 
       @if (erro()) {
-        <p class="alert alert--erro" role="alert">{{ erro() }}</p>
+        <p class="an-alert an-alert-danger" role="alert">{{ erro() }}</p>
       }
 
-      <div class="table-wrap">
+      <div class="an-card an-card-flush an-table-wrap">
         @if (resultado(); as page) {
           @if (page.itens.length === 0) {
             <div class="empty-state">
-              <span class="empty-state__icon"><app-icon [name]="temFiltro() ? 'search' : 'briefcase'" [size]="28" /></span>
+              <span class="empty-state__icon"><app-icon [name]="temFiltro() ? 'search' : 'work'" [size]="28" /></span>
               <h3>{{ (temFiltro() ? 'clientes.nenhumEncontrado' : 'clientes.vazio') | transloco }}</h3>
               @if (!temFiltro()) {
-                <a class="btn btn--primary" routerLink="/clientes/novo"><app-icon name="plus" />{{ 'clientes.novo' | transloco }}</a>
+                <a class="an-btn an-btn-md an-btn-primary" routerLink="/clientes/novo"><app-icon name="add" />{{ 'clientes.novo' | transloco }}</a>
               }
             </div>
           } @else {
-            <table class="table">
+            <table class="an-table">
               <thead>
                 <tr>
                   <th>{{ 'clientes.colNome' | transloco }}</th>
@@ -83,14 +83,14 @@ import { formatarTelefone } from '../shared/phone';
                         <span class="avatar avatar--sm" aria-hidden="true">{{ iniciais(cliente.nome) }}</span>
                         <a [routerLink]="['/clientes', cliente.id]">{{ cliente.nome }}</a>
                         @if (cliente.arquivado) {
-                          <span class="pill pill--plain">{{ 'clientes.arquivado' | transloco }}</span>
+                          <span class="an-badge an-badge-neutral">{{ 'clientes.arquivado' | transloco }}</span>
                         }
                       </span>
                     </td>
                     <td>
-                      <span class="pill-list">
+                      <span class="badge-list">
                         @for (tag of cliente.etiquetas; track tag) {
-                          <span class="tag">{{ tag }}</span>
+                          <span class="an-badge an-badge-neutral">{{ tag }}</span>
                         }
                       </span>
                     </td>
@@ -119,10 +119,10 @@ import { formatarTelefone } from '../shared/phone';
               {{ 'comum.mostrando' | transloco: { de: primeiro(), ate: ultimo(), total: page.total } }}
             </span>
             <div class="actions">
-              <button class="btn btn--secondary btn--sm" type="button" [disabled]="page.pagina === 0" (click)="irPara(page.pagina - 1)">
+              <button class="an-btn an-btn-sm an-btn-secondary" type="button" [disabled]="page.pagina === 0" (click)="irPara(page.pagina - 1)">
                 {{ 'comum.anterior' | transloco }}
               </button>
-              <button class="btn btn--secondary btn--sm" type="button" [disabled]="ultimo() >= page.total" (click)="irPara(page.pagina + 1)">
+              <button class="an-btn an-btn-sm an-btn-secondary" type="button" [disabled]="ultimo() >= page.total" (click)="irPara(page.pagina + 1)">
                 {{ 'comum.proxima' | transloco }}
               </button>
             </div>

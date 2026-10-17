@@ -1,0 +1,13 @@
+<!-- @dsCard group="Layout" height=200 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Card — preview</title></head>
+<body style="margin:0;padding:16px">
+<div id="root"></div>
+<script>
+  var A = window.Anil, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h(A.Card, {title:'Receita por canal', subtitle:'Últimos 30 dias', actions:h(A.Button, {variant:'ghost', size:'sm', icon:'more_horiz', 'aria-label':'Opções'}), style:{maxWidth:480}},
+    h('p', {className:'body', style:{margin:0, color:'var(--text-muted)'}}, 'O conteúdo do card fica aqui: gráficos, listas ou tabelas.')));
+</script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+<!-- @dsCard group="Dados" height=150 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>ProgressBar — preview</title></head>
+<body style="margin:0;padding:16px">
+<div id="root"></div>
+<script>
+  var A = window.Anil, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div', {className:'an-stack', style:{maxWidth:420, gap:16}},
+    h(A.ProgressBar, {label:'Meta de vendas', value:72}),
+    h(A.ProgressBar, {label:'Armazenamento', value:91, tone:'warning', valueText:'91 de 100 GB'}),
+    h(A.ProgressBar, {label:'Uptime', value:99.9, tone:'success', valueText:'99,9%'})));
+</script>
+</body>
+</html>

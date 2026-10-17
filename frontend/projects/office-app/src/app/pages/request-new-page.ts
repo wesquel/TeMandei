@@ -21,46 +21,46 @@ import { formatarTelefone } from '../shared/phone';
       </header>
 
       @if (criada(); as resultado) {
-        <div class="card stack narrow">
+        <div class="an-card stack narrow">
           <div class="done-banner" role="status">
-            <app-icon name="circle-check" [size]="24" />
+            <app-icon name="check_circle" [size]="24" />
             <div><strong>{{ 'solicitacaoNova.criada' | transloco }}</strong>{{ 'solicitacaoNova.criadaTexto' | transloco }}</div>
           </div>
           <div class="stack-sm">
-            <span class="field__label">{{ 'solicitacaoNova.linkDoCliente' | transloco }}</span>
+            <span class="an-field-label">{{ 'solicitacaoNova.linkDoCliente' | transloco }}</span>
             <div class="copy-box">
               <code>{{ resultado.link }}</code>
-              <button class="btn btn--secondary btn--sm" type="button" (click)="copiar(resultado.link)">
-                <app-icon [name]="copiado() ? 'check' : 'copy'" [size]="15" />{{ (copiado() ? 'comum.copiado' : 'comum.copiar') | transloco }}
+              <button class="an-btn an-btn-sm an-btn-secondary" type="button" (click)="copiar(resultado.link)">
+                <app-icon [name]="copiado() ? 'check' : 'content_copy'" [size]="15" />{{ (copiado() ? 'comum.copiado' : 'comum.copiar') | transloco }}
               </button>
             </div>
             <p class="text-sm text-muted">{{ 'solicitacaoNova.linkAviso' | transloco }}</p>
           </div>
           <div class="actions">
             @if (linkWhatsapp(); as url) {
-              <a class="btn btn--primary" [href]="url" target="_blank" rel="noopener"><app-icon name="message-circle" />{{ 'solicitacaoNova.whatsapp' | transloco }}</a>
+              <a class="an-btn an-btn-md an-btn-primary" [href]="url" target="_blank" rel="noopener"><app-icon name="chat" />{{ 'solicitacaoNova.whatsapp' | transloco }}</a>
             }
-            <a class="btn btn--secondary" [routerLink]="['/solicitacoes', resultado.solicitacao.id]">
-              <app-icon name="eye" />{{ 'solicitacaoNova.verSolicitacao' | transloco }}
+            <a class="an-btn an-btn-md an-btn-secondary" [routerLink]="['/solicitacoes', resultado.solicitacao.id]">
+              <app-icon name="visibility" />{{ 'solicitacaoNova.verSolicitacao' | transloco }}
             </a>
-            <button class="btn btn--link" type="button" (click)="outra()">{{ 'solicitacaoNova.criarOutra' | transloco }}</button>
+            <button class="an-btn an-btn-md an-btn-ghost" type="button" (click)="outra()">{{ 'solicitacaoNova.criarOutra' | transloco }}</button>
           </div>
         </div>
       } @else {
         <div class="split">
-        <form class="card stack" (submit)="$event.preventDefault(); criar()">
+        <form class="an-card stack" (submit)="$event.preventDefault(); criar()">
           @if (erro()) {
-            <p class="alert alert--erro" role="alert">{{ erro() }}</p>
+            <p class="an-alert an-alert-danger" role="alert">{{ erro() }}</p>
           }
 
-          <div class="field">
-            <label class="field__label" for="busca">{{ 'solicitacaoNova.cliente' | transloco }}</label>
-            <div class="input-group">
+          <div class="an-field">
+            <label class="an-field-label" for="busca">{{ 'solicitacaoNova.cliente' | transloco }}</label>
+            <div class="an-input-wrap">
               <app-icon name="search" />
-              <input id="busca" class="field__input" type="search" autocomplete="off" [value]="busca()"
+              <input id="busca" class="an-input" type="search" autocomplete="off" [value]="busca()"
                      [placeholder]="'solicitacaoNova.buscarCliente' | transloco" (input)="aoDigitar($any($event.target).value)" />
             </div>
-            <select id="cliente" class="field__input" [attr.aria-label]="'solicitacaoNova.cliente' | transloco"
+            <select id="cliente" class="an-input" [attr.aria-label]="'solicitacaoNova.cliente' | transloco"
                     (change)="escolherCliente($any($event.target).value)">
               <option value="" [selected]="!clienteId()">{{ 'solicitacaoNova.escolhaCliente' | transloco }}</option>
               @for (c of clientes(); track c.id) {
@@ -68,20 +68,20 @@ import { formatarTelefone } from '../shared/phone';
               }
             </select>
             @if (clientes().length === 0 && busca()) {
-              <span class="field__hint">{{ 'solicitacaoNova.nenhumCliente' | transloco }}</span>
+              <span class="an-field-hint">{{ 'solicitacaoNova.nenhumCliente' | transloco }}</span>
             }
           </div>
 
           @if (cliente(); as c) {
-            <div class="field">
-              <label class="field__label" for="contato">{{ 'solicitacaoNova.contato' | transloco }}</label>
+            <div class="an-field">
+              <label class="an-field-label" for="contato">{{ 'solicitacaoNova.contato' | transloco }}</label>
               @if (c.contatos.length === 0) {
-                <p class="alert alert--aviso">
+                <p class="an-alert an-alert-warning">
                   {{ 'solicitacaoNova.semContato' | transloco }}
                   <a [routerLink]="['/clientes', c.id]">{{ 'solicitacaoNova.adicionarContato' | transloco }}</a>
                 </p>
               } @else {
-                <select id="contato" class="field__input" (change)="contatoId.set($any($event.target).value)">
+                <select id="contato" class="an-input" (change)="contatoId.set($any($event.target).value)">
                   @for (ct of c.contatos; track ct.id) {
                     <option [value]="ct.id" [selected]="contatoId() === ct.id">
                       {{ ct.nome }} · {{ ct.email || telefone(ct.telefone) }}
@@ -92,9 +92,9 @@ import { formatarTelefone } from '../shared/phone';
             </div>
           }
 
-          <div class="field">
-            <label class="field__label" for="modelo">{{ 'solicitacaoNova.modelo' | transloco }}</label>
-            <select id="modelo" class="field__input" (change)="modeloId.set($any($event.target).value)">
+          <div class="an-field">
+            <label class="an-field-label" for="modelo">{{ 'solicitacaoNova.modelo' | transloco }}</label>
+            <select id="modelo" class="an-input" (change)="modeloId.set($any($event.target).value)">
               <option value="" [selected]="!modeloId()">{{ 'solicitacaoNova.escolhaModelo' | transloco }}</option>
               @if (proprios().length > 0) {
                 <optgroup [label]="'solicitacaoNova.meusModelos' | transloco">
@@ -110,44 +110,44 @@ import { formatarTelefone } from '../shared/phone';
               </optgroup>
             </select>
             @if (modelo(); as m) {
-              <span class="field__hint">{{ 'solicitacaoNova.prazoPadrao' | transloco: { dias: m.prazoPadraoDias } }}</span>
+              <span class="an-field-hint">{{ 'solicitacaoNova.prazoPadrao' | transloco: { dias: m.prazoPadraoDias } }}</span>
             }
           </div>
 
           <div class="grid-2">
-            <div class="field">
-              <label class="field__label" for="titulo">{{ 'solicitacaoNova.tituloCampo' | transloco }}</label>
-              <input id="titulo" class="field__input" maxlength="200" [value]="titulo()"
+            <div class="an-field">
+              <label class="an-field-label" for="titulo">{{ 'solicitacaoNova.tituloCampo' | transloco }}</label>
+              <input id="titulo" class="an-input" maxlength="200" [value]="titulo()"
                      [placeholder]="'solicitacaoNova.tituloDica' | transloco" (input)="titulo.set($any($event.target).value)" />
             </div>
-            <div class="field">
-              <label class="field__label" for="prazo">{{ 'solicitacaoNova.prazo' | transloco }}</label>
-              <input id="prazo" class="field__input" type="date" [min]="hoje" [value]="prazo()"
+            <div class="an-field">
+              <label class="an-field-label" for="prazo">{{ 'solicitacaoNova.prazo' | transloco }}</label>
+              <input id="prazo" class="an-input" type="date" [min]="hoje" [value]="prazo()"
                      (input)="prazo.set($any($event.target).value)" />
             </div>
           </div>
 
           <div class="actions">
-            <button class="btn btn--primary" type="submit" [disabled]="!podeCriar() || salvando()">
+            <button class="an-btn an-btn-md an-btn-primary" type="submit" [disabled]="!podeCriar() || salvando()">
               <app-icon name="send" />{{ (salvando() ? 'comum.salvando' : 'solicitacaoNova.criar') | transloco }}
             </button>
-            <a class="btn btn--link" routerLink="/solicitacoes">{{ 'comum.cancelar' | transloco }}</a>
+            <a class="an-btn an-btn-md an-btn-ghost" routerLink="/solicitacoes">{{ 'comum.cancelar' | transloco }}</a>
           </div>
         </form>
 
-        <aside class="card stack summary-card" aria-label="{{ 'solicitacaoNova.resumo' | transloco }}">
+        <aside class="an-card stack summary-card" aria-label="{{ 'solicitacaoNova.resumo' | transloco }}">
           <h2>{{ 'solicitacaoNova.resumo' | transloco }}</h2>
           <dl class="summary-list">
             <div>
-              <dt><app-icon name="briefcase" [size]="16" />{{ 'solicitacaoNova.cliente' | transloco }}</dt>
+              <dt><app-icon name="work" [size]="16" />{{ 'solicitacaoNova.cliente' | transloco }}</dt>
               <dd>{{ clienteNome() || '—' }}</dd>
             </div>
             <div>
-              <dt><app-icon name="user" [size]="16" />{{ 'solicitacaoNova.contato' | transloco }}</dt>
+              <dt><app-icon name="person" [size]="16" />{{ 'solicitacaoNova.contato' | transloco }}</dt>
               <dd>{{ contatoNome() || '—' }}</dd>
             </div>
             <div>
-              <dt><app-icon name="list-checks" [size]="16" />{{ 'solicitacaoNova.modelo' | transloco }}</dt>
+              <dt><app-icon name="checklist" [size]="16" />{{ 'solicitacaoNova.modelo' | transloco }}</dt>
               <dd>
                 @if (modelo(); as m) {
                   {{ m.nome }}<span class="text-sm text-muted"> · {{ 'solicitacaoNova.itensDias' | transloco: { itens: m.totalItens, dias: m.prazoPadraoDias } }}</span>

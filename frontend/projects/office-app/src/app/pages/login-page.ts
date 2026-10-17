@@ -14,41 +14,41 @@ import { Icon } from '@design/icon';
   template: `
     <main class="auth-page">
       <app-auth-brand />
-      <form class="card auth-card" [formGroup]="form" (ngSubmit)="entrar()" novalidate>
+      <form class="an-card auth-card" [formGroup]="form" (ngSubmit)="entrar()" novalidate>
         <header class="auth-card__header">
           <h1>{{ 'auth.login.titulo' | transloco }}</h1>
           <p class="text-muted">{{ 'auth.login.subtitulo' | transloco }}</p>
         </header>
 
         @if (erro()) {
-          <p class="alert alert--erro" role="alert">{{ erro() }}</p>
+          <p class="an-alert an-alert-danger" role="alert">{{ erro() }}</p>
         }
 
-        <div class="field" [class.field--error]="invalido('email')">
-          <label class="field__label" for="email">{{ 'auth.login.email' | transloco }}</label>
-          <div class="input-group">
+        <div class="an-field" [class.an-field-error]="invalido('email')">
+          <label class="an-field-label" for="email">{{ 'auth.login.email' | transloco }}</label>
+          <div class="an-input-wrap">
             <app-icon name="mail" />
-            <input id="email" class="field__input" type="email" formControlName="email"
+            <input id="email" class="an-input" type="email" formControlName="email"
                  autocomplete="username" inputmode="email" autofocus />
           </div>
           @if (invalido('email')) {
-            <span class="field__error">{{ 'auth.login.emailInvalido' | transloco }}</span>
+            <span class="an-field-hint an-field-hint-error">{{ 'auth.login.emailInvalido' | transloco }}</span>
           }
         </div>
 
-        <div class="field" [class.field--error]="invalido('senha')">
-          <label class="field__label" for="senha">{{ 'auth.login.senha' | transloco }}</label>
-          <div class="input-group">
+        <div class="an-field" [class.an-field-error]="invalido('senha')">
+          <label class="an-field-label" for="senha">{{ 'auth.login.senha' | transloco }}</label>
+          <div class="an-input-wrap">
             <app-icon name="lock" />
-            <input id="senha" class="field__input" type="password" formControlName="senha"
+            <input id="senha" class="an-input" type="password" formControlName="senha"
                  autocomplete="current-password" />
           </div>
           @if (invalido('senha')) {
-            <span class="field__error">{{ 'auth.login.senhaObrigatoria' | transloco }}</span>
+            <span class="an-field-hint an-field-hint-error">{{ 'auth.login.senhaObrigatoria' | transloco }}</span>
           }
         </div>
 
-        <button class="btn btn--primary btn--block" type="submit" [disabled]="enviando()">
+        <button class="an-btn an-btn-md an-btn-primary an-btn-block" type="submit" [disabled]="enviando()">
           {{ (enviando() ? 'auth.login.entrando' : 'auth.login.entrar') | transloco }}
         </button>
 

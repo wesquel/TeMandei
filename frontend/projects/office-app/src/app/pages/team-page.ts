@@ -20,39 +20,39 @@ import { ConviteCriado, ConvitePendente, MembroEquipe, Papel, TeamApi } from '..
       </header>
 
       @if (erro()) {
-        <p class="alert alert--erro" role="alert">{{ erro() }}</p>
+        <p class="an-alert an-alert-danger" role="alert">{{ erro() }}</p>
       }
 
-      <form class="card stack" [formGroup]="form" (ngSubmit)="convidar()" novalidate>
+      <form class="an-card stack" [formGroup]="form" (ngSubmit)="convidar()" novalidate>
         <h2>{{ 'equipe.convidar' | transloco }}</h2>
         <div class="toolbar">
-          <div class="field field--grow" [class.field--error]="form.controls.email.invalid && form.controls.email.touched">
-            <label class="field__label" for="email">{{ 'equipe.email' | transloco }}</label>
-            <input id="email" class="field__input" type="email" formControlName="email" autocomplete="off" />
+          <div class="an-field an-field--grow" [class.an-field-error]="form.controls.email.invalid && form.controls.email.touched">
+            <label class="an-field-label" for="email">{{ 'equipe.email' | transloco }}</label>
+            <input id="email" class="an-input" type="email" formControlName="email" autocomplete="off" />
           </div>
-          <div class="field">
-            <label class="field__label" for="papel">{{ 'equipe.papel' | transloco }}</label>
-            <select id="papel" class="field__input" formControlName="papel">
+          <div class="an-field">
+            <label class="an-field-label" for="papel">{{ 'equipe.papel' | transloco }}</label>
+            <select id="papel" class="an-input" formControlName="papel">
               <option value="COLAB">{{ 'equipe.papelColab' | transloco }}</option>
               <option value="ADMIN">{{ 'equipe.papelAdmin' | transloco }}</option>
             </select>
           </div>
-          <button class="btn btn--primary" type="submit" [disabled]="enviando()">
+          <button class="an-btn an-btn-md an-btn-primary" type="submit" [disabled]="enviando()">
             {{ (enviando() ? 'equipe.enviando' : 'equipe.enviar') | transloco }}
           </button>
         </div>
         @if (form.controls.email.invalid && form.controls.email.touched) {
-          <span class="field__error">{{ 'equipe.emailInvalido' | transloco }}</span>
+          <span class="an-field-hint an-field-hint-error">{{ 'equipe.emailInvalido' | transloco }}</span>
         }
 
         @if (criado(); as c) {
           <div class="stack-sm">
-            <p class="alert" [class.alert--ok]="c.emailEnviado" [class.alert--aviso]="!c.emailEnviado" role="status">
+            <p class="an-alert" [class.an-alert-success]="c.emailEnviado" [class.an-alert-warning]="!c.emailEnviado" role="status">
               {{ (c.emailEnviado ? 'equipe.conviteEnviado' : 'equipe.conviteSemEmail') | transloco: { email: c.email } }}
             </p>
             <div class="copy-box">
               <code>{{ c.link }}</code>
-              <button class="btn btn--secondary btn--sm" type="button" (click)="copiar(c.link)">
+              <button class="an-btn an-btn-sm an-btn-secondary" type="button" (click)="copiar(c.link)">
                 {{ (copiado() ? 'comum.copiado' : 'comum.copiar') | transloco }}
               </button>
             </div>
@@ -61,8 +61,8 @@ import { ConviteCriado, ConvitePendente, MembroEquipe, Papel, TeamApi } from '..
       </form>
 
       <h2>{{ 'equipe.pessoas' | transloco }}</h2>
-      <div class="table-wrap">
-        <table class="table">
+      <div class="an-card an-card-flush an-table-wrap">
+        <table class="an-table">
           <thead>
             <tr>
               <th>{{ 'equipe.colNome' | transloco }}</th>
@@ -80,7 +80,7 @@ import { ConviteCriado, ConvitePendente, MembroEquipe, Papel, TeamApi } from '..
                 </td>
                 <td>{{ (u.papel === 'ADMIN' ? 'equipe.papelAdmin' : 'equipe.papelColab') | transloco }}</td>
                 <td>
-                  <span class="pill" [class.pill--aceito]="u.doisFatoresAtivo">
+                  <span class="an-badge an-badge-dotted an-badge-neutral" [class.an-badge-success]="u.doisFatoresAtivo">
                     {{ (u.doisFatoresAtivo ? 'equipe.doisFatoresSim' : 'equipe.doisFatoresNao') | transloco }}
                   </span>
                 </td>
@@ -92,11 +92,11 @@ import { ConviteCriado, ConvitePendente, MembroEquipe, Papel, TeamApi } from '..
       </div>
 
       <h2>{{ 'equipe.convitesPendentes' | transloco }}</h2>
-      <div class="table-wrap">
+      <div class="an-card an-card-flush an-table-wrap">
         @if (convites().length === 0) {
           <p class="empty">{{ 'equipe.semConvites' | transloco }}</p>
         } @else {
-          <table class="table">
+          <table class="an-table">
             <thead>
               <tr>
                 <th>{{ 'equipe.email' | transloco }}</th>
@@ -112,7 +112,7 @@ import { ConviteCriado, ConvitePendente, MembroEquipe, Papel, TeamApi } from '..
                   <td>{{ (c.papel === 'ADMIN' ? 'equipe.papelAdmin' : 'equipe.papelColab') | transloco }}</td>
                   <td class="text-sm">{{ c.expiraEm | date: 'dd/MM/yyyy' }}</td>
                   <td>
-                    <button class="btn btn--danger btn--sm" type="button" (click)="revogar(c)">{{ 'equipe.revogar' | transloco }}</button>
+                    <button class="an-btn an-btn-sm an-btn-danger" type="button" (click)="revogar(c)">{{ 'equipe.revogar' | transloco }}</button>
                   </td>
                 </tr>
               }

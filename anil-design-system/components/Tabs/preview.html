@@ -1,0 +1,13 @@
+<!-- @dsCard group="Navegação" height=64 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Tabs — preview</title></head>
+<body style="margin:0;padding:16px">
+<div id="root"></div>
+<script>
+  var A = window.Anil, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div', {className:'an-row'},
+    h(A.Tabs, {'aria-label':'Período', items:[{value:'7d',label:'7 dias'},{value:'30d',label:'30 dias'},{value:'90d',label:'90 dias'},{value:'12m',label:'12 meses'}], defaultValue:'30d'})));
+</script>
+</body>
+</html>

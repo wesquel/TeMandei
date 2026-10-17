@@ -16,59 +16,59 @@ type Campo = 'nomeEscritorio' | 'nome' | 'email' | 'senha';
   template: `
     <main class="auth-page">
       <app-auth-brand />
-      <form class="card auth-card" [formGroup]="form" (ngSubmit)="criar()" novalidate>
+      <form class="an-card auth-card" [formGroup]="form" (ngSubmit)="criar()" novalidate>
         <header class="auth-card__header">
           <h1>{{ 'auth.cadastro.titulo' | transloco }}</h1>
           <p class="text-muted">{{ 'auth.cadastro.subtitulo' | transloco }}</p>
         </header>
 
         @if (erro()) {
-          <p class="alert alert--erro" role="alert">{{ erro() }}</p>
+          <p class="an-alert an-alert-danger" role="alert">{{ erro() }}</p>
         }
 
-        <div class="field" [class.field--error]="invalido('nomeEscritorio')">
-          <label class="field__label" for="nomeEscritorio">{{ 'auth.cadastro.nomeEscritorio' | transloco }}</label>
-          <input id="nomeEscritorio" class="field__input" type="text" formControlName="nomeEscritorio"
+        <div class="an-field" [class.an-field-error]="invalido('nomeEscritorio')">
+          <label class="an-field-label" for="nomeEscritorio">{{ 'auth.cadastro.nomeEscritorio' | transloco }}</label>
+          <input id="nomeEscritorio" class="an-input" type="text" formControlName="nomeEscritorio"
                  autocomplete="organization" autofocus />
           @if (invalido('nomeEscritorio')) {
-            <span class="field__error">{{ mensagem('nomeEscritorio', 'auth.cadastro.nomeEscritorioObrigatorio') }}</span>
+            <span class="an-field-hint an-field-hint-error">{{ mensagem('nomeEscritorio', 'auth.cadastro.nomeEscritorioObrigatorio') }}</span>
           }
         </div>
 
-        <div class="field" [class.field--error]="invalido('nome')">
-          <label class="field__label" for="nome">{{ 'auth.cadastro.seuNome' | transloco }}</label>
-          <input id="nome" class="field__input" type="text" formControlName="nome" autocomplete="name" />
+        <div class="an-field" [class.an-field-error]="invalido('nome')">
+          <label class="an-field-label" for="nome">{{ 'auth.cadastro.seuNome' | transloco }}</label>
+          <input id="nome" class="an-input" type="text" formControlName="nome" autocomplete="name" />
           @if (invalido('nome')) {
-            <span class="field__error">{{ mensagem('nome', 'auth.cadastro.nomeObrigatorio') }}</span>
+            <span class="an-field-hint an-field-hint-error">{{ mensagem('nome', 'auth.cadastro.nomeObrigatorio') }}</span>
           }
         </div>
 
-        <div class="field" [class.field--error]="invalido('email')">
-          <label class="field__label" for="email">{{ 'auth.cadastro.email' | transloco }}</label>
-          <div class="input-group">
+        <div class="an-field" [class.an-field-error]="invalido('email')">
+          <label class="an-field-label" for="email">{{ 'auth.cadastro.email' | transloco }}</label>
+          <div class="an-input-wrap">
             <app-icon name="mail" />
-            <input id="email" class="field__input" type="email" formControlName="email"
+            <input id="email" class="an-input" type="email" formControlName="email"
                  autocomplete="username" inputmode="email" />
           </div>
           @if (invalido('email')) {
-            <span class="field__error">{{ mensagem('email', 'auth.cadastro.emailInvalido') }}</span>
+            <span class="an-field-hint an-field-hint-error">{{ mensagem('email', 'auth.cadastro.emailInvalido') }}</span>
           }
         </div>
 
-        <div class="field" [class.field--error]="invalido('senha')">
-          <label class="field__label" for="senha">{{ 'auth.cadastro.senha' | transloco }}</label>
-          <span class="field__hint">{{ 'auth.cadastro.dicaSenha' | transloco }}</span>
-          <div class="input-group">
+        <div class="an-field" [class.an-field-error]="invalido('senha')">
+          <label class="an-field-label" for="senha">{{ 'auth.cadastro.senha' | transloco }}</label>
+          <span class="an-field-hint">{{ 'auth.cadastro.dicaSenha' | transloco }}</span>
+          <div class="an-input-wrap">
             <app-icon name="lock" />
-            <input id="senha" class="field__input" type="password" formControlName="senha"
+            <input id="senha" class="an-input" type="password" formControlName="senha"
                  autocomplete="new-password" />
           </div>
           @if (invalido('senha')) {
-            <span class="field__error">{{ mensagem('senha', 'auth.cadastro.senhaCurta') }}</span>
+            <span class="an-field-hint an-field-hint-error">{{ mensagem('senha', 'auth.cadastro.senhaCurta') }}</span>
           }
         </div>
 
-        <button class="btn btn--primary btn--block" type="submit" [disabled]="enviando()">
+        <button class="an-btn an-btn-md an-btn-primary an-btn-block" type="submit" [disabled]="enviando()">
           {{ (enviando() ? 'auth.cadastro.criando' : 'auth.cadastro.criar') | transloco }}
         </button>
 

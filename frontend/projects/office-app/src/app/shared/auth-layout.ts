@@ -28,7 +28,7 @@ export class AuthBrand {}
         <span>{{ 'auth.marca.pedir' | transloco }}</span>
       </div>
       <div>
-        <span class="icon-circle"><app-icon name="folder-open" /></span>
+        <span class="icon-circle"><app-icon name="folder_open" /></span>
         <span>{{ 'auth.marca.receber' | transloco }}</span>
       </div>
       <div>

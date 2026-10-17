@@ -1,0 +1,93 @@
+<!-- @dsCard group="Páginas" height=760 width=1200 page subtitle="Composição de referência: barra lateral, KPIs, gráfico e tabela" -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Dashboard — exemplo</title>
+<style>
+  .dash { display: grid; grid-template-columns: 240px 1fr; gap: var(--space-6); min-width: 1100px; }
+  .main { display: flex; flex-direction: column; gap: var(--space-6); min-width: 0; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); }
+  .top h1 { margin: 0; }
+  .top p { margin: 2px 0 0; color: var(--text-muted); }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-6); }
+  .kpis .an-stat { min-width: 0; }
+  .grid2 { display: grid; grid-template-columns: 2fr 1fr; gap: var(--space-6); }
+  .brand-mark { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3) var(--space-4); font-weight: 700; font-size: 18px; color: var(--text); }
+  .brand-mark i { display: block; width: 24px; height: 24px; border-radius: var(--radius-sm); background: var(--primary); }
+  .bars { display: flex; align-items: flex-end; gap: var(--space-3); height: 180px; padding-top: var(--space-2); border-bottom: 1px solid var(--border); }
+  .bar { flex: 1; display: flex; gap: 3px; align-items: flex-end; height: 100%; }
+  .bar span { flex: 1; border-radius: var(--radius-xs) var(--radius-xs) 0 0; }
+  .b1 { background: var(--chart-1); } .b2 { background: var(--chart-5); }
+  .xlab { display: flex; gap: var(--space-3); margin-top: var(--space-2); }
+  .xlab span { flex: 1; text-align: center; }
+  .legend { display: flex; gap: var(--space-4); color: var(--text-muted); }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: var(--radius-xs); margin-right: 6px; vertical-align: -1px; }
+</style>
+</head>
+<body style="margin:0;padding:24px">
+<div id="root"></div>
+<script>
+  var A = window.Anil, h = React.createElement;
+  var meses = ['Mai','Jun','Jul','Ago','Set','Out'];
+  var atual = [62, 70, 66, 78, 84, 92], anterior = [55, 58, 61, 60, 68, 71];
+  var chart = h(A.Card, { title: 'Receita mensal', subtitle: 'Comparado ao mesmo período de 2025',
+      actions: h(A.Tabs, { 'aria-label': 'Período', items: [{value:'6m',label:'6 meses'},{value:'12m',label:'12 meses'}] }) },
+    h('div', { className: 'legend caption', style: { marginBottom: 12 } },
+      h('span', null, h('i', { className: 'b1' }), '2026'), h('span', null, h('i', { className: 'b2' }), '2025')),
+    h('div', { className: 'bars', role: 'img', 'aria-label': 'Receita mensal de maio a outubro, 2026 acima de 2025 em todos os meses' },
+      meses.map(function (m, i) {
+        return h('div', { className: 'bar', key: m },
+          h('span', { className: 'b1', style: { height: atual[i] + '%' } }),
+          h('span', { className: 'b2', style: { height: anterior[i] + '%' } }));
+      })),
+    h('div', { className: 'xlab caption', style: { color: 'var(--text-muted)' } }, meses.map(function (m) { return h('span', { key: m }, m); })));
+
+  var metas = h(A.Card, { title: 'Metas do trimestre' },
+    h('div', { className: 'an-stack', style: { gap: 18 } },
+      h(A.ProgressBar, { label: 'Vendas', value: 72 }),
+      h(A.ProgressBar, { label: 'Novos clientes', value: 88, tone: 'success' }),
+      h(A.ProgressBar, { label: 'Ticket médio', value: 54, tone: 'warning' }),
+      h(A.Alert, { tone: 'warning', title: 'Ticket médio abaixo da meta' }, 'Revise as campanhas ativas.')));
+
+  var tabela = h(A.Card, { flush: true, title: 'Pedidos recentes', actions: h(A.Button, { variant: 'ghost', size: 'sm', iconRight: 'arrow_forward' }, 'Ver todos') },
+    h('div', { style: { height: 16 } }),
+    h(A.DataTable, {
+      columns: [
+        { key: 'id', header: 'Pedido', mono: true },
+        { key: 'cliente', header: 'Cliente' },
+        { key: 'status', header: 'Status', render: function (r) { return h(A.Badge, { tone: r.tone, dot: true }, r.status); } },
+        { key: 'data', header: 'Data' },
+        { key: 'valor', header: 'Valor', align: 'right' }],
+      rows: [
+        { id: 'PED-20931', cliente: 'Farmácia Central', status: 'Pago', tone: 'success', data: '17/10/2026', valor: 'R$ 2.480,00' },
+        { id: 'PED-20930', cliente: 'Drogaria Bom Preço', status: 'Pendente', tone: 'warning', data: '17/10/2026', valor: 'R$ 912,50' },
+        { id: 'PED-20929', cliente: 'Clínica Vida', status: 'Estornado', tone: 'danger', data: '16/10/2026', valor: 'R$ 340,00' }] }));
+
+  ReactDOM.createRoot(document.getElementById('root')).render(
+    h('div', { className: 'dash' },
+      h('nav', { className: 'an-sidebar', 'aria-label': 'Principal' },
+        h('div', { className: 'brand-mark' }, h('i'), 'Anil'),
+        h('div', { className: 'an-sidebar-group' }, 'Menu principal'),
+        h(A.NavItem, { icon: 'dashboard', active: true }, 'Visão geral'),
+        h(A.NavItem, { icon: 'bar_chart' }, 'Relatórios'),
+        h(A.NavItem, { icon: 'receipt_long', count: 24 }, 'Pedidos'),
+        h(A.NavItem, { icon: 'group' }, 'Clientes'),
+        h(A.NavItem, { icon: 'inventory_2' }, 'Estoque'),
+        h('div', { className: 'an-sidebar-group' }, 'Sistema'),
+        h(A.NavItem, { icon: 'settings' }, 'Configurações')),
+      h('main', { className: 'main' },
+        h('div', { className: 'top' },
+          h('div', null, h('h1', { className: 'h1' }, 'Visão geral'), h('p', { className: 'body-sm' }, 'Atualizado há 2 minutos')),
+          h('div', { className: 'an-row' },
+            h(A.Input, { icon: 'search', placeholder: 'Buscar…', 'aria-label': 'Buscar' }),
+            h(A.Button, { variant: 'secondary', icon: 'download' }, 'Exportar'),
+            h(A.Button, { icon: 'add' }, 'Novo relatório'))),
+        h('div', { className: 'kpis' },
+          h(A.StatCard, { label: 'Receita', value: 'R$ 128.430', icon: 'payments', delta: 12.4, caption: 'vs. set', spark: [12,14,13,17,16,19,22,21,25] }),
+          h(A.StatCard, { label: 'Pedidos', value: '3.284', icon: 'receipt_long', delta: 8.2, caption: 'vs. set', spark: [20,22,21,24,23,26,27,26,29], sparkColor: 'var(--chart-2)' }),
+          h(A.StatCard, { label: 'Novos usuários', value: '4.812', icon: 'group', delta: 3.1, caption: 'vs. set', spark: [30,28,31,33,32,35,34,36,38], sparkColor: 'var(--chart-4)' }),
+          h(A.StatCard, { label: 'Churn', value: '2,8%', icon: 'person_remove', delta: -0.6, trend: 'down', tone: 'success', caption: 'vs. set', spark: [9,8,8,7,8,6,7,6,5], sparkColor: 'var(--chart-3)' })),
+        h('div', { className: 'grid2' }, chart, metas),
+        tabela)));
+</script>
+</body>
+</html>

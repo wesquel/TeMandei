@@ -16,11 +16,11 @@ import { Icon } from '@design/icon';
           <h1>{{ 'modelos.titulo' | transloco }}</h1>
           <p class="text-muted">{{ 'modelos.subtitulo' | transloco }}</p>
         </div>
-        <a class="btn btn--primary" routerLink="/modelos/novo">{{ 'modelos.novo' | transloco }}</a>
+        <a class="an-btn an-btn-md an-btn-primary" routerLink="/modelos/novo">{{ 'modelos.novo' | transloco }}</a>
       </header>
 
       @if (erro()) {
-        <p class="alert alert--erro" role="alert">{{ erro() }}</p>
+        <p class="an-alert an-alert-danger" role="alert">{{ erro() }}</p>
       }
 
       <h2>{{ 'modelos.meus' | transloco }}</h2>
@@ -29,14 +29,14 @@ import { Icon } from '@design/icon';
         {{ 'modelos.mostrarArquivados' | transloco }}
       </label>
 
-      <div class="table-wrap">
+      <div class="an-card an-card-flush an-table-wrap">
         @if (meus().length === 0) {
           <div class="empty-state">
-              <span class="empty-state__icon"><app-icon name="list-checks" [size]="28" /></span>
+              <span class="empty-state__icon"><app-icon name="checklist" [size]="28" /></span>
               <p>{{ 'modelos.vazio' | transloco }}</p>
             </div>
         } @else {
-          <table class="table">
+          <table class="an-table">
             <thead>
               <tr>
                 <th>{{ 'modelos.colNome' | transloco }}</th>
@@ -52,15 +52,15 @@ import { Icon } from '@design/icon';
                   <td>
                     <a [routerLink]="['/modelos', modelo.id]">{{ modelo.nome }}</a>
                     @if (modelo.arquivado) {
-                      <span class="pill" style="margin-left: 8px">{{ 'modelos.arquivado' | transloco }}</span>
+                      <span class="an-badge an-badge-dotted an-badge-neutral" style="margin-left: 8px">{{ 'modelos.arquivado' | transloco }}</span>
                     }
                   </td>
-                  <td><span class="tag">{{ 'modelos.categorias.' + modelo.categoria | transloco }}</span></td>
+                  <td><span class="an-badge an-badge-neutral">{{ 'modelos.categorias.' + modelo.categoria | transloco }}</span></td>
                   <td>{{ modelo.totalItens }}</td>
                   <td>{{ 'modelos.prazoDias' | transloco: { n: modelo.prazoPadraoDias } }}</td>
                   <td>
                     <div class="actions">
-                      <button class="btn btn--secondary btn--sm" type="button" (click)="duplicar(modelo)">
+                      <button class="an-btn an-btn-sm an-btn-secondary" type="button" (click)="duplicar(modelo)">
                         {{ 'modelos.duplicar' | transloco }}
                       </button>
                     </div>
@@ -76,11 +76,11 @@ import { Icon } from '@design/icon';
       <p class="text-muted">{{ 'modelos.bibliotecaDica' | transloco }}</p>
       <div class="grid-2">
         @for (modelo of biblioteca(); track modelo.id) {
-          <article class="card stack-sm">
+          <article class="an-card stack-sm">
             <div class="card-title">
               <h3>{{ modelo.nome }}</h3>
               @if (!modelo.revisadoPorContador) {
-                <span class="pill pill--pendente">{{ 'modelos.revisarContador' | transloco }}</span>
+                <span class="an-badge an-badge-dotted an-badge-warning">{{ 'modelos.revisarContador' | transloco }}</span>
               }
             </div>
             <p class="text-muted text-sm">{{ modelo.descricao }}</p>
@@ -89,8 +89,8 @@ import { Icon } from '@design/icon';
               {{ 'modelos.prazoDias' | transloco: { n: modelo.prazoPadraoDias } }}
             </p>
             <div class="actions">
-              <a class="btn btn--secondary btn--sm" [routerLink]="['/modelos', modelo.id]">{{ 'modelos.ver' | transloco }}</a>
-              <button class="btn btn--primary btn--sm" type="button" (click)="duplicar(modelo)">
+              <a class="an-btn an-btn-sm an-btn-secondary" [routerLink]="['/modelos', modelo.id]">{{ 'modelos.ver' | transloco }}</a>
+              <button class="an-btn an-btn-sm an-btn-primary" type="button" (click)="duplicar(modelo)">
                 {{ 'modelos.usar' | transloco }}
               </button>
             </div>

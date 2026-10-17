@@ -12,7 +12,7 @@ import { AuthService } from '../core/auth.service';
   template: `
     <section class="page page--narrow">
       @if (codigosRecuperacao().length === 0) {
-        <form class="card stack" [formGroup]="form" (ngSubmit)="confirmar()" novalidate>
+        <form class="an-card stack" [formGroup]="form" (ngSubmit)="confirmar()" novalidate>
           <header class="auth-card__header">
             <h1>{{ 'setup2fa.titulo' | transloco }}</h1>
             <p class="text-muted">{{ 'setup2fa.dica' | transloco }}</p>
@@ -26,32 +26,32 @@ import { AuthService } from '../core/auth.service';
 
           @if (qrCode()) {
             <img [src]="qrCode()" [alt]="'setup2fa.qrAlt' | transloco" width="220" height="220"
-                 style="align-self: center; border-radius: 12px; border: 1px solid var(--line)" />
+                 style="align-self: center; border-radius: 12px; border: 1px solid var(--border)" />
           }
           @if (segredo()) {
-            <div class="field">
-              <span class="field__label">{{ 'setup2fa.chave' | transloco }}</span>
+            <div class="an-field">
+              <span class="an-field-label">{{ 'setup2fa.chave' | transloco }}</span>
               <span class="mono" style="word-break: break-all">{{ segredo() }}</span>
             </div>
           }
 
           @if (erro()) {
-            <p class="alert alert--erro" role="alert">{{ erro() }}</p>
+            <p class="an-alert an-alert-danger" role="alert">{{ erro() }}</p>
           }
 
-          <div class="field" [class.field--error]="!!erro()">
-            <label class="field__label" for="codigo">{{ 'setup2fa.codigoRotulo' | transloco }}</label>
-            <input id="codigo" class="field__input field__input--code" type="text" formControlName="codigo"
+          <div class="an-field" [class.an-field-error]="!!erro()">
+            <label class="an-field-label" for="codigo">{{ 'setup2fa.codigoRotulo' | transloco }}</label>
+            <input id="codigo" class="an-input an-input-code" type="text" formControlName="codigo"
                    inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" />
           </div>
 
-          <button class="btn btn--primary btn--block" type="submit" [disabled]="enviando() || !segredo()">
+          <button class="an-btn an-btn-md an-btn-primary an-btn-block" type="submit" [disabled]="enviando() || !segredo()">
             {{ (enviando() ? 'setup2fa.confirmando' : 'setup2fa.ativar') | transloco }}
           </button>
-          <button class="btn btn--link" type="button" (click)="cancelar()">{{ 'comum.cancelar' | transloco }}</button>
+          <button class="an-btn an-btn-md an-btn-ghost" type="button" (click)="cancelar()">{{ 'comum.cancelar' | transloco }}</button>
         </form>
       } @else {
-        <div class="card stack">
+        <div class="an-card stack">
           <header class="auth-card__header">
             <h1>{{ 'setup2fa.codigosTitulo' | transloco }}</h1>
             <p class="text-muted">{{ 'setup2fa.codigosDica' | transloco }}</p>
@@ -64,10 +64,10 @@ import { AuthService } from '../core/auth.service';
           </div>
 
           <div class="stack">
-            <button class="btn btn--secondary btn--block" type="button" (click)="copiar()">
+            <button class="an-btn an-btn-md an-btn-secondary an-btn-block" type="button" (click)="copiar()">
               {{ (copiado() ? 'setup2fa.codigosCopiados' : 'setup2fa.copiarCodigos') | transloco }}
             </button>
-            <button class="btn btn--secondary btn--block" type="button" (click)="baixar()">
+            <button class="an-btn an-btn-md an-btn-secondary an-btn-block" type="button" (click)="baixar()">
               {{ 'setup2fa.baixar' | transloco }}
             </button>
           </div>
@@ -77,7 +77,7 @@ import { AuthService } from '../core/auth.service';
             <span>{{ 'setup2fa.guardei' | transloco }}</span>
           </label>
 
-          <button class="btn btn--primary btn--block" type="button" [disabled]="!guardei()" (click)="continuar()">
+          <button class="an-btn an-btn-md an-btn-primary an-btn-block" type="button" [disabled]="!guardei()" (click)="continuar()">
             {{ 'setup2fa.continuar' | transloco }}
           </button>
         </div>

@@ -1,0 +1,23 @@
+<!-- @dsCard group="Ações" height=140 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Button — preview</title></head>
+<body style="margin:0;padding:16px">
+<div id="root"></div>
+<script>
+  var A = window.Anil, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div', {className:'an-stack'},
+    h('div', {className:'an-row'},
+      h(A.Button, {icon:'add'}, 'Novo relatório'),
+      h(A.Button, {variant:'secondary', icon:'download'}, 'Exportar'),
+      h(A.Button, {variant:'ghost'}, 'Ver detalhes'),
+      h(A.Button, {variant:'danger', icon:'delete'}, 'Excluir'),
+      h(A.Button, {variant:'secondary', icon:'more_vert', 'aria-label':'Mais opções'})),
+    h('div', {className:'an-row'},
+      h(A.Button, {size:'sm'}, 'Pequeno'),
+      h(A.Button, {size:'md'}, 'Médio'),
+      h(A.Button, {size:'lg', iconRight:'arrow_forward'}, 'Grande'),
+      h(A.Button, {disabled:true}, 'Desabilitado'))));
+</script>
+</body>
+</html>

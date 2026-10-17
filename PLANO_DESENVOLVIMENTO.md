@@ -5,7 +5,7 @@ Escopo deste plano: **somente construção do software**. Validação, marketing
 
 > **Portão de entrada.** O documento recomenda não programar antes da validação (seção 18.5: ≥ 3 pagantes no teste manual, ≥ 50% dos clientes finais concluindo pelo link). Este plano assume que o portão foi passado.
 
-> **Regra de interface.** Toda tela parte dos componentes e tokens do design system (`design system/`). Detalhes e tarefas afetadas em `TAREFAS_POR_SEMANA.md`.
+> **Regra de interface.** Toda tela parte dos componentes e tokens do design system **Anil** (`anil-design-system/`; no código, `frontend/shared/design/anil`). Detalhes e tarefas afetadas em `TAREFAS_POR_SEMANA.md`.
 
 > **Regra desta versão: a nuvem é a última etapa.** Tudo que depende de AWS ou de serviço externo (S3, SES, RDS, CloudFront, EC2, gateway de pagamento real, GitHub Actions, Sentry, login Google) fica na **Fase B**. Na **Fase A**, o produto inteiro roda e é testado na máquina local, com Docker. Nada na Fase A exige conta em nuvem.
 

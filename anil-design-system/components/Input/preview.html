@@ -1,0 +1,15 @@
+<!-- @dsCard group="Formulários" height=120 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Input — preview</title></head>
+<body style="margin:0;padding:16px">
+<div id="root"></div>
+<script>
+  var A = window.Anil, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div', {className:'an-row', style:{alignItems:'flex-start'}},
+    h(A.Input, {label:'Buscar', icon:'search', placeholder:'Pedido, cliente ou SKU'}),
+    h(A.Input, {label:'E-mail', placeholder:'nome@empresa.com', hint:'Usado para alertas.'}),
+    h(A.Input, {label:'Meta mensal', defaultValue:'abc', error:'Informe um valor numérico.'})));
+</script>
+</body>
+</html>

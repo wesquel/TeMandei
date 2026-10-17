@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit } from '@angular/core';
 import { Icon } from '@design/icon';
+import { ThemeService } from '@design/theme';
 import { formatDate, initials, isPast } from './format';
 import { ItemCard } from './item-card';
 import { Session } from './session';
@@ -23,7 +24,7 @@ import { Session } from './session';
         }
         @case ('invalido') {
           <div class="topbar"><span class="topbar__brand" style="margin-left: 0">Coleta</span></div>
-          <section class="card empty-state">
+          <section class="an-card empty-state">
             <span class="empty-state__icon"><app-icon name="link" [size]="26" /></span>
             <h1>Este link não funciona</h1>
             <p>O link pode ter expirado ou sido trocado. Peça um novo ao seu escritório de contabilidade.</p>
@@ -31,11 +32,11 @@ import { Session } from './session';
         }
         @case ('erro') {
           <div class="topbar"><span class="topbar__brand" style="margin-left: 0">Coleta</span></div>
-          <section class="card empty-state">
-            <span class="empty-state__icon"><app-icon name="circle-alert" [size]="26" /></span>
+          <section class="an-card empty-state">
+            <span class="empty-state__icon"><app-icon name="error" [size]="26" /></span>
             <h1>Não conseguimos abrir sua página</h1>
             <p role="alert">{{ session.notice() }}</p>
-            <button type="button" class="btn btn--primary" (click)="session.load()"><app-icon name="refresh-cw" />Tentar de novo</button>
+            <button type="button" class="an-btn an-btn-md an-btn-primary" (click)="session.load()"><app-icon name="refresh" />Tentar de novo</button>
           </section>
         }
         @case ('ok') {
@@ -47,9 +48,12 @@ import { Session } from './session';
                 <span class="topbar__sub"><app-icon name="lock" [size]="13" />Link seguro para envio</span>
               </div>
               <span class="topbar__brand">Coleta</span>
+              <button type="button" class="icon-btn" (click)="theme.toggle()" [attr.aria-label]="theme.theme() === 'dark' ? 'Usar tema claro' : 'Usar tema escuro'">
+                <app-icon [name]="theme.theme() === 'dark' ? 'light_mode' : 'dark_mode'" />
+              </button>
             </header>
 
-            <section class="card summary" aria-label="Seu pedido">
+            <section class="an-card summary" aria-label="Seu pedido">
               <div class="stack-sm">
                 <p class="text-muted">Olá, {{ view.contatoNome }}!</p>
                 <h1>{{ view.titulo }}</h1>
@@ -62,21 +66,21 @@ import { Session } from './session';
                 </span>
                 @if (view.prazo) {
                   <span class="summary__due" [class.summary__due--late]="late()">
-                    <app-icon name="calendar-days" [size]="16" />Prazo: {{ date(view.prazo) }}
+                    <app-icon name="calendar_month" [size]="16" />Prazo: {{ date(view.prazo) }}
                   </span>
                 }
               </div>
-              <div
-                class="segments"
-                role="progressbar"
-                aria-label="Itens obrigatórios prontos"
-                [attr.aria-valuenow]="view.progresso.obrigatoriosConcluidos"
-                aria-valuemin="0"
-                [attr.aria-valuemax]="view.progresso.obrigatoriosTotal"
-              >
-                @for (done of segments(); track $index) {
-                  <span [class.is-done]="done"></span>
-                }
+              <div class="an-progress" [class.an-progress-success]="remaining() === 0 && view.progresso.obrigatoriosTotal > 0">
+                <div
+                  class="an-progress-track"
+                  role="progressbar"
+                  aria-label="Itens obrigatórios prontos"
+                  [attr.aria-valuenow]="view.progresso.obrigatoriosConcluidos"
+                  aria-valuemin="0"
+                  [attr.aria-valuemax]="view.progresso.obrigatoriosTotal"
+                >
+                  <div class="an-progress-fill" [style.width.%]="percent()"></div>
+                </div>
               </div>
               @if (remaining() > 0 && view.status !== 'CONCLUIDA') {
                 <p class="text-sm text-muted">
@@ -87,7 +91,7 @@ import { Session } from './session';
 
             @if (view.status === 'CONCLUIDA') {
               <div class="done-banner done-banner--info" role="status">
-                <app-icon name="shield-check" [size]="24" />
+                <app-icon name="verified_user" [size]="24" />
                 <div>
                   <strong>Pedido concluído</strong>
                   O escritório já concluiu este pedido. Não precisa fazer mais nada. Obrigado!
@@ -95,7 +99,7 @@ import { Session } from './session';
               </div>
             } @else if (view.status === 'COMPLETA') {
               <div class="done-banner" role="status">
-                <app-icon name="circle-check" [size]="24" />
+                <app-icon name="check_circle" [size]="24" />
                 <div>
                   <strong>Tudo enviado!</strong>
                   O escritório vai conferir. Se lembrar de algo, ainda dá para alterar abaixo.
@@ -103,7 +107,7 @@ import { Session } from './session';
               </div>
             }
             @if (session.notice()) {
-              <p class="note note--fix" role="alert"><app-icon name="circle-alert" [size]="18" /><span>{{ session.notice() }}</span></p>
+              <p class="note note--fix" role="alert"><app-icon name="error" [size]="18" /><span>{{ session.notice() }}</span></p>
             }
 
             <div class="stack">
@@ -124,14 +128,17 @@ import { Session } from './session';
 })
 export class App implements OnInit {
   protected readonly session = inject(Session);
+  protected readonly theme = inject(ThemeService);
 
   protected readonly remaining = computed(() => {
     const progress = this.session.view()?.progresso;
     return progress ? progress.obrigatoriosTotal - progress.obrigatoriosConcluidos : 0;
   });
-  protected readonly segments = computed(() => {
+  protected readonly percent = computed(() => {
     const progress = this.session.view()?.progresso;
-    return progress ? Array.from({ length: progress.obrigatoriosTotal }, (_, i) => i < progress.obrigatoriosConcluidos) : [];
+    return progress && progress.obrigatoriosTotal > 0
+      ? Math.round((progress.obrigatoriosConcluidos / progress.obrigatoriosTotal) * 100)
+      : 0;
   });
   protected readonly late = computed(() => {
     const view = this.session.view();

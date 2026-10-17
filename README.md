@@ -7,10 +7,10 @@ O cliente final recebe um link sem login; o sistema cobra sozinho só o que falt
 - Plano de desenvolvimento: [PLANO_DESENVOLVIMENTO.md](PLANO_DESENVOLVIMENTO.md)
 - Tarefas por semana: [TAREFAS_POR_SEMANA.md](TAREFAS_POR_SEMANA.md)
 - Decisões de arquitetura: [docs/adr](docs/adr)
-- Design system: [design system/readme.md](design%20system/readme.md)
+- Design system (Anil): [anil-design-system/README.md](anil-design-system/README.md) · decisão em [ADR 0015](docs/adr/0015-design-system-anil.md)
 
 **Regra do projeto:** a nuvem é a última etapa. A Fase A roda toda na máquina local, atrás de portas e adaptadores.
-**Regra de interface:** toda tela parte dos componentes e tokens do design system.
+**Regra de interface:** toda tela parte dos componentes e tokens do design system Anil (escuro por padrão, com tema claro).
 
 ## Estrutura
 
@@ -18,7 +18,7 @@ O cliente final recebe um link sem login; o sistema cobra sozinho só o que falt
 backend/     Spring Boot 4.1 + Java 25, monolito modular (identity, clients, templates, requests,
              files, notifications, billing, platform) + shared
 frontend/    Workspace Angular 22: office-app (painel do contador) e client-page (link do cliente final)
-             shared/design: tokens e componentes do design system, fontes hospedadas no projeto
+             shared/design/anil: tokens, componentes e extensões do Anil; Roboto e ícones hospedados no projeto
 e2e/         Fluxo completo no navegador (Playwright) e auxiliar de código 2FA
 docker/      Inicialização do Postgres (papéis do RLS) e Nginx de desenvolvimento
 docs/adr/    Decisões de arquitetura

@@ -1,0 +1,25 @@
+<!-- @dsCard group="Dados" height=280 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>DataTable — preview</title></head>
+<body style="margin:0;padding:16px">
+<div id="root"></div>
+<script>
+  var A = window.Anil, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h(A.Card, {flush:true, title:'Pedidos recentes'},
+    h('div', {style:{height:16}}),
+    h(A.DataTable, {
+      columns:[
+        {key:'id', header:'Pedido', mono:true},
+        {key:'cliente', header:'Cliente'},
+        {key:'status', header:'Status', render:function(r){ return h(A.Badge, {tone:r.tone, dot:true}, r.status); }},
+        {key:'data', header:'Data'},
+        {key:'valor', header:'Valor', align:'right'}],
+      rows:[
+        {id:'PED-20931', cliente:'Farmácia Central', status:'Pago', tone:'success', data:'17/10/2026', valor:'R$ 2.480,00'},
+        {id:'PED-20930', cliente:'Drogaria Bom Preço', status:'Pendente', tone:'warning', data:'17/10/2026', valor:'R$ 912,50'},
+        {id:'PED-20929', cliente:'Clínica Vida', status:'Estornado', tone:'danger', data:'16/10/2026', valor:'R$ 340,00'},
+        {id:'PED-20928', cliente:'Rede Saúde+', status:'Pago', tone:'success', data:'16/10/2026', valor:'R$ 5.120,90'}]})));
+</script>
+</body>
+</html>

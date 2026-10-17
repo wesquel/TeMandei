@@ -19,7 +19,7 @@ import { AuthBrand, AuthPoints } from '../shared/auth-layout';
       @if (carregando()) {
         <p class="text-muted">{{ 'comum.carregando' | transloco }}</p>
       } @else if (info(); as i) {
-        <form class="card auth-card" [formGroup]="form" (ngSubmit)="aceitar()" novalidate>
+        <form class="an-card auth-card" [formGroup]="form" (ngSubmit)="aceitar()" novalidate>
           <header class="auth-card__header">
             <h1>{{ 'convite.titulo' | transloco }}</h1>
             <p class="text-muted">
@@ -29,30 +29,30 @@ import { AuthBrand, AuthPoints } from '../shared/auth-layout';
           </header>
 
           @if (erro()) {
-            <p class="alert alert--erro" role="alert">{{ erro() }}</p>
+            <p class="an-alert an-alert-danger" role="alert">{{ erro() }}</p>
           }
 
-          <div class="field" [class.field--error]="form.controls.nome.invalid && form.controls.nome.touched">
-            <label class="field__label" for="nome">{{ 'convite.nome' | transloco }}</label>
-            <input id="nome" class="field__input" type="text" formControlName="nome" autocomplete="name" autofocus />
+          <div class="an-field" [class.an-field-error]="form.controls.nome.invalid && form.controls.nome.touched">
+            <label class="an-field-label" for="nome">{{ 'convite.nome' | transloco }}</label>
+            <input id="nome" class="an-input" type="text" formControlName="nome" autocomplete="name" autofocus />
           </div>
-          <div class="field" [class.field--error]="form.controls.senha.invalid && form.controls.senha.touched">
-            <label class="field__label" for="senha">{{ 'convite.senha' | transloco }}</label>
-            <span class="field__hint">{{ 'auth.cadastro.dicaSenha' | transloco }}</span>
-            <input id="senha" class="field__input" type="password" formControlName="senha" autocomplete="new-password" />
+          <div class="an-field" [class.an-field-error]="form.controls.senha.invalid && form.controls.senha.touched">
+            <label class="an-field-label" for="senha">{{ 'convite.senha' | transloco }}</label>
+            <span class="an-field-hint">{{ 'auth.cadastro.dicaSenha' | transloco }}</span>
+            <input id="senha" class="an-input" type="password" formControlName="senha" autocomplete="new-password" />
           </div>
 
-          <button class="btn btn--primary btn--block" type="submit" [disabled]="enviando()">
+          <button class="an-btn an-btn-md an-btn-primary an-btn-block" type="submit" [disabled]="enviando()">
             {{ (enviando() ? 'convite.entrando' : 'convite.aceitar') | transloco }}
           </button>
         </form>
       } @else {
-        <section class="card auth-card">
+        <section class="an-card auth-card">
           <header class="auth-card__header">
             <h1>{{ 'convite.invalidoTitulo' | transloco }}</h1>
             <p class="text-muted">{{ erro() || ('convite.invalido' | transloco) }}</p>
           </header>
-          <a class="btn btn--secondary btn--block" routerLink="/entrar">{{ 'auth.login.entrar' | transloco }}</a>
+          <a class="an-btn an-btn-md an-btn-secondary an-btn-block" routerLink="/entrar">{{ 'auth.login.entrar' | transloco }}</a>
         </section>
       }
       <app-auth-points />

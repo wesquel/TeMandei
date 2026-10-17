@@ -18,13 +18,13 @@ import { iniciais } from '../shared/formato';
           <span class="eyebrow">{{ dataExtenso }}</span>
           <h1>{{ saudacao() | transloco: { nome: primeiroNome() } }}</h1>
         </div>
-        <a class="btn btn--primary btn--lg" routerLink="/solicitacoes/nova">
-          <app-icon name="plus" [size]="20" />{{ 'hoje.nova' | transloco }}
+        <a class="an-btn an-btn-lg an-btn-primary" routerLink="/solicitacoes/nova">
+          <app-icon name="add" [size]="20" />{{ 'hoje.nova' | transloco }}
         </a>
       </header>
 
       @if (semDoisFatores()) {
-        <p class="alert alert--aviso">
+        <p class="an-alert an-alert-warning">
           {{ 'inicio.protejaConta' | transloco }}
           <a routerLink="/seguranca">{{ 'inicio.ativarAgora' | transloco }}</a>
         </p>
@@ -32,9 +32,9 @@ import { iniciais } from '../shared/formato';
 
       @if (carregado()) {
         @if (vazio()) {
-          <div class="card stack">
+          <div class="an-card stack">
             <div class="empty-state">
-              <span class="empty-state__icon"><app-icon name="sparkles" [size]="28" /></span>
+              <span class="empty-state__icon"><app-icon name="stars" [size]="28" /></span>
               <h3>{{ 'hoje.boasVindasTitulo' | transloco }}</h3>
               <p>{{ 'hoje.boasVindasTexto' | transloco }}</p>
             </div>
@@ -43,55 +43,63 @@ import { iniciais } from '../shared/formato';
                 <strong>{{ 'hoje.passo1' | transloco }}</strong>
                 <span class="text-sm text-muted">{{ 'hoje.passo1Texto' | transloco }}</span>
                 <a routerLink="/clientes/novo" class="row__action">{{ 'hoje.passo1Acao' | transloco }}
-                  <app-icon name="chevron-right" [size]="16" /></a>
+                  <app-icon name="chevron_right" [size]="16" /></a>
               </li>
               <li>
                 <strong>{{ 'hoje.passo2' | transloco }}</strong>
                 <span class="text-sm text-muted">{{ 'hoje.passo2Texto' | transloco }}</span>
                 <a routerLink="/modelos" class="row__action">{{ 'hoje.passo2Acao' | transloco }}
-                  <app-icon name="chevron-right" [size]="16" /></a>
+                  <app-icon name="chevron_right" [size]="16" /></a>
               </li>
               <li>
                 <strong>{{ 'hoje.passo3' | transloco }}</strong>
                 <span class="text-sm text-muted">{{ 'hoje.passo3Texto' | transloco }}</span>
                 <a routerLink="/solicitacoes/nova" class="row__action">{{ 'hoje.passo3Acao' | transloco }}
-                  <app-icon name="chevron-right" [size]="16" /></a>
+                  <app-icon name="chevron_right" [size]="16" /></a>
               </li>
             </ol>
           </div>
         } @else {
           <div class="stat-grid">
-            <a class="stat stat--pendente" routerLink="/solicitacoes">
-              <span class="stat__top">{{ 'hoje.venceHoje' | transloco }}
-                <span class="stat__icon"><app-icon name="clock" /></span></span>
-              <span class="stat__value">{{ contagem().venceHoje }}</span>
+            <a class="an-card an-stat an-stat-warning" routerLink="/solicitacoes">
+              <span class="an-stat-top">
+                <span class="an-stat-label">{{ 'hoje.venceHoje' | transloco }}</span>
+                <span class="an-stat-icon"><app-icon name="schedule" [size]="18" /></span>
+              </span>
+              <span class="an-stat-value">{{ contagem().venceHoje }}</span>
             </a>
-            <a class="stat" [class.stat--alerta]="contagem().atrasadas > 0" routerLink="/solicitacoes">
-              <span class="stat__top">{{ 'hoje.atrasadas' | transloco }}
-                <span class="stat__icon"><app-icon name="triangle-alert" /></span></span>
-              <span class="stat__value">{{ contagem().atrasadas }}</span>
+            <a class="an-card an-stat " [class.an-stat-danger]="contagem().atrasadas > 0" routerLink="/solicitacoes">
+              <span class="an-stat-top">
+                <span class="an-stat-label">{{ 'hoje.atrasadas' | transloco }}</span>
+                <span class="an-stat-icon"><app-icon name="warning" [size]="18" /></span>
+              </span>
+              <span class="an-stat-value">{{ contagem().atrasadas }}</span>
             </a>
-            <a class="stat stat--enviado" routerLink="/solicitacoes">
-              <span class="stat__top">{{ 'hoje.paraRevisar' | transloco }}
-                <span class="stat__icon"><app-icon name="circle-check" /></span></span>
-              <span class="stat__value">{{ contagem().paraRevisar }}</span>
+            <a class="an-card an-stat an-stat-info" routerLink="/solicitacoes">
+              <span class="an-stat-top">
+                <span class="an-stat-label">{{ 'hoje.paraRevisar' | transloco }}</span>
+                <span class="an-stat-icon"><app-icon name="check_circle" [size]="18" /></span>
+              </span>
+              <span class="an-stat-value">{{ contagem().paraRevisar }}</span>
             </a>
-            <a class="stat" routerLink="/solicitacoes">
-              <span class="stat__top">{{ 'hoje.emAndamento' | transloco }}
-                <span class="stat__icon"><app-icon name="send" /></span></span>
-              <span class="stat__value">{{ contagem().emAndamento }}</span>
+            <a class="an-card an-stat " routerLink="/solicitacoes">
+              <span class="an-stat-top">
+                <span class="an-stat-label">{{ 'hoje.emAndamento' | transloco }}</span>
+                <span class="an-stat-icon"><app-icon name="send" [size]="18" /></span>
+              </span>
+              <span class="an-stat-value">{{ contagem().emAndamento }}</span>
             </a>
           </div>
 
-          <div class="card card--flush">
-            <div class="card__head">
+          <div class="an-card an-card-flush">
+            <div class="an-card-head">
               <h2>{{ 'hoje.precisaDeVoce' | transloco }}</h2>
               <a routerLink="/solicitacoes" class="row__action">{{ 'hoje.verTodas' | transloco }}
-                <app-icon name="chevron-right" [size]="16" /></a>
+                <app-icon name="chevron_right" [size]="16" /></a>
             </div>
             @if (pendencias().length === 0) {
               <div class="empty-state">
-                <span class="empty-state__icon"><app-icon name="circle-check" [size]="28" /></span>
+                <span class="empty-state__icon"><app-icon name="check_circle" [size]="28" /></span>
                 <h3>{{ 'hoje.tudoEmDia' | transloco }}</h3>
                 <p>{{ 'hoje.tudoEmDiaTexto' | transloco }}</p>
               </div>
@@ -105,10 +113,10 @@ import { iniciais } from '../shared/formato';
                         <span class="row__title">{{ p.clienteNome }}</span>
                         <span class="row__sub">{{ p.titulo }}</span>
                       </span>
-                      <span [class]="'pill ' + classe(p)">{{ rotulo(p) }}</span>
+                      <span [class]="'an-badge an-badge-dotted ' + classe(p)">{{ rotulo(p) }}</span>
                       <span class="row__action">
                         {{ (p.urgencia === 'REVISAR' ? 'hoje.revisar' : 'hoje.abrir') | transloco }}
-                        <app-icon name="chevron-right" [size]="16" />
+                        <app-icon name="chevron_right" [size]="16" />
                       </span>
                     </a>
                   </li>
@@ -176,11 +184,11 @@ export class HomePage implements OnInit {
   protected classe(p: ItemHoje): string {
     switch (p.urgencia) {
       case 'ATRASADA':
-        return 'pill--correcao';
+        return 'an-badge-danger';
       case 'REVISAR':
-        return 'pill--enviado';
+        return 'an-badge-info';
       default:
-        return 'pill--pendente';
+        return 'an-badge-warning';
     }
   }
 

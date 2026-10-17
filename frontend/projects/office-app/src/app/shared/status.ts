@@ -4,27 +4,27 @@ import { StatusItem, StatusSolicitacao } from '../core/api';
 export function classeStatusSolicitacao(status: StatusSolicitacao): string {
   switch (status) {
     case 'ABERTA':
-      return 'pill--pendente';
+      return 'an-badge-warning';
     case 'PARCIAL':
-      return 'pill--enviado';
+      return 'an-badge-info';
     case 'COMPLETA':
-      return 'pill--aceito';
+      return 'an-badge-success';
     default:
-      return '';
+      return 'an-badge-neutral';
   }
 }
 
 export function classeStatusItem(status: StatusItem): string {
   switch (status) {
     case 'PENDENTE':
-      return 'pill--pendente';
+      return 'an-badge-warning';
     case 'ENVIADO':
-      return 'pill--enviado';
+      return 'an-badge-info';
     case 'ACEITO':
-      return 'pill--aceito';
+      return 'an-badge-success';
     case 'CORRECAO_PEDIDA':
-      return 'pill--correcao';
+      return 'an-badge-danger';
     default:
-      return '';
+      return 'an-badge-neutral';
   }
 }

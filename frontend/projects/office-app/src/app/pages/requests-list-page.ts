@@ -20,44 +20,44 @@ import { classeStatusSolicitacao } from '../shared/status';
           <p class="text-muted">{{ 'solicitacoes.subtitulo' | transloco }}</p>
         </div>
         <div class="actions">
-          <a class="btn btn--primary" routerLink="/solicitacoes/nova"><app-icon name="plus" />{{ 'solicitacoes.nova' | transloco }}</a>
+          <a class="an-btn an-btn-md an-btn-primary" routerLink="/solicitacoes/nova"><app-icon name="add" />{{ 'solicitacoes.nova' | transloco }}</a>
         </div>
       </header>
 
       <div class="toolbar">
-        <div class="field field--grow">
-          <label class="field__label" for="busca">{{ 'solicitacoes.buscar' | transloco }}</label>
-          <div class="input-group">
+        <div class="an-field an-field--grow">
+          <label class="an-field-label" for="busca">{{ 'solicitacoes.buscar' | transloco }}</label>
+          <div class="an-input-wrap">
             <app-icon name="search" />
-            <input id="busca" class="field__input" type="search" [value]="busca()"
+            <input id="busca" class="an-input" type="search" [value]="busca()"
                    [placeholder]="'solicitacoes.buscarDica' | transloco" (input)="aoDigitar($any($event.target).value)" />
           </div>
         </div>
       </div>
-      <div class="chips-filter" role="group" [attr.aria-label]="'solicitacoes.filtroStatus' | transloco">
+      <div class="an-tabs" role="group" [attr.aria-label]="'solicitacoes.filtroStatus' | transloco">
         @for (opcao of situacoes; track opcao) {
-          <button type="button" class="chip-filter" [attr.aria-pressed]="situacao() === opcao" (click)="aoMudarSituacao(opcao)">
+          <button type="button" class="an-tab" [attr.aria-pressed]="situacao() === opcao" (click)="aoMudarSituacao(opcao)">
             {{ 'solicitacoes.filtros.' + opcao | transloco }}
           </button>
         }
       </div>
 
       @if (erro()) {
-        <p class="alert alert--erro" role="alert">{{ erro() }}</p>
+        <p class="an-alert an-alert-danger" role="alert">{{ erro() }}</p>
       }
 
-      <div class="table-wrap">
+      <div class="an-card an-card-flush an-table-wrap">
         @if (resultado(); as page) {
           @if (page.itens.length === 0) {
             <div class="empty-state">
               <span class="empty-state__icon"><app-icon name="inbox" [size]="28" /></span>
               <h3>{{ (temFiltro() ? 'solicitacoes.nenhumaComFiltro' : 'solicitacoes.vazio') | transloco }}</h3>
               @if (!temFiltro()) {
-                <a class="btn btn--primary" routerLink="/solicitacoes/nova"><app-icon name="plus" />{{ 'solicitacoes.nova' | transloco }}</a>
+                <a class="an-btn an-btn-md an-btn-primary" routerLink="/solicitacoes/nova"><app-icon name="add" />{{ 'solicitacoes.nova' | transloco }}</a>
               }
             </div>
           } @else {
-            <table class="table">
+            <table class="an-table">
               <thead>
                 <tr>
                   <th>{{ 'solicitacoes.colTitulo' | transloco }}</th>
@@ -80,19 +80,22 @@ import { classeStatusSolicitacao } from '../shared/status';
                     </td>
                     <td>{{ item.prazo | date: 'dd/MM/yyyy' }}</td>
                     <td>
-                      <span class="cell-progress" [attr.aria-label]="item.obrigatoriosConcluidos + '/' + item.obrigatoriosTotal">
-                        <span class="segments">
-                          @for (feito of segmentos(item); track $index) { <span [class.is-done]="feito"></span> }
+                      <span class="cell-progress">
+                        <span class="an-progress" [class.an-progress-success]="item.obrigatoriosTotal > 0 && item.obrigatoriosConcluidos === item.obrigatoriosTotal">
+                          <span class="an-progress-track" role="progressbar" [attr.aria-label]="'solicitacao.obrigatoriosProntos' | transloco"
+                                aria-valuemin="0" [attr.aria-valuemax]="item.obrigatoriosTotal" [attr.aria-valuenow]="item.obrigatoriosConcluidos">
+                            <span class="an-progress-fill" [style.width.%]="percentual(item)"></span>
+                          </span>
                         </span>
                         <span class="text-sm text-muted">{{ item.obrigatoriosConcluidos }}/{{ item.obrigatoriosTotal }}</span>
                       </span>
                     </td>
                     <td>
-                      <span class="pill-list">
+                      <span class="badge-list">
                         @if (item.atrasada) {
-                          <span class="pill pill--correcao">{{ 'solicitacoes.status.ATRASADA' | transloco }}</span>
+                          <span class="an-badge an-badge-dotted an-badge-danger">{{ 'solicitacoes.status.ATRASADA' | transloco }}</span>
                         }
-                        <span [class]="'pill ' + classe(item)">{{ 'solicitacoes.status.' + item.status | transloco }}</span>
+                        <span [class]="'an-badge an-badge-dotted ' + classe(item)">{{ 'solicitacoes.status.' + item.status | transloco }}</span>
                       </span>
                     </td>
                   </tr>
@@ -112,10 +115,10 @@ import { classeStatusSolicitacao } from '../shared/status';
               {{ 'comum.mostrando' | transloco: { de: primeiro(), ate: ultimo(), total: page.total } }}
             </span>
             <div class="actions">
-              <button class="btn btn--secondary btn--sm" type="button" [disabled]="page.pagina === 0" (click)="irPara(page.pagina - 1)">
+              <button class="an-btn an-btn-sm an-btn-secondary" type="button" [disabled]="page.pagina === 0" (click)="irPara(page.pagina - 1)">
                 {{ 'comum.anterior' | transloco }}
               </button>
-              <button class="btn btn--secondary btn--sm" type="button" [disabled]="ultimo() >= page.total" (click)="irPara(page.pagina + 1)">
+              <button class="an-btn an-btn-sm an-btn-secondary" type="button" [disabled]="ultimo() >= page.total" (click)="irPara(page.pagina + 1)">
                 {{ 'comum.proxima' | transloco }}
               </button>
             </div>
@@ -150,8 +153,8 @@ export class RequestsListPage implements OnInit {
     return iniciais(nome);
   }
 
-  protected segmentos(item: ResumoSolicitacao): boolean[] {
-    return Array.from({ length: item.obrigatoriosTotal }, (_, i) => i < item.obrigatoriosConcluidos);
+  protected percentual(item: ResumoSolicitacao): number {
+    return item.obrigatoriosTotal > 0 ? Math.round((item.obrigatoriosConcluidos / item.obrigatoriosTotal) * 100) : 0;
   }
 
   protected classe(item: ResumoSolicitacao): string {

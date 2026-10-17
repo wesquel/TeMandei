@@ -88,7 +88,7 @@ await phone.getByRole('heading', { level: 1 }).waitFor();
 check('a página mostra o escritório e o nome do contato', (await phone.locator('.client-page').innerText()).includes('Escritório Silva') && (await phone.locator('.client-page').innerText()).includes('Sr. João'));
 const cards = phone.locator('app-item');
 const total = await cards.count();
-check('os 12 itens do modelo aparecem como pendentes', total === 12 && (await phone.locator('.pill', { hasText: 'Pendente' }).count()) === 12, `${total} itens`);
+check('os 12 itens do modelo aparecem como pendentes', total === 12 && (await phone.locator('.an-badge', { hasText: 'Pendente' }).count()) === 12, `${total} itens`);
 await shot(phone, '22-cliente-inicio');
 
 const dir = mkdtempSync(join(tmpdir(), 'coleta-e2e-'));
@@ -111,7 +111,7 @@ for (let i = 0; i < total; i++) {
   } else if (await card.locator('input[type="date"]').count()) {
     await card.locator('input[type="date"]').fill('2020-01-15');
     await card.getByRole('button', { name: 'Salvar data' }).click();
-  } else if (await card.locator('.segmented').count()) {
+  } else if (await card.locator('.an-tabs').count()) {
     await card.getByRole('button', { name: 'Não', exact: true }).click();
   } else {
     const picker = card.locator('input[type="file"]:not([capture])');
@@ -126,16 +126,16 @@ for (let i = 0; i < total; i++) {
     await card.getByText('extrato.pdf').waitFor();
     if (!removedChecked) {
       await card.getByRole('button', { name: 'Remover' }).click();
-      await card.locator('.pill', { hasText: 'Pendente' }).waitFor();
+      await card.locator('.an-badge', { hasText: 'Pendente' }).waitFor();
       removedChecked = true;
       check('remover o arquivo devolve o item a pendente', true, title);
       await picker.setInputFiles(pdf);
       await card.getByText('extrato.pdf').waitFor();
     }
   }
-  await card.locator('.pill', { hasText: 'Enviado' }).waitFor();
+  await card.locator('.an-badge', { hasText: 'Enviado' }).waitFor();
 }
-check('cada item respondido ou enviado vira "Enviado"', (await phone.locator('.pill', { hasText: 'Enviado' }).count()) === total);
+check('cada item respondido ou enviado vira "Enviado"', (await phone.locator('.an-badge', { hasText: 'Enviado' }).count()) === total);
 await phone.getByText(/Tudo enviado!/).waitFor();
 check('ao completar, a página avisa que está tudo enviado', true);
 check('o progresso mostra todos os obrigatórios prontos', /(\d+) de \1\s+itens obrigatórios prontos/.test((await phone.locator('section[aria-label="Seu pedido"]').innerText()).replace(/\s+/g, ' ')));
@@ -144,12 +144,12 @@ const overflow = await phone.evaluate(() => document.documentElement.scrollWidth
 check('a página do cliente não estoura a largura no celular', !overflow);
 await phone.reload();
 await phone.getByText(/Tudo enviado!/).waitFor();
-check('recarregar a página mantém as respostas', (await phone.locator('.pill', { hasText: 'Enviado' }).count()) === total);
+check('recarregar a página mantém as respostas', (await phone.locator('.an-badge', { hasText: 'Enviado' }).count()) === total);
 
 // ------------------------------------------------------------------ escritório acompanha
 await admin.getByRole('link', { name: 'Ver solicitação' }).click();
 await admin.getByRole('heading', { level: 1 }).waitFor();
-await admin.locator('.pill', { hasText: 'Completa' }).first().waitFor();
+await admin.locator('.an-badge', { hasText: 'Completa' }).first().waitFor();
 check('o escritório vê a solicitação completa', true);
 const detail = await admin.locator('.page').innerText();
 check('o histórico mostra criação, arquivo enviado e conclusão', ['Solicitação criada', 'Arquivo enviado', 'Arquivo removido', 'Todos os itens obrigatórios prontos'].every((t) => detail.includes(t)));
@@ -170,8 +170,8 @@ check('cada download fica registrado no histórico', true);
 await reviewRow.getByRole('button', { name: 'Pedir correção' }).click();
 await reviewRow.getByLabel('O que precisa ser corrigido?').fill('O extrato é de agosto');
 await reviewRow.getByRole('button', { name: 'Enviar pedido' }).click();
-await reviewRow.locator('.pill', { hasText: 'Precisa corrigir' }).waitFor();
-check('pedir correção reabre o andamento da solicitação', (await admin.locator('header .pill', { hasText: 'Em andamento' }).count()) === 1);
+await reviewRow.locator('.an-badge', { hasText: 'Precisa corrigir' }).waitFor();
+check('pedir correção reabre o andamento da solicitação', (await admin.locator('header .an-badge', { hasText: 'Em andamento' }).count()) === 1);
 await phone.reload();
 const fixCard = phone.locator('app-item', { hasText: reviewTitle });
 await fixCard.getByText('O escritório pediu uma correção').waitFor();
@@ -180,7 +180,7 @@ await shot(phone, '27-cliente-correcao');
 const fixedPdf = join(dir, 'extrato-corrigido.pdf');
 writeFileSync(fixedPdf, minimalPdf('Extrato corrigido de setembro'));
 await fixCard.locator('input[type="file"]:not([capture])').setInputFiles(fixedPdf);
-await fixCard.locator('.pill', { hasText: 'Enviado' }).waitFor();
+await fixCard.locator('.an-badge', { hasText: 'Enviado' }).waitFor();
 await phone.getByText(/Tudo enviado!/).waitFor();
 check('ao reenviar, o item volta a "Enviado" e o pedido a completo', true);
 
@@ -202,7 +202,7 @@ await phone.getByRole('heading', { name: 'Este link não funciona' }).waitFor();
 check('revogar bloqueia o acesso', true);
 await shot(phone, '25-link-invalido');
 await admin.getByRole('link', { name: 'Solicitações', exact: true }).first().click();
-await admin.locator('table tbody tr', { hasText: 'Padaria Pão Nosso' }).locator('.pill', { hasText: 'Completa' }).waitFor();
+await admin.locator('table tbody tr', { hasText: 'Padaria Pão Nosso' }).locator('.an-badge', { hasText: 'Completa' }).waitFor();
 check('a lista mostra a solicitação como completa', true);
 
 // ------------------------------------------------------------------ segundo pedido: valor, data e "sim" com arquivo
@@ -241,21 +241,21 @@ const second = phone.locator('app-item');
 check('o segundo pedido tem 5 itens', (await second.count()) === 5);
 await second.nth(0).locator('textarea').fill('Simples Nacional');
 await second.nth(0).getByRole('button', { name: 'Salvar resposta' }).click();
-await second.nth(0).locator('.pill', { hasText: 'Enviado' }).waitFor();
+await second.nth(0).locator('.an-badge', { hasText: 'Enviado' }).waitFor();
 await second.nth(1).locator('input[inputmode="decimal"]').fill('abc');
 await second.nth(1).getByRole('button', { name: 'Salvar valor' }).click();
 await second.nth(1).getByText(/Informe um valor em reais/).waitFor();
 check('valor inválido mostra o erro na hora', true);
 await second.nth(1).locator('input[inputmode="decimal"]').fill('1.234,56');
 await second.nth(1).getByRole('button', { name: 'Salvar valor' }).click();
-await second.nth(1).locator('.pill', { hasText: 'Enviado' }).waitFor();
+await second.nth(1).locator('.an-badge', { hasText: 'Enviado' }).waitFor();
 check('o valor salvo volta formatado em reais', (await second.nth(1).locator('input[inputmode="decimal"]').inputValue()).includes('1.234,56'));
 await second.nth(2).locator('input[type="date"]').fill('2020-01-15');
 await second.nth(2).getByRole('button', { name: 'Salvar data' }).click();
-await second.nth(2).locator('.pill', { hasText: 'Enviado' }).waitFor();
+await second.nth(2).locator('.an-badge', { hasText: 'Enviado' }).waitFor();
 await second.nth(3).getByRole('button', { name: 'Sim', exact: true }).click();
 await second.nth(3).getByRole('button', { name: 'Escolher arquivos' }).waitFor();
-check('responder "sim" pede o documento e mantém o item pendente', (await second.nth(3).locator('.pill', { hasText: 'Pendente' }).count()) === 1);
+check('responder "sim" pede o documento e mantém o item pendente', (await second.nth(3).locator('.an-badge', { hasText: 'Pendente' }).count()) === 1);
 const fake = join(dir, 'falso.pdf');
 writeFileSync(fake, Buffer.from('isto não é um pdf, só tem a extensão'));
 await second.nth(3).locator('input[type="file"]:not([capture])').setInputFiles(fake);
@@ -263,30 +263,30 @@ await second.nth(3).getByText(/PDF de verdade/).waitFor();
 await second.nth(3).getByRole('button', { name: 'Descartar' }).click();
 check('um arquivo falso é recusado pelo servidor com mensagem clara', true);
 await second.nth(3).locator('input[type="file"]:not([capture])').setInputFiles(pdf);
-await second.nth(3).locator('.pill', { hasText: 'Enviado' }).waitFor();
+await second.nth(3).locator('.an-badge', { hasText: 'Enviado' }).waitFor();
 check('enviar o documento conclui o item de sim/não', true);
 await second.nth(4).getByRole('button', { name: 'Não se aplica a mim' }).click();
 await second.nth(4).getByRole('button', { name: 'Confirmar' }).click();
 await second.nth(4).getByText(/Explique em poucas palavras/).waitFor();
 await second.nth(4).getByLabel('Por que não se aplica?').fill('Não tenho observações');
 await second.nth(4).getByRole('button', { name: 'Confirmar' }).click();
-await second.nth(4).locator('.pill', { hasText: 'Não se aplica' }).waitFor();
+await second.nth(4).locator('.an-badge', { hasText: 'Não se aplica' }).waitFor();
 check('"não se aplica" exige um motivo e fica registrado', true);
 await phone.getByText(/Tudo enviado!/).waitFor();
 await shot(phone, '26-cliente-segundo-pedido');
 
 await admin.getByRole('link', { name: 'Ver solicitação' }).click();
-await admin.locator('.pill', { hasText: 'Completa' }).first().waitFor();
+await admin.locator('.an-badge', { hasText: 'Completa' }).first().waitFor();
 const detail2 = await admin.locator('.page').innerText();
 check('o detalhe mostra valor, data, sim/não e o motivo', detail2.includes('R$') && detail2.includes('15/01/2020') && detail2.includes('Sim') && detail2.includes('Não tenho observações'));
 
 // ------------------------------------------------------------------ aceitar tudo e concluir
 check('não dá para concluir antes de revisar', await admin.getByRole('button', { name: 'Concluir solicitação' }).isDisabled());
 await admin.getByRole('button', { name: 'Aceitar todos os enviados' }).click();
-await admin.locator('.pill', { hasText: 'Aceito' }).first().waitFor();
+await admin.locator('.an-badge', { hasText: 'Aceito' }).first().waitFor();
 await admin.getByRole('button', { name: 'Concluir solicitação' }).click();
 await admin.locator('.done-banner').waitFor();
-check('concluir fecha a solicitação', (await admin.locator('header .pill', { hasText: 'Concluída' }).count()) === 1);
+check('concluir fecha a solicitação', (await admin.locator('header .an-badge', { hasText: 'Concluída' }).count()) === 1);
 await phone.reload();
 await phone.getByText('Pedido concluído').waitFor();
 check('o cliente vê o pedido concluído e não pode mais enviar', (await phone.getByRole('button', { name: 'Escolher arquivos' }).count()) === 0);

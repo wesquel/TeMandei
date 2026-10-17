@@ -1,0 +1,58 @@
+<!-- @dsCard height=288 -->
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Anil</title>
+<style>
+  html, body { margin:0; height:100%; }
+  body { background:var(--bg); color:var(--text); font-family:var(--font-sans); overflow:hidden; }
+  .cover { position:relative; height:288px; overflow:hidden; }
+  .art { position:absolute; top:0; left:480px; width:480px; height:288px; overflow:hidden; }
+  .art svg { display:block; width:520px; height:288px; }
+  .b600 { fill:var(--blue-600); }
+  .b500 { fill:var(--blue-500); }
+  .i700 { fill:var(--indigo-700); }
+  .n800 { fill:var(--navy-800); }
+  .tint { fill:var(--blue-300); }
+  .blk { rx:var(--radius-md); }
+  .bar { fill:var(--blue-300); rx:var(--radius-xs); }
+  .words { position:absolute; left:var(--space-8); bottom:var(--space-6); max-width:440px; }
+  .name { margin:0; font-size:120px; line-height:.9; font-weight:700; letter-spacing:-.03em; color:var(--text); }
+  .tag { margin:var(--space-3) 0 0 6px; font-size:14px; line-height:20px; color:var(--text-muted); }
+</style>
+</head>
+<body>
+<div class="cover">
+<div class="art" aria-hidden="true">
+<svg viewBox="0 0 520 288" width="520" height="288">
+<!--
+  blocks      blue-600 176×240 slab bled off the top (the brand, largest) · indigo-700 120×112 · blue-500 176×112 bled off the top-right · navy-800 304×152 bleeding off the right edge · blue-300 176×32 tint strip — ≈40% of 960×288
+  arrangement flush modular grid like the dashboard's card grid, space-2 gutters, bottoms on one line space-6 above the edge
+  pattern     ascending bars (a literal motif: the dashboard's bar chart) in blue-300 over the navy block, from "Dados primeiro"
+  scales      gutters space-2; bar width space-4 at a space-6 pitch; block corners radius-md; bar corners radius-xs
+-->
+<rect class="b600 blk" x="0" y="-8" width="176" height="232" rx="6"/>
+<rect class="tint blk" x="0" y="232" width="176" height="32" rx="6"/>
+<rect class="i700 blk" x="184" y="-8" width="120" height="112" rx="6"/>
+<rect class="b500 blk" x="312" y="-8" width="216" height="112" rx="6"/>
+<rect class="n800 blk" x="184" y="112" width="344" height="152" rx="6"/>
+<rect class="bar" x="208" y="216" width="16" height="24" rx="2"/>
+<rect class="bar" x="232" y="200" width="16" height="40" rx="2"/>
+<rect class="bar" x="256" y="208" width="16" height="32" rx="2"/>
+<rect class="bar" x="280" y="184" width="16" height="56" rx="2"/>
+<rect class="bar" x="304" y="192" width="16" height="48" rx="2"/>
+<rect class="bar" x="328" y="168" width="16" height="72" rx="2"/>
+<rect class="bar" x="352" y="176" width="16" height="64" rx="2"/>
+<rect class="bar" x="376" y="152" width="16" height="88" rx="2"/>
+<rect class="bar" x="400" y="160" width="16" height="80" rx="2"/>
+<rect class="bar" x="424" y="136" width="16" height="104" rx="2"/>
+</svg>
+</div>
+<div class="words">
+<h1 class="name">Anil</h1>
+<p class="tag">Sistema de design para dashboards — azuis profundos, Roboto e dados em primeiro plano.</p>
+</div>
+</div>
+</body>
+</html>

@@ -22,7 +22,9 @@
     "clientes": "Clientes",
     "modelos": "Modelos",
     "equipe": "Equipe",
-    "seguranca": "Segurança"
+    "seguranca": "Segurança",
+    "grupoOperacao": "Operação",
+    "grupoConta": "Conta"
   },
   "titulos": {
     "entrar": "Entrar · Coleta",
@@ -477,5 +479,9 @@
     "passo3": "Envie o link",
     "passo3Texto": "Copie o link ou mande pelo WhatsApp com a mensagem pronta.",
     "passo3Acao": "Nova solicitação"
+  },
+  "tema": {
+    "claro": "Usar tema claro",
+    "escuro": "Usar tema escuro"
   }
 }

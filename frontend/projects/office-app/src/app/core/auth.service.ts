@@ -40,7 +40,7 @@ export interface RegisterData {
 const HOME_BY_STATUS: Record<AuthStatus, string> = {
   ANONIMO: '/entrar',
   MFA_REQUIRED: '/verificacao',
-  OK: '/',
+  OK: '/hoje',
 };
 
 /**

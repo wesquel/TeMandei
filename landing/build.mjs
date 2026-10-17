@@ -1,7 +1,8 @@
 /*
  * Gera landing/dist: HTML estático sem framework, para carregar rápido e ser lido por buscadores.
- * Junta os tokens e os componentes do design system (frontend/shared/design) com as fontes hospedadas no projeto
- * e troca <i data-icon="nome"></i> pelo SVG Lucide de frontend/shared/design/icons.ts (uma só fonte de ícones).
+ * Junta o design system Anil (tokens, componentes e extensões de frontend/shared/design/anil), Roboto hospedada no
+ * projeto e troca <i data-icon="nome"></i> pelo SVG Material Symbols de frontend/shared/design/icons.ts (uma só fonte de
+ * ícones para a landing e para os apps).
  *
  * Uso: node landing/build.mjs
  */
@@ -25,14 +26,10 @@ mkdirSync(join(dist, 'assets', 'files'), { recursive: true });
 
 // ------------------------------------------------------------------ CSS do design system
 const fontFaces = [
-  ['figtree', ['500', '600', '700']],
-  ['atkinson-hyperlegible-next', ['400', '500', '700']],
-  ['ibm-plex-mono', ['400', '500']],
+  ['roboto', ['300', '400', '500', '700']],
+  ['roboto-mono', ['400', '500']],
 ];
-let css = '';
-for (const file of ['colors.css', 'colors.fallback.css', 'typography.css', 'spacing.css']) {
-  css += readFileSync(join(design, 'tokens', file), 'utf8') + '\n';
-}
+let css = readFileSync(join(design, 'anil', 'tokens.css'), 'utf8') + '\n';
 for (const [family, weights] of fontFaces) {
   for (const weight of weights) {
     const faceCss = readFileSync(join(fonts, family, `latin-${weight}.css`), 'utf8');
@@ -42,22 +39,25 @@ for (const [family, weights] of fontFaces) {
     css += faceCss.replace(/\/\*[\s\S]*?\*\//g, '') + '\n';
   }
 }
-css += readFileSync(join(design, 'components.css'), 'utf8');
+css += readFileSync(join(design, 'anil', 'components.css'), 'utf8') + '\n';
+css += readFileSync(join(design, 'anil', 'extensions.css'), 'utf8');
 writeFileSync(join(dist, 'assets', 'design.css'), css);
+cpSync(join(design, 'anil', 'theme-init.js'), join(dist, 'theme-init.js'));
 
 // ------------------------------------------------------------------------- ícones e HTML
 const icons = {};
-for (const [, name, body] of readFileSync(join(design, 'icons.ts'), 'utf8').matchAll(/^ {2}'([a-z0-9-]+)': '(.*)',$/gm)) {
+for (const [, name, body] of readFileSync(join(design, 'icons.ts'), 'utf8').split('export const ICONS_FILL')[0]
+  .matchAll(/^ {2}'([a-z0-9_]+)': '(.*)',$/gm)) {
   icons[name] = body;
 }
 let html = readFileSync(join(src, 'index.html'), 'utf8');
 const missing = new Set();
-html = html.replace(/<i data-icon="([a-z0-9-]+)"(?: data-size="(\d+)")?><\/i>/g, (_, name, size = '18') => {
+html = html.replace(/<i data-icon="([a-z0-9_]+)"(?: data-size="(\d+)")?><\/i>/g, (_, name, size = '20') => {
   if (!icons[name]) {
     missing.add(name);
     return '';
   }
-  return `<svg class="icon" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${icons[name]}</svg>`;
+  return `<svg class="icon" width="${size}" height="${size}" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true" focusable="false">${icons[name]}</svg>`;
 });
 if (missing.size) {
   console.error('Ícones que faltam em icons.ts (acrescente em tools/gen-icons.mjs e rode npm run icons):', [...missing].join(', '));

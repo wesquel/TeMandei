@@ -29,7 +29,7 @@ await desktop.goto(BASE + '/entrar');
 await desktop.getByLabel('E-mail').fill('demo@coleta.local');
 await desktop.getByLabel('Senha').fill('Cafe-com-leite-2026');
 await desktop.getByRole('button', { name: 'Entrar', exact: true }).click();
-await desktop.locator('.sidebar').waitFor();
+await desktop.locator('.an-sidebar').waitFor();
 await settle();
 await shot(desktop, '03-hoje');
 const pages = [
@@ -67,7 +67,7 @@ await mobilePanel.goto(BASE + '/entrar');
 await mobilePanel.getByLabel('E-mail').fill('demo@coleta.local');
 await mobilePanel.getByLabel('Senha').fill('Cafe-com-leite-2026');
 await mobilePanel.getByRole('button', { name: 'Entrar', exact: true }).click();
-await mobilePanel.locator('.sidebar').waitFor();
+await mobilePanel.locator('.an-sidebar').waitFor();
 await mobilePanel.waitForTimeout(500);
 await shot(mobilePanel, '30-painel-celular');
 await browser.close();

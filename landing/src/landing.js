@@ -12,6 +12,25 @@
   window.addEventListener('scroll', onScroll, { passive: true });
   onScroll();
 
+  // ------------------------------------------------------------------------- tema
+  // Escuro é o padrão do Anil; o claro existe para ambientes claros. O theme-init.js já aplicou o tema guardado.
+  var toggle = document.getElementById('theme-toggle');
+  function syncToggle() {
+    var dark = document.documentElement.getAttribute('data-theme') !== 'light';
+    toggle.setAttribute('aria-label', dark ? 'Usar tema claro' : 'Usar tema escuro');
+  }
+  toggle.addEventListener('click', function () {
+    var next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', next);
+    try {
+      localStorage.setItem('coleta-tema', next);
+    } catch (e) {
+      // sem armazenamento: vale só nesta visita
+    }
+    syncToggle();
+  });
+  syncToggle();
+
   // --------------------------------------------------------------- entrada suave
   var revealed = document.querySelectorAll('.reveal');
   if ('IntersectionObserver' in window) {

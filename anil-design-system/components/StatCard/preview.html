@@ -1,0 +1,15 @@
+<!-- @dsCard group="Dados" height=170 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>StatCard — preview</title></head>
+<body style="margin:0;padding:16px">
+<div id="root"></div>
+<script>
+  var A = window.Anil, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div', {className:'an-row', style:{alignItems:'stretch'}},
+    h(A.StatCard, {label:'Receita', value:'R$ 128.430', icon:'payments', delta:12.4, caption:'vs. mês anterior', spark:[12,14,13,17,16,19,22,21,25]}),
+    h(A.StatCard, {label:'Novos usuários', value:'4.812', icon:'group', delta:3.1, caption:'vs. mês anterior', spark:[30,28,31,33,32,35,34,36,38], sparkColor:'var(--chart-2)'}),
+    h(A.StatCard, {label:'Taxa de churn', value:'2,8%', icon:'person_remove', delta:-0.6, trend:'down', tone:'success', caption:'vs. mês anterior', spark:[9,8,8,7,8,6,7,6,5], sparkColor:'var(--chart-3)'})));
+</script>
+</body>
+</html>

@@ -7,7 +7,7 @@ A landing page é a peça de validação da seção 18 da análise: promessa, co
 
 - **HTML estático, sem framework** (`landing/`): carrega rápido em qualquer conexão e é legível por buscadores. Não é um
   terceiro projeto Angular porque não tem estado nem rotas. O `landing/build.mjs` junta os tokens e os componentes do
-  design system (`frontend/shared/design`), as fontes hospedadas no projeto e os ícones Lucide de `icons.ts` (uma só fonte
+  design system (`frontend/shared/design`), as fontes hospedadas no projeto e os ícones Material Symbols de `icons.ts` (uma só fonte
   de ícones), e escreve `landing/dist`. JavaScript só para a calculadora, a entrada suave e o formulário; sem ele a página
   continua legível.
 - **Nada de fora:** nem fontes, nem estatística, nem anúncio. A CSP da página é `default-src 'self'` e o teste de e2e

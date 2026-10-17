@@ -17,31 +17,31 @@ import { Canal, ClientsApi, Cliente, Contato } from '../core/api';
       <div class="item-card__bar">
         <strong>{{ (contato() ? 'contatos.contato' : 'contatos.novoContato') | transloco }}</strong>
         @if (contato()?.principal) {
-          <span class="pill pill--aceito">{{ 'contatos.principal' | transloco }}</span>
+          <span class="an-badge an-badge-dotted an-badge-success">{{ 'contatos.principal' | transloco }}</span>
         }
       </div>
 
       @if (erro()) {
-        <p class="alert alert--erro" role="alert">{{ erro() }}</p>
+        <p class="an-alert an-alert-danger" role="alert">{{ erro() }}</p>
       }
 
       <div class="grid-2">
-        <div class="field">
-          <label class="field__label" [attr.for]="id('nome')">{{ 'contatos.nome' | transloco }}</label>
-          <input [id]="id('nome')" class="field__input" type="text" formControlName="nome" autocomplete="off" />
+        <div class="an-field">
+          <label class="an-field-label" [attr.for]="id('nome')">{{ 'contatos.nome' | transloco }}</label>
+          <input [id]="id('nome')" class="an-input" type="text" formControlName="nome" autocomplete="off" />
         </div>
-        <div class="field">
-          <label class="field__label" [attr.for]="id('email')">{{ 'contatos.email' | transloco }}</label>
-          <input [id]="id('email')" class="field__input" type="email" formControlName="email" autocomplete="off" />
+        <div class="an-field">
+          <label class="an-field-label" [attr.for]="id('email')">{{ 'contatos.email' | transloco }}</label>
+          <input [id]="id('email')" class="an-input" type="email" formControlName="email" autocomplete="off" />
         </div>
-        <div class="field">
-          <label class="field__label" [attr.for]="id('telefone')">{{ 'contatos.telefone' | transloco }}</label>
-          <span class="field__hint">{{ 'contatos.telefoneDica' | transloco }}</span>
-          <input [id]="id('telefone')" class="field__input" type="tel" formControlName="telefone" autocomplete="off" />
+        <div class="an-field">
+          <label class="an-field-label" [attr.for]="id('telefone')">{{ 'contatos.telefone' | transloco }}</label>
+          <span class="an-field-hint">{{ 'contatos.telefoneDica' | transloco }}</span>
+          <input [id]="id('telefone')" class="an-input" type="tel" formControlName="telefone" autocomplete="off" />
         </div>
-        <div class="field">
-          <label class="field__label" [attr.for]="id('canal')">{{ 'contatos.canal' | transloco }}</label>
-          <select [id]="id('canal')" class="field__input" formControlName="canalPreferido">
+        <div class="an-field">
+          <label class="an-field-label" [attr.for]="id('canal')">{{ 'contatos.canal' | transloco }}</label>
+          <select [id]="id('canal')" class="an-input" formControlName="canalPreferido">
             <option value="EMAIL">{{ 'contatos.canalEmail' | transloco }}</option>
             <option value="WHATSAPP">{{ 'contatos.canalWhatsapp' | transloco }}</option>
           </select>
@@ -58,11 +58,11 @@ import { Canal, ClientsApi, Cliente, Contato } from '../core/api';
       </div>
 
       <div class="actions">
-        <button class="btn btn--primary btn--sm" type="submit" [disabled]="enviando()">
+        <button class="an-btn an-btn-sm an-btn-primary" type="submit" [disabled]="enviando()">
           {{ (contato() ? 'contatos.salvar' : 'contatos.adicionar') | transloco }}
         </button>
         @if (contato()) {
-          <button class="btn btn--danger btn--sm" type="button" [disabled]="enviando()" (click)="remover()">
+          <button class="an-btn an-btn-sm an-btn-danger" type="button" [disabled]="enviando()" (click)="remover()">
             {{ 'comum.remover' | transloco }}
           </button>
         }

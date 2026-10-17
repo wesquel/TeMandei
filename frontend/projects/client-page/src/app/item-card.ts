@@ -22,11 +22,11 @@ const STATUS_LABEL: Record<ItemStatus, string> = {
 };
 
 const STATUS_CLASS: Record<ItemStatus, string> = {
-  PENDENTE: 'pill--pendente',
-  ENVIADO: 'pill--enviado',
-  ACEITO: 'pill--aceito',
-  CORRECAO_PEDIDA: 'pill--correcao',
-  NAO_SE_APLICA: '',
+  PENDENTE: 'an-badge-warning',
+  ENVIADO: 'an-badge-info',
+  ACEITO: 'an-badge-success',
+  CORRECAO_PEDIDA: 'an-badge-danger',
+  NAO_SE_APLICA: 'an-badge-neutral',
 };
 
 let jobSequence = 0;
@@ -45,7 +45,7 @@ let jobSequence = 0;
     >
       <div class="item-card__bar">
         <h3 [id]="'titulo-' + item().id">{{ item().titulo }}</h3>
-        <span [class]="'pill ' + pillClass()">{{ pillLabel() }}</span>
+        <span [class]="'an-badge an-badge-dotted ' + pillClass()">{{ pillLabel() }}</span>
       </div>
       <p class="item-card__tags">
         <span>{{ item().obrigatorio ? 'Obrigatório' : 'Opcional' }}</span>
@@ -58,20 +58,20 @@ let jobSequence = 0;
       }
       @if (item().status === 'CORRECAO_PEDIDA' && item().motivoCorrecao) {
         <p class="note note--fix">
-          <app-icon name="circle-alert" [size]="18" />
+          <app-icon name="error" [size]="18" />
           <span><strong>O escritório pediu uma correção:</strong> {{ item().motivoCorrecao }}</span>
         </p>
       }
       @if (item().status === 'NAO_SE_APLICA' && item().motivoNaoSeAplica) {
-        <p class="note note--muted"><app-icon name="ban" [size]="18" /><span>Você avisou: “{{ item().motivoNaoSeAplica }}”</span></p>
+        <p class="note note--muted"><app-icon name="block" [size]="18" /><span>Você avisou: “{{ item().motivoNaoSeAplica }}”</span></p>
       }
 
       @if (item().tipo === 'TEXTO') {
-        <div class="field">
-          <label class="field__label" [for]="'texto-' + item().id">Sua resposta</label>
+        <div class="an-field">
+          <label class="an-field-label" [for]="'texto-' + item().id">Sua resposta</label>
           <textarea
             #text
-            class="field__input"
+            class="an-input"
             [id]="'texto-' + item().id"
             [value]="item().respostaTexto ?? ''"
             [disabled]="locked()"
@@ -81,7 +81,7 @@ let jobSequence = 0;
         </div>
         @if (!locked()) {
           <div class="actions">
-            <button type="button" class="btn btn--primary" [disabled]="busy()" (click)="saveText(text.value)">
+            <button type="button" class="an-btn an-btn-md an-btn-primary" [disabled]="busy()" (click)="saveText(text.value)">
               <app-icon name="check" />Salvar resposta
             </button>
           </div>
@@ -89,13 +89,13 @@ let jobSequence = 0;
       }
 
       @if (item().tipo === 'VALOR') {
-        <div class="field">
-          <label class="field__label" [for]="'valor-' + item().id">Valor em reais</label>
-          <div class="input-group">
+        <div class="an-field">
+          <label class="an-field-label" [for]="'valor-' + item().id">Valor em reais</label>
+          <div class="an-input-wrap">
             <span class="input-addon" aria-hidden="true">R$</span>
             <input
               #value
-              class="field__input"
+              class="an-input"
               [id]="'valor-' + item().id"
               inputmode="decimal"
               placeholder="0,00"
@@ -106,7 +106,7 @@ let jobSequence = 0;
         </div>
         @if (!locked()) {
           <div class="actions">
-            <button type="button" class="btn btn--primary" [disabled]="busy()" (click)="saveMoney(value.value)">
+            <button type="button" class="an-btn an-btn-md an-btn-primary" [disabled]="busy()" (click)="saveMoney(value.value)">
               <app-icon name="check" />Salvar valor
             </button>
           </div>
@@ -114,11 +114,11 @@ let jobSequence = 0;
       }
 
       @if (item().tipo === 'DATA') {
-        <div class="field">
-          <label class="field__label" [for]="'data-' + item().id">Data</label>
+        <div class="an-field">
+          <label class="an-field-label" [for]="'data-' + item().id">Data</label>
           <input
             #date
-            class="field__input"
+            class="an-input"
             type="date"
             [id]="'data-' + item().id"
             [value]="item().respostaData ?? ''"
@@ -127,7 +127,7 @@ let jobSequence = 0;
         </div>
         @if (!locked()) {
           <div class="actions">
-            <button type="button" class="btn btn--primary" [disabled]="busy()" (click)="saveDate(date.value)">
+            <button type="button" class="an-btn an-btn-md an-btn-primary" [disabled]="busy()" (click)="saveDate(date.value)">
               <app-icon name="check" />Salvar data
             </button>
           </div>
@@ -135,9 +135,9 @@ let jobSequence = 0;
       }
 
       @if (item().tipo === 'SIM_NAO') {
-        <div class="segmented" role="group" [attr.aria-label]="item().titulo">
-          <button type="button" [attr.aria-pressed]="item().respostaSimNao === true" [disabled]="locked() || busy()" (click)="saveYesNo(true)">Sim</button>
-          <button type="button" [attr.aria-pressed]="item().respostaSimNao === false" [disabled]="locked() || busy()" (click)="saveYesNo(false)">Não</button>
+        <div class="an-tabs" role="group" [attr.aria-label]="item().titulo">
+          <button type="button" class="an-tab" [attr.aria-pressed]="item().respostaSimNao === true" [disabled]="locked() || busy()" (click)="saveYesNo(true)">Sim</button>
+          <button type="button" class="an-tab" [attr.aria-pressed]="item().respostaSimNao === false" [disabled]="locked() || busy()" (click)="saveYesNo(false)">Não</button>
         </div>
       }
 
@@ -149,11 +149,11 @@ let jobSequence = 0;
           <ul class="file-list" aria-label="Arquivos enviados">
             @for (file of item().arquivos; track file.id) {
               <li class="file-row">
-                <app-icon name="file-text" [size]="20" />
+                <app-icon name="description" [size]="20" />
                 <span class="file-row__name">{{ file.nome }}<span class="file-row__size">{{ size(file) }}</span></span>
                 @if (!locked()) {
-                  <button type="button" class="btn btn--link" [disabled]="busy()" (click)="removeFile(file)">
-                    <app-icon name="trash-2" [size]="16" />Remover
+                  <button type="button" class="an-btn an-btn-sm an-btn-ghost" [disabled]="busy()" (click)="removeFile(file)">
+                    <app-icon name="delete" [size]="16" />Remover
                   </button>
                 }
               </li>
@@ -162,16 +162,16 @@ let jobSequence = 0;
         }
         @for (job of jobs(); track job.key) {
           <div class="file-row file-row--job" [class.file-row--error]="job.state === 'erro'" role="status">
-            <app-icon [name]="job.state === 'erro' ? 'circle-alert' : 'upload'" [size]="20" />
+            <app-icon [name]="job.state === 'erro' ? 'error' : 'upload'" [size]="20" />
             <span class="file-row__name">{{ job.name }}</span>
             @if (job.state === 'enviando') {
               <span class="text-sm text-muted">{{ job.progress }}%</span>
-              <span class="progress" aria-hidden="true"><span [style.width.%]="job.progress"></span></span>
+              <span class="an-progress" aria-hidden="true"><span class="an-progress-track"><span class="an-progress-fill" [style.width.%]="job.progress"></span></span></span>
             } @else {
               <span class="text-sm file-row__error">{{ job.error }}</span>
               <span class="actions">
-                <button type="button" class="btn btn--secondary btn--sm" (click)="retry(job)"><app-icon name="refresh-cw" [size]="15" />Tentar de novo</button>
-                <button type="button" class="btn btn--link" (click)="dismiss(job)">Descartar</button>
+                <button type="button" class="an-btn an-btn-sm an-btn-secondary" (click)="retry(job)"><app-icon name="refresh" [size]="15" />Tentar de novo</button>
+                <button type="button" class="an-btn an-btn-sm an-btn-ghost" (click)="dismiss(job)">Descartar</button>
               </span>
             }
           </div>
@@ -189,11 +189,11 @@ let jobSequence = 0;
             <input #camera type="file" hidden accept="image/*" capture="environment" (change)="pick(camera)" />
             <div class="dropzone__actions">
               @if (item().arquivos.length === 0) {
-                <button type="button" class="btn btn--primary" (click)="picker.click()"><app-icon name="file-up" />Escolher arquivos</button>
+                <button type="button" class="an-btn an-btn-md an-btn-primary" (click)="picker.click()"><app-icon name="upload_file" />Escolher arquivos</button>
               } @else {
-                <button type="button" class="btn btn--secondary" (click)="picker.click()"><app-icon name="plus" />Adicionar mais</button>
+                <button type="button" class="an-btn an-btn-md an-btn-secondary" (click)="picker.click()"><app-icon name="add" />Adicionar mais</button>
               }
-              <button type="button" class="btn btn--secondary" (click)="camera.click()"><app-icon name="camera" />Tirar foto</button>
+              <button type="button" class="an-btn an-btn-md an-btn-secondary" (click)="camera.click()"><app-icon name="photo_camera" />Tirar foto</button>
             </div>
             @if (item().arquivos.length === 0) {
               <p class="dropzone__hint">Até {{ maxSize() }} por arquivo. Aceitamos {{ accepted() }}.</p>
@@ -203,7 +203,7 @@ let jobSequence = 0;
       }
 
       @if (error()) {
-        <p class="note note--fix" role="alert"><app-icon name="circle-alert" [size]="18" /><span>{{ error() }}</span></p>
+        <p class="note note--fix" role="alert"><app-icon name="error" [size]="18" /><span>{{ error() }}</span></p>
       }
 
       @if (!locked() && !askingReason() && item().status !== 'NAO_SE_APLICA') {
@@ -212,13 +212,13 @@ let jobSequence = 0;
         </div>
       }
       @if (askingReason()) {
-        <div class="field">
-          <label class="field__label" [for]="'motivo-' + item().id">Por que não se aplica?</label>
-          <input #reason class="field__input" [id]="'motivo-' + item().id" maxlength="300" placeholder="Ex.: não tenho funcionários" />
+        <div class="an-field">
+          <label class="an-field-label" [for]="'motivo-' + item().id">Por que não se aplica?</label>
+          <input #reason class="an-input" [id]="'motivo-' + item().id" maxlength="300" placeholder="Ex.: não tenho funcionários" />
         </div>
         <div class="actions">
-          <button type="button" class="btn btn--primary" [disabled]="busy()" (click)="markNotApplicable(reason.value)">Confirmar</button>
-          <button type="button" class="btn btn--link" (click)="askingReason.set(false)">Cancelar</button>
+          <button type="button" class="an-btn an-btn-md an-btn-primary" [disabled]="busy()" (click)="markNotApplicable(reason.value)">Confirmar</button>
+          <button type="button" class="an-btn an-btn-sm an-btn-ghost" (click)="askingReason.set(false)">Cancelar</button>
         </div>
       }
     </article>

@@ -1,6 +1,0 @@
-:root{
-  --font-display:"Figtree",system-ui,sans-serif;--font-body:"Atkinson Hyperlegible Next",system-ui,sans-serif;--font-mono:"IBM Plex Mono",ui-monospace,monospace;
-  --text-display:600 40px/1.15 var(--font-display);--text-h1:600 28px/1.25 var(--font-display);--text-h2:600 21px/1.3 var(--font-display);
-  --text-h3:600 17px/1.35 var(--font-display);--text-lg:400 18px/1.55 var(--font-body);--text-md:400 16px/1.55 var(--font-body);
-  --text-sm:400 14px/1.5 var(--font-body);--text-label:500 13px/1.3 var(--font-body);--text-mono:400 13px/1.4 var(--font-mono);
-}

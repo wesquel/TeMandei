@@ -1,0 +1,13 @@
+<!-- @dsCard group="Base" height=72 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Icon — preview</title></head>
+<body style="margin:0;padding:16px">
+<div id="root"></div>
+<script>
+  var A = window.Anil, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div', {className:'an-row', style:{gap:20, color:'var(--text-muted)'}},
+    ['dashboard','bar_chart','payments','group','receipt_long','settings','notifications','search','download','trending_up'].map(function(n){ return h(A.Icon, {key:n, name:n, size:24}); })));
+</script>
+</body>
+</html>

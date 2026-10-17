@@ -1,29 +1,40 @@
 /*
- * Gera shared/design/icons.ts com os ícones Lucide usados pelas telas (design system: Lucide, traço ~1,75 px,
- * sempre ao lado de texto). Só os ícones listados entram no pacote; `lucide-static` é dependência de
+ * Gera shared/design/icons.ts com os ícones Material Symbols Outlined (traço 400, o conjunto do Anil) usados pelas telas:
+ * o desenho normal e o preenchido (`-fill`, só para o item ativo do menu). Só os ícones listados entram no pacote, como SVG
+ * hospedado no projeto (sem fonte de ícones e sem Google Fonts). `@material-symbols/svg-400` é dependência de
  * desenvolvimento. Para usar um ícone novo: acrescente o nome abaixo e rode `npm run icons`.
  */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const names = [
-  'arrow-left', 'ban', 'briefcase', 'calendar-days', 'camera', 'check', 'chevron-right', 'circle-alert',
-  'circle-check', 'clock', 'copy', 'file-text', 'file-up', 'folder-open', 'house', 'inbox', 'key-round', 'library-big',
-  'link', 'list-checks', 'lock', 'log-out', 'message-circle', 'plus', 'refresh-cw', 'search', 'send', 'shield-check',
-  'sparkles', 'trash-2', 'upload', 'user-plus', 'users', 'x', 'triangle-alert', 'file-spreadsheet', 'image',
-  'layout-dashboard', 'settings', 'mail', 'user', 'phone', 'download', 'eye', 'pencil', 'archive', 'rotate-ccw', 'arrow-right',
+  'add', 'archive', 'arrow_back', 'arrow_forward', 'block', 'call', 'calendar_month', 'check', 'check_circle',
+  'checklist', 'chevron_right', 'chat', 'close', 'content_copy', 'dark_mode', 'dashboard', 'delete', 'description',
+  'download', 'edit', 'error', 'folder_open', 'group', 'home', 'image', 'inbox', 'info', 'key', 'light_mode',
+  'link', 'lock', 'logout', 'mail', 'person', 'person_add', 'photo_camera', 'refresh', 'schedule', 'search', 'send',
+  'settings', 'stars', 'table_view', 'trending_up', 'undo', 'upload', 'upload_file', 'verified_user', 'visibility',
+  'warning', 'work',
 ];
 
-const entries = names.map((name) => {
-  const svg = readFileSync(join(root, 'node_modules/lucide-static/icons', `${name}.svg`), 'utf8');
-  const inner = svg.replace(/^[\s\S]*?<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '').replace(/\s+/g, ' ').trim();
-  return `  '${name}': '${inner}',`;
-});
+const dir = join(root, 'node_modules/@material-symbols/svg-400/outlined');
+const inner = (file) =>
+  readFileSync(join(dir, file), 'utf8').replace(/^[\s\S]*?<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '').replace(/\s+/g, ' ').trim();
+
+const plain = [];
+const filled = [];
+for (const name of names) {
+  plain.push(`  '${name}': '${inner(`${name}.svg`)}',`);
+  const fillFile = `${name}-fill.svg`;
+  filled.push(`  '${name}': '${inner(existsSync(join(dir, fillFile)) ? fillFile : `${name}.svg`)}',`);
+}
 
 writeFileSync(
   join(root, 'shared/design/icons.ts'),
-  `// GERADO por tools/gen-icons.mjs (Lucide, licença ISC). Não edite à mão.\nexport const ICONS: Record<string, string> = {\n${entries.join('\n')}\n};\n\nexport type IconName = keyof typeof ICONS;\n`,
+  `// GERADO por tools/gen-icons.mjs (Material Symbols Outlined, licença Apache 2.0). Não edite à mão.\n` +
+    `// viewBox "0 -960 960 960"; o desenho preenchido é usado no item ativo do menu.\n` +
+    `export const ICONS: Record<string, string> = {\n${plain.join('\n')}\n};\n\n` +
+    `export const ICONS_FILL: Record<string, string> = {\n${filled.join('\n')}\n};\n`,
 );
 console.log(`${names.length} ícones gerados`);

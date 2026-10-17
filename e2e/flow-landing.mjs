@@ -112,7 +112,7 @@ const registered = await member.request.post(LANDING + '/api/auth/register', {
 check('o cadastro pelo mesmo endereço da landing funciona (mesma origem)', registered.status() === 201, String(registered.status()));
 await memberPage.goto(LANDING);
 await memberPage.waitForURL('**/hoje');
-await memberPage.locator('.sidebar').waitFor();
+await memberPage.locator('.an-sidebar').waitFor();
 check('quem já tem sessão é levado ao painel "Hoje" em vez de ler a landing', memberPage.url().endsWith('/hoje'));
 
 check('sem erros no console do navegador', errors.length === 0, errors.slice(0, 2).join(' | '));

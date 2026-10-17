@@ -15,36 +15,36 @@ import { classeStatusItem, classeStatusSolicitacao } from '../shared/status';
   template: `
     <section class="page">
       @if (erro()) {
-        <p class="alert alert--erro" role="alert">{{ erro() }}</p>
+        <p class="an-alert an-alert-danger" role="alert">{{ erro() }}</p>
       }
       @if (solicitacao(); as s) {
         <header class="page-header">
           <div class="page-header__text">
-            <a routerLink="/solicitacoes" class="back-link"><app-icon name="arrow-left" [size]="16" />{{ 'solicitacao.voltar' | transloco }}</a>
+            <a routerLink="/solicitacoes" class="back-link"><app-icon name="arrow_back" [size]="16" />{{ 'solicitacao.voltar' | transloco }}</a>
             <h1>{{ s.titulo }}</h1>
             <p class="meta">
-              <span><app-icon name="briefcase" [size]="16" /><a [routerLink]="['/clientes', s.clienteId]">{{ s.clienteNome }}</a></span>
-              <span><app-icon name="user" [size]="16" />{{ 'solicitacao.contato' | transloco }}: {{ s.contatoNome }}</span>
-              <span><app-icon name="calendar-days" [size]="16" />{{ 'solicitacao.prazo' | transloco }}: {{ s.prazo | date: 'dd/MM/yyyy' }}</span>
+              <span><app-icon name="work" [size]="16" /><a [routerLink]="['/clientes', s.clienteId]">{{ s.clienteNome }}</a></span>
+              <span><app-icon name="person" [size]="16" />{{ 'solicitacao.contato' | transloco }}: {{ s.contatoNome }}</span>
+              <span><app-icon name="calendar_month" [size]="16" />{{ 'solicitacao.prazo' | transloco }}: {{ s.prazo | date: 'dd/MM/yyyy' }}</span>
             </p>
           </div>
-          <span class="pill-list">
+          <span class="badge-list">
             @if (s.atrasada) {
-              <span class="pill pill--correcao">{{ 'solicitacoes.status.ATRASADA' | transloco }}</span>
+              <span class="an-badge an-badge-dotted an-badge-danger">{{ 'solicitacoes.status.ATRASADA' | transloco }}</span>
             }
-            <span [class]="'pill ' + classeSolicitacao()">{{ 'solicitacoes.status.' + s.status | transloco }}</span>
+            <span [class]="'an-badge an-badge-dotted ' + classeSolicitacao()">{{ 'solicitacoes.status.' + s.status | transloco }}</span>
           </span>
         </header>
 
         @if (encerrada()) {
           <div class="done-banner done-banner--info" role="status">
-            <app-icon name="shield-check" [size]="24" />
+            <app-icon name="verified_user" [size]="24" />
             <div><strong>{{ 'solicitacao.concluidaTitulo' | transloco }}</strong>{{ 'solicitacao.concluidaTexto' | transloco }}</div>
           </div>
         }
 
         <div class="grid-2">
-          <div class="card stack">
+          <div class="an-card stack">
             <div class="card-title">
               <h2>{{ 'solicitacao.andamento' | transloco }}</h2>
               <span class="text-muted">
@@ -52,19 +52,21 @@ import { classeStatusItem, classeStatusSolicitacao } from '../shared/status';
                 {{ 'solicitacao.obrigatoriosProntos' | transloco }}
               </span>
             </div>
-            <div class="segments" role="progressbar" [attr.aria-valuenow]="s.progresso.obrigatoriosConcluidos"
-                 aria-valuemin="0" [attr.aria-valuemax]="s.progresso.obrigatoriosTotal">
-              @for (feito of segmentos(); track $index) { <span [class.is-done]="feito"></span> }
+            <div class="an-progress" [class.an-progress-success]="s.progresso.obrigatoriosTotal > 0 && s.progresso.obrigatoriosConcluidos === s.progresso.obrigatoriosTotal">
+              <div class="an-progress-track" role="progressbar" [attr.aria-label]="'solicitacao.obrigatoriosProntos' | transloco"
+                   aria-valuemin="0" [attr.aria-valuemax]="s.progresso.obrigatoriosTotal" [attr.aria-valuenow]="s.progresso.obrigatoriosConcluidos">
+                <div class="an-progress-fill" [style.width.%]="percentual()"></div>
+              </div>
             </div>
             <p class="text-sm text-muted">
               {{ 'solicitacao.itensTotal' | transloco: { feitos: s.progresso.itensConcluidos, total: s.progresso.itensTotal } }}
             </p>
           </div>
 
-          <div class="card stack">
+          <div class="an-card stack">
             <div class="card-title">
               <h2>{{ 'solicitacao.linkTitulo' | transloco }}</h2>
-              <span [class]="'pill ' + (s.linkAtivo ? 'pill--aceito' : '')">
+              <span [class]="'an-badge an-badge-dotted ' + (s.linkAtivo ? 'an-badge-success' : 'an-badge-neutral')">
                 {{ (s.linkAtivo ? 'solicitacao.linkAtivo' : 'solicitacao.linkInativo') | transloco }}
               </span>
             </div>
@@ -74,20 +76,20 @@ import { classeStatusItem, classeStatusSolicitacao } from '../shared/status';
             @if (novoLink(); as nl) {
               <div class="copy-box">
                 <code>{{ nl.link }}</code>
-                <button class="btn btn--secondary btn--sm" type="button" (click)="copiar(nl.link)">
-                  <app-icon [name]="copiado() ? 'check' : 'copy'" [size]="15" />{{ (copiado() ? 'comum.copiado' : 'comum.copiar') | transloco }}
+                <button class="an-btn an-btn-sm an-btn-secondary" type="button" (click)="copiar(nl.link)">
+                  <app-icon [name]="copiado() ? 'check' : 'content_copy'" [size]="15" />{{ (copiado() ? 'comum.copiado' : 'comum.copiar') | transloco }}
                 </button>
               </div>
               <p class="text-sm text-muted">{{ 'solicitacaoNova.linkAviso' | transloco }}</p>
             }
             @if (!encerrada()) {
               <div class="actions">
-                <button class="btn btn--secondary btn--sm" type="button" [disabled]="ocupado()" (click)="renovar()">
-                  <app-icon name="refresh-cw" [size]="15" />{{ 'solicitacao.gerarNovoLink' | transloco }}
+                <button class="an-btn an-btn-sm an-btn-secondary" type="button" [disabled]="ocupado()" (click)="renovar()">
+                  <app-icon name="refresh" [size]="15" />{{ 'solicitacao.gerarNovoLink' | transloco }}
                 </button>
                 @if (s.linkAtivo) {
-                  <button class="btn btn--danger btn--sm" type="button" [disabled]="ocupado()" (click)="revogar()">
-                    <app-icon name="ban" [size]="15" />{{ 'solicitacao.revogarLink' | transloco }}
+                  <button class="an-btn an-btn-sm an-btn-danger" type="button" [disabled]="ocupado()" (click)="revogar()">
+                    <app-icon name="block" [size]="15" />{{ 'solicitacao.revogarLink' | transloco }}
                   </button>
                 }
               </div>
@@ -101,18 +103,18 @@ import { classeStatusItem, classeStatusSolicitacao } from '../shared/status';
           @if (!encerrada()) {
             <div class="actions">
               @if (temEnviados()) {
-                <button class="btn btn--secondary btn--sm" type="button" [disabled]="ocupado()" (click)="aceitarTodos()">
-                  <app-icon name="list-checks" [size]="16" />{{ 'solicitacao.aceitarTodos' | transloco }}
+                <button class="an-btn an-btn-sm an-btn-secondary" type="button" [disabled]="ocupado()" (click)="aceitarTodos()">
+                  <app-icon name="checklist" [size]="16" />{{ 'solicitacao.aceitarTodos' | transloco }}
                 </button>
               }
-              <button class="btn btn--primary btn--sm" type="button" [disabled]="ocupado() || !podeConcluir()" (click)="concluir()"
+              <button class="an-btn an-btn-sm an-btn-primary" type="button" [disabled]="ocupado() || !podeConcluir()" (click)="concluir()"
                       [attr.title]="(podeConcluir() ? '' : 'solicitacao.concluirDica') | transloco">
-                <app-icon name="circle-check" [size]="16" />{{ 'solicitacao.concluir' | transloco }}
+                <app-icon name="check_circle" [size]="16" />{{ 'solicitacao.concluir' | transloco }}
               </button>
             </div>
           }
         </div>
-        <div class="card card--flush">
+        <div class="an-card an-card-flush">
           <ul class="rows">
             @for (item of s.itens; track item.id) {
               <li class="row row--top">
@@ -128,17 +130,17 @@ import { classeStatusItem, classeStatusSolicitacao } from '../shared/status';
                   @switch (item.tipo) {
                     @case ('TEXTO') {
                       @if (item.respostaTexto) {
-                        <span class="note note--muted"><app-icon name="file-text" [size]="18" /><span>{{ item.respostaTexto }}</span></span>
+                        <span class="note note--muted"><app-icon name="description" [size]="18" /><span>{{ item.respostaTexto }}</span></span>
                       }
                     }
                     @case ('VALOR') {
                       @if (item.respostaValor !== null) {
-                        <span class="note note--muted"><app-icon name="file-text" [size]="18" /><span>{{ item.respostaValor | currency: 'BRL' }}</span></span>
+                        <span class="note note--muted"><app-icon name="description" [size]="18" /><span>{{ item.respostaValor | currency: 'BRL' }}</span></span>
                       }
                     }
                     @case ('DATA') {
                       @if (item.respostaData) {
-                        <span class="note note--muted"><app-icon name="calendar-days" [size]="18" /><span>{{ item.respostaData | date: 'dd/MM/yyyy' }}</span></span>
+                        <span class="note note--muted"><app-icon name="calendar_month" [size]="18" /><span>{{ item.respostaData | date: 'dd/MM/yyyy' }}</span></span>
                       }
                     }
                     @case ('SIM_NAO') {
@@ -148,11 +150,11 @@ import { classeStatusItem, classeStatusSolicitacao } from '../shared/status';
                     }
                   }
                   @if (item.status === 'NAO_SE_APLICA' && item.motivoNaoSeAplica) {
-                    <span class="note note--muted"><app-icon name="ban" [size]="18" /><span>“{{ item.motivoNaoSeAplica }}”</span></span>
+                    <span class="note note--muted"><app-icon name="block" [size]="18" /><span>“{{ item.motivoNaoSeAplica }}”</span></span>
                   }
                   @if (item.status === 'CORRECAO_PEDIDA' && item.motivoCorrecao) {
                     <span class="note note--fix">
-                      <app-icon name="circle-alert" [size]="18" />
+                      <app-icon name="error" [size]="18" />
                       <span><strong>{{ 'solicitacao.correcaoPedida' | transloco }}</strong> {{ item.motivoCorrecao }}</span>
                     </span>
                   }
@@ -160,7 +162,7 @@ import { classeStatusItem, classeStatusSolicitacao } from '../shared/status';
                     <span class="file-list">
                       @for (arquivo of item.arquivos; track arquivo.id) {
                         <span class="file-row">
-                          <app-icon name="file-text" [size]="20" />
+                          <app-icon name="description" [size]="20" />
                           <span class="file-row__name">
                             {{ arquivo.nome }}
                             <span class="file-row__size">{{ tamanho(arquivo) }}</span>
@@ -168,7 +170,7 @@ import { classeStatusItem, classeStatusSolicitacao } from '../shared/status';
                               <span class="file-row__size">{{ 'solicitacao.mesmoArquivo' | transloco: { item: arquivo.duplicadoDeItem } }}</span>
                             }
                           </span>
-                          <button class="btn btn--link" type="button" [disabled]="ocupado()" (click)="baixar(arquivo)">
+                          <button class="an-btn an-btn-md an-btn-ghost" type="button" [disabled]="ocupado()" (click)="baixar(arquivo)">
                             <app-icon name="download" [size]="16" />{{ 'solicitacao.baixar' | transloco }}
                           </button>
                         </span>
@@ -178,44 +180,44 @@ import { classeStatusItem, classeStatusSolicitacao } from '../shared/status';
                   @if (!encerrada()) {
                     @if (podeDecidir(item)) {
                       <span class="actions">
-                        <button class="btn btn--primary btn--sm" type="button" [disabled]="ocupado()" (click)="aceitar(item)">
+                        <button class="an-btn an-btn-sm an-btn-primary" type="button" [disabled]="ocupado()" (click)="aceitar(item)">
                           <app-icon name="check" [size]="15" />{{ 'solicitacao.aceitar' | transloco }}
                         </button>
-                        <button class="btn btn--secondary btn--sm" type="button" [disabled]="ocupado()" (click)="abrirCorrecao(item)">
-                          <app-icon name="pencil" [size]="15" />{{ 'solicitacao.pedirCorrecao' | transloco }}
+                        <button class="an-btn an-btn-sm an-btn-secondary" type="button" [disabled]="ocupado()" (click)="abrirCorrecao(item)">
+                          <app-icon name="edit" [size]="15" />{{ 'solicitacao.pedirCorrecao' | transloco }}
                         </button>
                       </span>
                     }
                     @if (item.status === 'ACEITO') {
                       <span class="actions">
-                        <button class="btn btn--link" type="button" [disabled]="ocupado()" (click)="reabrir(item)">
-                          <app-icon name="rotate-ccw" [size]="15" />{{ 'solicitacao.desfazerAceite' | transloco }}
+                        <button class="an-btn an-btn-md an-btn-ghost" type="button" [disabled]="ocupado()" (click)="reabrir(item)">
+                          <app-icon name="undo" [size]="15" />{{ 'solicitacao.desfazerAceite' | transloco }}
                         </button>
                       </span>
                     }
                     @if (corrigindo() === item.id) {
                       <span class="stack-sm">
-                        <label class="field__label" [for]="'motivo-' + item.id">{{ 'solicitacao.oQueCorrigir' | transloco }}</label>
-                        <input #motivo class="field__input field__input--sm" [id]="'motivo-' + item.id" maxlength="300"
+                        <label class="an-field-label" [for]="'motivo-' + item.id">{{ 'solicitacao.oQueCorrigir' | transloco }}</label>
+                        <input #motivo class="an-input an-input-sm" [id]="'motivo-' + item.id" maxlength="300"
                                [placeholder]="'solicitacao.motivoDica' | transloco" />
                         <span class="actions">
-                          <button class="btn btn--primary btn--sm" type="button" [disabled]="ocupado()" (click)="pedirCorrecao(item, motivo.value)">
+                          <button class="an-btn an-btn-sm an-btn-primary" type="button" [disabled]="ocupado()" (click)="pedirCorrecao(item, motivo.value)">
                             {{ 'solicitacao.enviarPedido' | transloco }}
                           </button>
-                          <button class="btn btn--link" type="button" (click)="corrigindo.set(null)">{{ 'comum.cancelar' | transloco }}</button>
+                          <button class="an-btn an-btn-md an-btn-ghost" type="button" (click)="corrigindo.set(null)">{{ 'comum.cancelar' | transloco }}</button>
                         </span>
                       </span>
                     }
                   }
                 </span>
-                <span [class]="'pill ' + classeItem(item)">{{ 'solicitacao.statusItem.' + item.status | transloco }}</span>
+                <span [class]="'an-badge an-badge-dotted ' + classeItem(item)">{{ 'solicitacao.statusItem.' + item.status | transloco }}</span>
               </li>
             }
           </ul>
         </div>
 
         <h2>{{ 'solicitacao.historico' | transloco }}</h2>
-        <div class="card">
+        <div class="an-card">
           <ol class="timeline">
             @for (evento of eventos(); track $index) {
               <li>
@@ -254,9 +256,9 @@ export class RequestDetailPage implements OnInit {
     const s = this.solicitacao();
     return s ? classeStatusSolicitacao(s.status) : '';
   });
-  protected readonly segmentos = computed(() => {
+  protected readonly percentual = computed(() => {
     const p = this.solicitacao()?.progresso;
-    return p ? Array.from({ length: p.obrigatoriosTotal }, (_, i) => i < p.obrigatoriosConcluidos) : [];
+    return p && p.obrigatoriosTotal > 0 ? Math.round((p.obrigatoriosConcluidos / p.obrigatoriosTotal) * 100) : 0;
   });
   protected readonly eventos = computed(() => [...(this.solicitacao()?.eventos ?? [])].reverse());
   protected readonly encerrada = computed(() => this.solicitacao()?.status === 'CONCLUIDA');

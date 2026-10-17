@@ -20,21 +20,21 @@ import { CampoImportacao, ClientsApi, Mapeamento, PreviaImportacao, RelatorioImp
       </header>
 
       @if (erro()) {
-        <p class="alert alert--erro" role="alert">{{ erro() }}</p>
+        <p class="an-alert an-alert-danger" role="alert">{{ erro() }}</p>
       }
 
-      <div class="card stack">
+      <div class="an-card stack">
         <h2>{{ 'importacao.passo1' | transloco }}</h2>
         <p class="text-muted">{{ 'importacao.passo1Dica' | transloco }}</p>
-        <div class="field">
-          <label class="field__label" for="arquivo">{{ 'importacao.arquivo' | transloco }}</label>
-          <input id="arquivo" class="field__input" type="file" accept=".csv,text/csv,.txt"
+        <div class="an-field">
+          <label class="an-field-label" for="arquivo">{{ 'importacao.arquivo' | transloco }}</label>
+          <input id="arquivo" class="an-input" type="file" accept=".csv,text/csv,.txt"
                  (change)="escolher($any($event.target).files?.[0])" style="padding-top: 10px" />
         </div>
       </div>
 
       @if (previa(); as p) {
-        <div class="card stack">
+        <div class="an-card stack">
           <h2>{{ 'importacao.passo2' | transloco }}</h2>
           <p class="text-muted">
             {{ 'importacao.passo2Dica' | transloco: { total: p.totalLinhas } }}
@@ -42,13 +42,13 @@ import { CampoImportacao, ClientsApi, Mapeamento, PreviaImportacao, RelatorioImp
 
           <div class="grid-3">
             @for (campo of campos; track campo) {
-              <div class="field">
-                <label class="field__label" [attr.for]="'campo-' + campo">
+              <div class="an-field">
+                <label class="an-field-label" [attr.for]="'campo-' + campo">
                   {{ 'importacao.campos.' + campo | transloco }}
                   @if (campo === 'nome') { * }
                 </label>
                 <!-- [selected] em cada opção: o [value] do select roda antes de as opções existirem -->
-                <select [id]="'campo-' + campo" class="field__input"
+                <select [id]="'campo-' + campo" class="an-input"
                         (change)="mapear(campo, $any($event.target).value)">
                   <option value="" [selected]="indice(campo) === ''">{{ 'importacao.naoUsar' | transloco }}</option>
                   @for (cabecalho of p.cabecalhos; track $index) {
@@ -59,8 +59,8 @@ import { CampoImportacao, ClientsApi, Mapeamento, PreviaImportacao, RelatorioImp
             }
           </div>
 
-          <div class="table-wrap">
-            <table class="table">
+          <div class="an-card an-card-flush an-table-wrap">
+            <table class="an-table">
               <thead>
                 <tr>
                   @for (cabecalho of p.cabecalhos; track $index) {
@@ -81,10 +81,10 @@ import { CampoImportacao, ClientsApi, Mapeamento, PreviaImportacao, RelatorioImp
           </div>
 
           <div class="actions">
-            <button class="btn btn--secondary" type="button" [disabled]="enviando() || semNome()" (click)="executar(true)">
+            <button class="an-btn an-btn-md an-btn-secondary" type="button" [disabled]="enviando() || semNome()" (click)="executar(true)">
               {{ 'importacao.validar' | transloco }}
             </button>
-            <button class="btn btn--primary" type="button" [disabled]="enviando() || semNome()" (click)="executar(false)">
+            <button class="an-btn an-btn-md an-btn-primary" type="button" [disabled]="enviando() || semNome()" (click)="executar(false)">
               {{ (enviando() ? 'importacao.importando' : 'importacao.importar') | transloco }}
             </button>
           </div>
@@ -92,23 +92,23 @@ import { CampoImportacao, ClientsApi, Mapeamento, PreviaImportacao, RelatorioImp
       }
 
       @if (relatorio(); as r) {
-        <div class="card stack">
+        <div class="an-card stack">
           <h2>{{ (r.simulacao ? 'importacao.relatorioSimulacao' : 'importacao.relatorio') | transloco }}</h2>
           @if (r.simulacao) {
-            <p class="alert alert--info">{{ 'importacao.simulacaoAviso' | transloco }}</p>
+            <p class="an-alert an-alert-info">{{ 'importacao.simulacaoAviso' | transloco }}</p>
           }
-          <div class="pill-list">
-            <span class="pill pill--aceito">{{ 'importacao.criados' | transloco: { n: r.criados } }}</span>
-            <span class="pill pill--enviado">{{ 'importacao.atualizados' | transloco: { n: r.atualizados } }}</span>
-            <span class="pill">{{ 'importacao.iguais' | transloco: { n: r.iguais } }}</span>
+          <div class="badge-list">
+            <span class="an-badge an-badge-dotted an-badge-success">{{ 'importacao.criados' | transloco: { n: r.criados } }}</span>
+            <span class="an-badge an-badge-dotted an-badge-info">{{ 'importacao.atualizados' | transloco: { n: r.atualizados } }}</span>
+            <span class="an-badge an-badge-dotted an-badge-neutral">{{ 'importacao.iguais' | transloco: { n: r.iguais } }}</span>
             @if (r.comErro > 0) {
-              <span class="pill pill--correcao">{{ 'importacao.comErro' | transloco: { n: r.comErro } }}</span>
+              <span class="an-badge an-badge-dotted an-badge-danger">{{ 'importacao.comErro' | transloco: { n: r.comErro } }}</span>
             }
           </div>
 
           @if (r.erros.length > 0) {
-            <div class="table-wrap">
-              <table class="table">
+            <div class="an-card an-card-flush an-table-wrap">
+              <table class="an-table">
                 <thead>
                   <tr>
                     <th>{{ 'importacao.colLinha' | transloco }}</th>
@@ -128,7 +128,7 @@ import { CampoImportacao, ClientsApi, Mapeamento, PreviaImportacao, RelatorioImp
           }
 
           @if (!r.simulacao) {
-            <a class="btn btn--primary" routerLink="/clientes">{{ 'importacao.verClientes' | transloco }}</a>
+            <a class="an-btn an-btn-md an-btn-primary" routerLink="/clientes">{{ 'importacao.verClientes' | transloco }}</a>
           }
         </div>
       }

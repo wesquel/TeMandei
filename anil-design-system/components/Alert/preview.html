@@ -1,0 +1,16 @@
+<!-- @dsCard group="Status" height=260 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Alert — preview</title></head>
+<body style="margin:0;padding:16px">
+<div id="root"></div>
+<script>
+  var A = window.Anil, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div', {className:'an-stack', style:{maxWidth:560}},
+    h(A.Alert, {tone:'info', title:'Sincronização agendada'}, 'Os dados serão atualizados às 18h.'),
+    h(A.Alert, {tone:'success', title:'Relatório exportado'}, 'O arquivo foi enviado para o seu e-mail.'),
+    h(A.Alert, {tone:'warning', title:'Meta em risco'}, 'Faltam 12% para atingir a meta do mês.'),
+    h(A.Alert, {tone:'danger', title:'Falha na integração'}, 'Não foi possível conectar à API de pagamentos.')));
+</script>
+</body>
+</html>

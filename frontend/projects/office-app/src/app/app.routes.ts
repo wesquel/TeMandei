@@ -35,12 +35,7 @@ export const routes: Routes = [
     component: Shell,
     canActivate: [requireStatus('OK')],
     children: [
-      {
-        path: '',
-        pathMatch: 'full',
-        loadComponent: () => import('./pages/home-page').then((m) => m.HomePage),
-        title: 'titulos.inicio',
-      },
+      { path: '', pathMatch: 'full', redirectTo: 'hoje' },
       {
         // Endereço próprio do painel "Hoje": a raiz do site é a landing page, então quem já tem sessão é mandado para cá.
         path: 'hoje',

@@ -45,11 +45,11 @@ const TIPOS: TipoItem[] = ['ARQUIVO', 'TEXTO', 'VALOR', 'DATA', 'SIM_NAO'];
           <a routerLink="/modelos" class="text-sm">{{ 'modelos.voltar' | transloco }}</a>
           <h1>{{ (modelo() ? (somenteLeitura() ? 'modelos.ver' : 'modelos.editar') : 'modelos.novo') | transloco }}</h1>
           @if (modelo()?.arquivado) {
-            <span class="pill">{{ 'modelos.arquivado' | transloco }}</span>
+            <span class="an-badge an-badge-dotted an-badge-neutral">{{ 'modelos.arquivado' | transloco }}</span>
           }
         </div>
         @if (somenteLeitura()) {
-          <button class="btn btn--primary" type="button" (click)="usar()">{{ 'modelos.usar' | transloco }}</button>
+          <button class="an-btn an-btn-md an-btn-primary" type="button" (click)="usar()">{{ 'modelos.usar' | transloco }}</button>
         }
       </header>
 
@@ -57,41 +57,41 @@ const TIPOS: TipoItem[] = ['ARQUIVO', 'TEXTO', 'VALOR', 'DATA', 'SIM_NAO'];
         <p class="text-muted">{{ 'comum.carregando' | transloco }}</p>
       } @else {
         @if (aviso()) {
-          <p class="alert alert--ok" role="status">{{ aviso() }}</p>
+          <p class="an-alert an-alert-success" role="status">{{ aviso() }}</p>
         }
         @if (erro()) {
-          <p class="alert alert--erro" role="alert">{{ erro() }}</p>
+          <p class="an-alert an-alert-danger" role="alert">{{ erro() }}</p>
         }
         @if (somenteLeitura()) {
-          <p class="alert alert--aviso">{{ 'modelos.somenteLeituraAviso' | transloco }}</p>
+          <p class="an-alert an-alert-warning">{{ 'modelos.somenteLeituraAviso' | transloco }}</p>
         }
 
         <form class="stack" [formGroup]="form" (ngSubmit)="salvar()" novalidate>
-          <fieldset class="card stack" [disabled]="somenteLeitura()" style="border: 1px solid var(--line)">
-            <div class="field" [class.field--error]="form.controls.nome.invalid && form.controls.nome.touched">
-              <label class="field__label" for="nome">{{ 'modelos.nome' | transloco }}</label>
-              <input id="nome" class="field__input" type="text" formControlName="nome" autocomplete="off" />
+          <fieldset class="an-card stack" [disabled]="somenteLeitura()" style="border: 1px solid var(--border)">
+            <div class="an-field" [class.an-field-error]="form.controls.nome.invalid && form.controls.nome.touched">
+              <label class="an-field-label" for="nome">{{ 'modelos.nome' | transloco }}</label>
+              <input id="nome" class="an-input" type="text" formControlName="nome" autocomplete="off" />
               @if (form.controls.nome.invalid && form.controls.nome.touched) {
-                <span class="field__error">{{ 'modelos.nomeObrigatorio' | transloco }}</span>
+                <span class="an-field-hint an-field-hint-error">{{ 'modelos.nomeObrigatorio' | transloco }}</span>
               }
             </div>
-            <div class="field">
-              <label class="field__label" for="descricao">{{ 'modelos.descricao' | transloco }}</label>
-              <textarea id="descricao" class="field__input" formControlName="descricao" rows="2"></textarea>
+            <div class="an-field">
+              <label class="an-field-label" for="descricao">{{ 'modelos.descricao' | transloco }}</label>
+              <textarea id="descricao" class="an-input" formControlName="descricao" rows="2"></textarea>
             </div>
             <div class="grid-2">
-              <div class="field">
-                <label class="field__label" for="categoria">{{ 'modelos.categoria' | transloco }}</label>
-                <select id="categoria" class="field__input" formControlName="categoria">
+              <div class="an-field">
+                <label class="an-field-label" for="categoria">{{ 'modelos.categoria' | transloco }}</label>
+                <select id="categoria" class="an-input" formControlName="categoria">
                   @for (c of categorias; track c) {
                     <option [value]="c">{{ 'modelos.categorias.' + c | transloco }}</option>
                   }
                 </select>
               </div>
-              <div class="field">
-                <label class="field__label" for="prazo">{{ 'modelos.prazoPadrao' | transloco }}</label>
-                <span class="field__hint">{{ 'modelos.prazoPadraoDica' | transloco }}</span>
-                <input id="prazo" class="field__input" type="number" min="1" max="90" formControlName="prazoPadraoDias" />
+              <div class="an-field">
+                <label class="an-field-label" for="prazo">{{ 'modelos.prazoPadrao' | transloco }}</label>
+                <span class="an-field-hint">{{ 'modelos.prazoPadraoDica' | transloco }}</span>
+                <input id="prazo" class="an-input" type="number" min="1" max="90" formControlName="prazoPadraoDias" />
               </div>
             </div>
             <label class="check--inline">
@@ -105,16 +105,16 @@ const TIPOS: TipoItem[] = ['ARQUIVO', 'TEXTO', 'VALOR', 'DATA', 'SIM_NAO'];
             @for (passo of lembretes.controls; track passo; let i = $index) {
               <div class="item-card" [formGroupName]="i">
                 <div class="grid-3">
-                  <div class="field">
-                    <label class="field__label" [attr.for]="'lembrete-ref-' + i">{{ 'modelos.lembreteQuando' | transloco }}</label>
-                    <select [id]="'lembrete-ref-' + i" class="field__input" formControlName="ref">
+                  <div class="an-field">
+                    <label class="an-field-label" [attr.for]="'lembrete-ref-' + i">{{ 'modelos.lembreteQuando' | transloco }}</label>
+                    <select [id]="'lembrete-ref-' + i" class="an-input" formControlName="ref">
                       <option value="INICIO">{{ 'modelos.lembreteInicio' | transloco }}</option>
                       <option value="PRAZO">{{ 'modelos.lembretePrazo' | transloco }}</option>
                     </select>
                   </div>
-                  <div class="field">
-                    <label class="field__label" [attr.for]="'lembrete-dias-' + i">{{ 'modelos.lembreteDias' | transloco }}</label>
-                    <input [id]="'lembrete-dias-' + i" class="field__input" type="number" min="-30" max="90" formControlName="dias" />
+                  <div class="an-field">
+                    <label class="an-field-label" [attr.for]="'lembrete-dias-' + i">{{ 'modelos.lembreteDias' | transloco }}</label>
+                    <input [id]="'lembrete-dias-' + i" class="an-input" type="number" min="-30" max="90" formControlName="dias" />
                   </div>
                   <label class="check--inline" style="align-self: end; height: 48px">
                     <input type="checkbox" formControlName="alertaContador" /> {{ 'modelos.lembreteAlerta' | transloco }}
@@ -122,7 +122,7 @@ const TIPOS: TipoItem[] = ['ARQUIVO', 'TEXTO', 'VALOR', 'DATA', 'SIM_NAO'];
                 </div>
                 @if (!somenteLeitura()) {
                   <div class="actions">
-                    <button class="btn btn--danger btn--sm" type="button" (click)="removerLembrete(i)">{{ 'comum.remover' | transloco }}</button>
+                    <button class="an-btn an-btn-sm an-btn-danger" type="button" (click)="removerLembrete(i)">{{ 'comum.remover' | transloco }}</button>
                   </div>
                 }
               </div>
@@ -130,7 +130,7 @@ const TIPOS: TipoItem[] = ['ARQUIVO', 'TEXTO', 'VALOR', 'DATA', 'SIM_NAO'];
           </fieldset>
           @if (!somenteLeitura()) {
             <div class="actions">
-              <button class="btn btn--secondary btn--sm" type="button" (click)="adicionarLembrete()">
+              <button class="an-btn an-btn-sm an-btn-secondary" type="button" (click)="adicionarLembrete()">
                 {{ 'modelos.adicionarLembrete' | transloco }}
               </button>
             </div>
@@ -144,27 +144,27 @@ const TIPOS: TipoItem[] = ['ARQUIVO', 'TEXTO', 'VALOR', 'DATA', 'SIM_NAO'];
                   <strong>{{ 'modelos.itemN' | transloco: { n: i + 1 } }}</strong>
                   @if (!somenteLeitura()) {
                     <span class="actions">
-                      <button class="btn btn--secondary btn--sm" type="button" [disabled]="i === 0" (click)="mover(i, -1)"
+                      <button class="an-btn an-btn-sm an-btn-secondary" type="button" [disabled]="i === 0" (click)="mover(i, -1)"
                               [attr.aria-label]="'modelos.subir' | transloco">↑</button>
-                      <button class="btn btn--secondary btn--sm" type="button" [disabled]="i === itens.length - 1" (click)="mover(i, 1)"
+                      <button class="an-btn an-btn-sm an-btn-secondary" type="button" [disabled]="i === itens.length - 1" (click)="mover(i, 1)"
                               [attr.aria-label]="'modelos.descer' | transloco">↓</button>
-                      <button class="btn btn--danger btn--sm" type="button" (click)="removerItem(i)">{{ 'comum.remover' | transloco }}</button>
+                      <button class="an-btn an-btn-sm an-btn-danger" type="button" (click)="removerItem(i)">{{ 'comum.remover' | transloco }}</button>
                     </span>
                   }
                 </div>
-                <div class="field">
-                  <label class="field__label" [attr.for]="'item-titulo-' + i">{{ 'modelos.itemTitulo' | transloco }}</label>
-                  <input [id]="'item-titulo-' + i" class="field__input" type="text" formControlName="titulo" autocomplete="off" />
+                <div class="an-field">
+                  <label class="an-field-label" [attr.for]="'item-titulo-' + i">{{ 'modelos.itemTitulo' | transloco }}</label>
+                  <input [id]="'item-titulo-' + i" class="an-input" type="text" formControlName="titulo" autocomplete="off" />
                 </div>
-                <div class="field">
-                  <label class="field__label" [attr.for]="'item-instrucao-' + i">{{ 'modelos.itemInstrucao' | transloco }}</label>
-                  <span class="field__hint">{{ 'modelos.itemInstrucaoDica' | transloco }}</span>
-                  <textarea [id]="'item-instrucao-' + i" class="field__input" formControlName="instrucao" rows="2"></textarea>
+                <div class="an-field">
+                  <label class="an-field-label" [attr.for]="'item-instrucao-' + i">{{ 'modelos.itemInstrucao' | transloco }}</label>
+                  <span class="an-field-hint">{{ 'modelos.itemInstrucaoDica' | transloco }}</span>
+                  <textarea [id]="'item-instrucao-' + i" class="an-input" formControlName="instrucao" rows="2"></textarea>
                 </div>
                 <div class="grid-2">
-                  <div class="field">
-                    <label class="field__label" [attr.for]="'item-tipo-' + i">{{ 'modelos.itemTipo' | transloco }}</label>
-                    <select [id]="'item-tipo-' + i" class="field__input" formControlName="tipo">
+                  <div class="an-field">
+                    <label class="an-field-label" [attr.for]="'item-tipo-' + i">{{ 'modelos.itemTipo' | transloco }}</label>
+                    <select [id]="'item-tipo-' + i" class="an-input" formControlName="tipo">
                       @for (t of tipos; track t) {
                         <option [value]="t">{{ 'modelos.tipos.' + t | transloco }}</option>
                       }
@@ -183,18 +183,18 @@ const TIPOS: TipoItem[] = ['ARQUIVO', 'TEXTO', 'VALOR', 'DATA', 'SIM_NAO'];
           </fieldset>
           @if (!somenteLeitura()) {
             <div class="actions">
-              <button class="btn btn--secondary" type="button" (click)="adicionarItem()">{{ 'modelos.adicionarItem' | transloco }}</button>
+              <button class="an-btn an-btn-md an-btn-secondary" type="button" (click)="adicionarItem()">{{ 'modelos.adicionarItem' | transloco }}</button>
             </div>
 
             <div class="actions">
-              <button class="btn btn--primary" type="submit" [disabled]="enviando()">
+              <button class="an-btn an-btn-md an-btn-primary" type="submit" [disabled]="enviando()">
                 {{ (enviando() ? 'comum.salvando' : 'comum.salvar') | transloco }}
               </button>
               @if (modelo(); as m) {
                 @if (m.arquivado) {
-                  <button class="btn btn--secondary" type="button" [disabled]="enviando()" (click)="restaurar()">{{ 'comum.restaurar' | transloco }}</button>
+                  <button class="an-btn an-btn-md an-btn-secondary" type="button" [disabled]="enviando()" (click)="restaurar()">{{ 'comum.restaurar' | transloco }}</button>
                 } @else {
-                  <button class="btn btn--secondary" type="button" [disabled]="enviando()" (click)="arquivar()">{{ 'comum.arquivar' | transloco }}</button>
+                  <button class="an-btn an-btn-md an-btn-secondary" type="button" [disabled]="enviando()" (click)="arquivar()">{{ 'comum.arquivar' | transloco }}</button>
                 }
               }
             </div>

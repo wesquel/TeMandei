@@ -1,14 +1,1 @@
-/* Página do cliente final: coluna única, pensada para o celular. Componentes e tokens vêm do design system. */
-.client-page {
-  max-width: 640px;
-  margin: 0 auto;
-  padding: 20px 16px 64px;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-
-.summary h1 {
-  font: 600 26px/1.2 var(--font-display);
-  letter-spacing: -0.015em;
-}
+/* Os estilos desta tela vêm do Anil (shared/design/anil). */

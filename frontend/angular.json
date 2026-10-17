@@ -50,22 +50,22 @@
               {
                 "glob": "**/*",
                 "input": "projects/office-app/public"
+              },
+              {
+                "glob": "theme-init.js",
+                "input": "shared/design/anil"
               }
             ],
             "styles": [
-              "shared/design/tokens/colors.css",
-              "shared/design/tokens/colors.fallback.css",
-              "shared/design/tokens/typography.css",
-              "shared/design/tokens/spacing.css",
-              "node_modules/@fontsource/figtree/latin-500.css",
-              "node_modules/@fontsource/figtree/latin-600.css",
-              "node_modules/@fontsource/figtree/latin-700.css",
-              "node_modules/@fontsource/atkinson-hyperlegible-next/latin-400.css",
-              "node_modules/@fontsource/atkinson-hyperlegible-next/latin-500.css",
-              "node_modules/@fontsource/atkinson-hyperlegible-next/latin-700.css",
-              "node_modules/@fontsource/ibm-plex-mono/latin-400.css",
-              "node_modules/@fontsource/ibm-plex-mono/latin-500.css",
-              "shared/design/components.css",
+              "shared/design/anil/tokens.css",
+              "node_modules/@fontsource/roboto/latin-300.css",
+              "node_modules/@fontsource/roboto/latin-400.css",
+              "node_modules/@fontsource/roboto/latin-500.css",
+              "node_modules/@fontsource/roboto/latin-700.css",
+              "node_modules/@fontsource/roboto-mono/latin-400.css",
+              "node_modules/@fontsource/roboto-mono/latin-500.css",
+              "shared/design/anil/components.css",
+              "shared/design/anil/extensions.css",
               "projects/office-app/src/styles.scss"
             ],
             "allowedCommonJsDependencies": [
@@ -163,22 +163,22 @@
               {
                 "glob": "**/*",
                 "input": "projects/client-page/public"
+              },
+              {
+                "glob": "theme-init.js",
+                "input": "shared/design/anil"
               }
             ],
             "styles": [
-              "shared/design/tokens/colors.css",
-              "shared/design/tokens/colors.fallback.css",
-              "shared/design/tokens/typography.css",
-              "shared/design/tokens/spacing.css",
-              "node_modules/@fontsource/figtree/latin-500.css",
-              "node_modules/@fontsource/figtree/latin-600.css",
-              "node_modules/@fontsource/figtree/latin-700.css",
-              "node_modules/@fontsource/atkinson-hyperlegible-next/latin-400.css",
-              "node_modules/@fontsource/atkinson-hyperlegible-next/latin-500.css",
-              "node_modules/@fontsource/atkinson-hyperlegible-next/latin-700.css",
-              "node_modules/@fontsource/ibm-plex-mono/latin-400.css",
-              "node_modules/@fontsource/ibm-plex-mono/latin-500.css",
-              "shared/design/components.css",
+              "shared/design/anil/tokens.css",
+              "node_modules/@fontsource/roboto/latin-300.css",
+              "node_modules/@fontsource/roboto/latin-400.css",
+              "node_modules/@fontsource/roboto/latin-500.css",
+              "node_modules/@fontsource/roboto/latin-700.css",
+              "node_modules/@fontsource/roboto-mono/latin-400.css",
+              "node_modules/@fontsource/roboto-mono/latin-500.css",
+              "shared/design/anil/components.css",
+              "shared/design/anil/extensions.css",
               "projects/client-page/src/styles.scss"
             ],
             "baseHref": "/r/"
@@ -188,8 +188,8 @@
               "budgets": [
                 {
                   "type": "initial",
-                  "maximumWarning": "220kB",
-                  "maximumError": "280kB"
+                  "maximumWarning": "250kB",
+                  "maximumError": "300kB"
                 },
                 {
                   "type": "anyComponentStyle",

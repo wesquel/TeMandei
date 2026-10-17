@@ -1,22 +1,19 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
-import { ICONS } from './icons';
+import { ICONS, ICONS_FILL } from './icons';
 
 /**
- * Ícone Lucide (design system): traço fino, 18 px por padrão, sempre ao lado de um texto (por isso `aria-hidden`).
- * O conteúdo vem de `icons.ts`, gerado a partir do pacote oficial, nunca de entrada do usuário.
+ * Ícone do Anil (Material Symbols Outlined, traço 400): 20 px em menus e texto, 18 px dentro de botões e campos, 24 px
+ * em destaques; herda a cor do texto ao lado. `fill` usa o desenho preenchido (só para o item ativo do menu). O desenho
+ * vem de `icons.ts`, gerado a partir do pacote oficial, nunca de entrada do usuário.
  */
 @Component({
   selector: 'app-icon',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'icon', '[style.width.px]': 'size()', '[style.height.px]': 'size()' },
   template: `<svg
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    stroke-width="1.85"
-    stroke-linecap="round"
-    stroke-linejoin="round"
+    viewBox="0 -960 960 960"
+    fill="currentColor"
     aria-hidden="true"
     focusable="false"
     [innerHTML]="body()"
@@ -24,8 +21,12 @@ import { ICONS } from './icons';
 })
 export class Icon {
   readonly name = input.required<string>();
-  readonly size = input(18);
+  readonly size = input(20);
+  readonly fill = input(false);
 
   private readonly sanitizer = inject(DomSanitizer);
-  protected readonly body = computed(() => this.sanitizer.bypassSecurityTrustHtml(ICONS[this.name()] ?? ''));
+  protected readonly body = computed(() => {
+    const table = this.fill() ? ICONS_FILL : ICONS;
+    return this.sanitizer.bypassSecurityTrustHtml(table[this.name()] ?? '');
+  });
 }

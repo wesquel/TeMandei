@@ -19,7 +19,7 @@ import { ContactForm } from '../shared/contact-form';
           <a routerLink="/clientes" class="text-sm">{{ 'clientes.voltar' | transloco }}</a>
           <h1>{{ (cliente() ? 'clientes.editar' : 'clientes.novo') | transloco }}</h1>
           @if (cliente()?.arquivado) {
-            <span class="pill">{{ 'clientes.arquivado' | transloco }}</span>
+            <span class="an-badge an-badge-dotted an-badge-neutral">{{ 'clientes.arquivado' | transloco }}</span>
           }
         </div>
       </header>
@@ -28,36 +28,36 @@ import { ContactForm } from '../shared/contact-form';
         <p class="text-muted">{{ 'comum.carregando' | transloco }}</p>
       } @else {
         @if (aviso()) {
-          <p class="alert alert--ok" role="status">{{ aviso() }}</p>
+          <p class="an-alert an-alert-success" role="status">{{ aviso() }}</p>
         }
 
-        <form class="card stack" [formGroup]="form" (ngSubmit)="salvar()" novalidate>
+        <form class="an-card stack" [formGroup]="form" (ngSubmit)="salvar()" novalidate>
           @if (erro()) {
-            <p class="alert alert--erro" role="alert">{{ erro() }}</p>
+            <p class="an-alert an-alert-danger" role="alert">{{ erro() }}</p>
           }
-          <div class="field" [class.field--error]="form.controls.nome.invalid && form.controls.nome.touched">
-            <label class="field__label" for="nome">{{ 'clientes.nome' | transloco }}</label>
-            <input id="nome" class="field__input" type="text" formControlName="nome" autocomplete="off" autofocus />
+          <div class="an-field" [class.an-field-error]="form.controls.nome.invalid && form.controls.nome.touched">
+            <label class="an-field-label" for="nome">{{ 'clientes.nome' | transloco }}</label>
+            <input id="nome" class="an-input" type="text" formControlName="nome" autocomplete="off" autofocus />
             @if (form.controls.nome.invalid && form.controls.nome.touched) {
-              <span class="field__error">{{ 'clientes.nomeObrigatorio' | transloco }}</span>
+              <span class="an-field-hint an-field-hint-error">{{ 'clientes.nomeObrigatorio' | transloco }}</span>
             }
           </div>
-          <div class="field">
-            <label class="field__label" for="etiquetas">{{ 'clientes.etiquetas' | transloco }}</label>
-            <span class="field__hint">{{ 'clientes.etiquetasDica' | transloco }}</span>
+          <div class="an-field">
+            <label class="an-field-label" for="etiquetas">{{ 'clientes.etiquetas' | transloco }}</label>
+            <span class="an-field-hint">{{ 'clientes.etiquetasDica' | transloco }}</span>
             <app-chips-input inputId="etiquetas" [(value)]="etiquetas" [placeholder]="'clientes.etiquetasPlaceholder' | transloco" />
           </div>
           <div class="actions">
-            <button class="btn btn--primary" type="submit" [disabled]="enviando()">
+            <button class="an-btn an-btn-md an-btn-primary" type="submit" [disabled]="enviando()">
               {{ (enviando() ? 'comum.salvando' : 'comum.salvar') | transloco }}
             </button>
             @if (cliente(); as c) {
               @if (c.arquivado) {
-                <button class="btn btn--secondary" type="button" [disabled]="enviando()" (click)="restaurar()">
+                <button class="an-btn an-btn-md an-btn-secondary" type="button" [disabled]="enviando()" (click)="restaurar()">
                   {{ 'comum.restaurar' | transloco }}
                 </button>
               } @else {
-                <button class="btn btn--secondary" type="button" [disabled]="enviando()" (click)="arquivar()">
+                <button class="an-btn an-btn-md an-btn-secondary" type="button" [disabled]="enviando()" (click)="arquivar()">
                   {{ 'comum.arquivar' | transloco }}
                 </button>
               }
@@ -68,7 +68,7 @@ import { ContactForm } from '../shared/contact-form';
         @if (cliente(); as c) {
           <h2>{{ 'clientes.contatos' | transloco }}</h2>
           @if (c.contatos.length === 0) {
-            <p class="alert alert--aviso">{{ 'clientes.semContatoAviso' | transloco }}</p>
+            <p class="an-alert an-alert-warning">{{ 'clientes.semContatoAviso' | transloco }}</p>
           }
           @for (contato of c.contatos; track contato.id + ':' + contato.principal) {
             <app-contact-form [clienteId]="c.id" [contato]="contato" (atualizado)="cliente.set($event)" />
