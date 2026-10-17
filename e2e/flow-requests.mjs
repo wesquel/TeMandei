@@ -1,0 +1,254 @@
+/*
+ * Fluxo de solicitações no navegador (semana 3): o escritório cria uma solicitação a partir de um modelo da
+ * biblioteca, o cliente final abre o link no celular (sem login), responde cada item e envia arquivos, e o
+ * escritório acompanha, renova e revoga o link.
+ *
+ * Pré-requisitos: `make up`, o backend (perfil local), `npx ng serve office-app` e `npx ng serve client-page`.
+ * Uso:  node e2e/flow-requests.mjs     (BASE e CLIENT_BASE mudam os endereços; SHOTS salva capturas de tela)
+ */
+import { chromium } from 'playwright';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const BASE = process.env.BASE ?? 'http://localhost:4200';
+const CLIENT_BASE = process.env.CLIENT_BASE ?? 'http://localhost:4201';
+const SHOTS = process.env.SHOTS;
+const stamp = Date.now();
+const email = `adm-${stamp}@teste.com`;
+const password = 'Cafe-com-leite-2026';
+
+const results = [];
+function check(name, ok, extra = '') {
+  results.push({ name, ok });
+  console.log(`${ok ? 'OK  ' : 'FALHA'}  ${name}${extra ? '  -> ' + extra : ''}`);
+}
+
+const browser = await chromium.launch();
+const errors = [];
+const watch = (page) => {
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => {
+    if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) errors.push(m.text());
+  });
+};
+const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true }); };
+
+// ------------------------------------------------------------------ escritório: conta e cliente
+const admin = await (await browser.newContext({ viewport: { width: 1200, height: 900 } })).newPage();
+watch(admin);
+await admin.goto(BASE + '/cadastrar');
+await admin.getByLabel('Nome do escritório').fill('Escritório Silva');
+await admin.getByLabel('Seu nome').fill('Ana Silva');
+await admin.getByLabel('E-mail').fill(email);
+await admin.getByLabel('Senha').fill(password);
+await admin.getByRole('button', { name: 'Criar conta' }).click();
+await admin.getByRole('heading', { name: /Olá, Ana Silva/ }).waitFor();
+
+await admin.getByRole('link', { name: 'Clientes', exact: true }).click();
+await admin.getByRole('link', { name: 'Novo cliente' }).click();
+await admin.getByLabel('Nome do cliente').fill('Padaria Pão Nosso');
+await admin.getByRole('button', { name: 'Salvar', exact: true }).click();
+await admin.getByText('Cliente criado. Agora adicione um contato.').waitFor();
+await admin.getByLabel('Nome do contato').fill('Sr. João');
+await admin.getByLabel('E-mail').fill('joao@padaria.com');
+await admin.getByLabel('Telefone (WhatsApp)').fill('(11) 91234-5678');
+await admin.getByRole('button', { name: 'Adicionar contato' }).click();
+await admin.waitForFunction(() => [...document.querySelectorAll('input[type="tel"]')].some((el) => el.value === '+5511912345678'));
+
+// ------------------------------------------------------------------ escritório: nova solicitação
+await admin.getByRole('link', { name: 'Solicitações', exact: true }).click();
+await admin.getByText(/Você ainda não pediu documentos/).waitFor();
+check('lista de solicitações vazia convida a criar a primeira', true);
+await admin.getByRole('link', { name: 'Nova solicitação' }).click();
+await admin.getByRole('heading', { name: 'Nova solicitação' }).waitFor();
+check('não dá para criar sem escolher cliente e modelo', await admin.getByRole('button', { name: 'Criar solicitação' }).isDisabled());
+await admin.locator('#cliente').selectOption({ label: 'Padaria Pão Nosso' });
+await admin.locator('#contato').waitFor();
+const irpf = await admin.locator('#modelo option', { hasText: 'IRPF 2027' }).first().getAttribute('value');
+await admin.locator('#modelo').selectOption(irpf);
+await admin.getByText(/Prazo padrão deste modelo/).waitFor();
+await admin.getByRole('button', { name: 'Criar solicitação' }).click();
+await admin.getByText('Solicitação criada.').waitFor();
+const link = (await admin.locator('.copy-box code').innerText()).trim();
+check('o link do cliente aponta para a página do cliente final', new RegExp(`^${CLIENT_BASE}/r/[\\w-]{40,}$`).test(link), link.slice(0, 60));
+const whatsapp = await admin.getByRole('link', { name: 'Enviar pelo WhatsApp' }).getAttribute('href');
+check('o botão de WhatsApp leva o link ao telefone do contato', whatsapp?.startsWith('https://wa.me/5511912345678?text=') && whatsapp.includes(encodeURIComponent(link)), whatsapp?.slice(0, 50));
+await shot(admin, '21-solicitacao-criada');
+
+// ------------------------------------------------------------------ cliente final no celular
+const clientContext = await browser.newContext({ viewport: { width: 375, height: 667 }, deviceScaleFactor: 2, hasTouch: true });
+const phone = await clientContext.newPage();
+watch(phone);
+const external = [];
+phone.on('request', (r) => { if (!r.url().startsWith(CLIENT_BASE)) external.push(r.url()); });
+await phone.goto(link);
+await phone.getByRole('heading', { level: 1 }).waitFor();
+check('a página mostra o escritório e o nome do contato', (await phone.locator('.client-page').innerText()).includes('Escritório Silva') && (await phone.locator('.client-page').innerText()).includes('Sr. João'));
+const cards = phone.locator('app-item');
+const total = await cards.count();
+check('os 12 itens do modelo aparecem como pendentes', total === 12 && (await phone.locator('.pill', { hasText: 'Pendente' }).count()) === 12, `${total} itens`);
+await shot(phone, '22-cliente-inicio');
+
+const dir = mkdtempSync(join(tmpdir(), 'coleta-e2e-'));
+const pdf = join(dir, 'extrato.pdf');
+writeFileSync(pdf, Buffer.from('%PDF-1.4\n% arquivo de teste\n'));
+const exe = join(dir, 'virus.exe');
+writeFileSync(exe, Buffer.from('MZ'));
+
+let rejectedChecked = false;
+let removedChecked = false;
+for (let i = 0; i < total; i++) {
+  const card = cards.nth(i);
+  const title = (await card.locator('h3').innerText()).trim();
+  if (await card.locator('textarea').count()) {
+    await card.locator('textarea').fill('Simples Nacional');
+    await card.getByRole('button', { name: 'Salvar resposta' }).click();
+  } else if (await card.locator('input[inputmode="decimal"]').count()) {
+    await card.locator('input[inputmode="decimal"]').fill('1.234,56');
+    await card.getByRole('button', { name: 'Salvar valor' }).click();
+  } else if (await card.locator('input[type="date"]').count()) {
+    await card.locator('input[type="date"]').fill('2020-01-15');
+    await card.getByRole('button', { name: 'Salvar data' }).click();
+  } else if (await card.locator('.segmented').count()) {
+    await card.getByRole('button', { name: 'Não', exact: true }).click();
+  } else {
+    const picker = card.locator('input[type="file"]:not([capture])');
+    if (!rejectedChecked) {
+      await picker.setInputFiles(exe);
+      await card.getByText(/Esse tipo de arquivo não é aceito/).waitFor();
+      await card.getByRole('button', { name: 'Descartar' }).click();
+      rejectedChecked = true;
+      check('um arquivo .exe é recusado antes de enviar', true, title);
+    }
+    await picker.setInputFiles(pdf);
+    await card.getByText('extrato.pdf').waitFor();
+    if (!removedChecked) {
+      await card.getByRole('button', { name: 'Remover' }).click();
+      await card.locator('.pill', { hasText: 'Pendente' }).waitFor();
+      removedChecked = true;
+      check('remover o arquivo devolve o item a pendente', true, title);
+      await picker.setInputFiles(pdf);
+      await card.getByText('extrato.pdf').waitFor();
+    }
+  }
+  await card.locator('.pill', { hasText: 'Enviado' }).waitFor();
+}
+check('cada item respondido ou enviado vira "Enviado"', (await phone.locator('.pill', { hasText: 'Enviado' }).count()) === total);
+await phone.getByText(/Tudo enviado!/).waitFor();
+check('ao completar, a página avisa que está tudo enviado', true);
+check('o progresso mostra todos os obrigatórios prontos', /(\d+) de \1\s+itens obrigatórios prontos/.test((await phone.locator('section[aria-label="Seu progresso"]').innerText()).replace(/\s+/g, ' ')));
+await shot(phone, '23-cliente-completo');
+const overflow = await phone.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+check('a página do cliente não estoura a largura no celular', !overflow);
+await phone.reload();
+await phone.getByText(/Tudo enviado!/).waitFor();
+check('recarregar a página mantém as respostas', (await phone.locator('.pill', { hasText: 'Enviado' }).count()) === total);
+
+// ------------------------------------------------------------------ escritório acompanha
+await admin.getByRole('link', { name: 'Ver solicitação' }).click();
+await admin.getByRole('heading', { level: 1 }).waitFor();
+await admin.locator('.pill', { hasText: 'Completa' }).first().waitFor();
+check('o escritório vê a solicitação completa', true);
+const detail = await admin.locator('.page').innerText();
+check('o histórico mostra criação, arquivo enviado e conclusão', ['Solicitação criada', 'Arquivo enviado', 'Arquivo removido', 'Todos os itens obrigatórios prontos'].every((t) => detail.includes(t)));
+check('as respostas e os arquivos aparecem no detalhe', detail.includes('Simples Nacional') && detail.includes('extrato.pdf'));
+await shot(admin, '24-solicitacao-detalhe');
+
+// ------------------------------------------------------------------ renovar e revogar
+await admin.getByRole('button', { name: 'Gerar novo link' }).click();
+await admin.locator('.copy-box code').waitFor();
+const newLink = (await admin.locator('.copy-box code').innerText()).trim();
+check('gerar novo link entrega outro endereço', newLink !== link && newLink.startsWith(`${CLIENT_BASE}/r/`));
+await phone.reload();
+await phone.getByRole('heading', { name: 'Este link não funciona' }).waitFor();
+check('o link antigo deixa de funcionar', true);
+await phone.goto(newLink);
+await phone.getByText(/Tudo enviado!/).waitFor();
+check('o link novo abre a mesma solicitação', true);
+await admin.getByRole('button', { name: 'Revogar link' }).click();
+await admin.getByText('Sem link ativo').waitFor();
+await phone.reload();
+await phone.getByRole('heading', { name: 'Este link não funciona' }).waitFor();
+check('revogar bloqueia o acesso', true);
+await shot(phone, '25-link-invalido');
+await admin.getByRole('link', { name: 'Solicitações', exact: true }).first().click();
+await admin.locator('table tbody tr', { hasText: 'Padaria Pão Nosso' }).locator('.pill', { hasText: 'Completa' }).waitFor();
+check('a lista mostra a solicitação como completa', true);
+
+// ------------------------------------------------------------------ segundo pedido: valor, data e "sim" com arquivo
+const modelId = await admin.evaluate(async () => {
+  const xsrf = decodeURIComponent(document.cookie.split('; ').find((c) => c.startsWith('XSRF-TOKEN='))?.split('=')[1] ?? '');
+  const item = (titulo, tipo, obrigatorio, extra = {}) => ({ titulo, instrucao: null, tipo, obrigatorio, sensivel: false, pedeArquivoSeSim: false, ...extra });
+  const response = await fetch('/api/modelos', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': xsrf },
+    body: JSON.stringify({
+      nome: 'Cadastro rápido', descricao: null, categoria: 'OUTRO', prazoPadraoDias: 5, sequenciaLembretes: [], revisadoPorContador: false,
+      itens: [
+        item('Regime tributário', 'TEXTO', true),
+        item('Faturamento do mês', 'VALOR', true),
+        item('Data de abertura', 'DATA', true),
+        item('Tem funcionários?', 'SIM_NAO', true, { pedeArquivoSeSim: true }),
+        item('Observações', 'TEXTO', false),
+      ],
+    }),
+  });
+  return (await response.json()).id;
+});
+await admin.goto(BASE + '/solicitacoes/nova');
+await admin.locator('#cliente option', { hasText: 'Padaria Pão Nosso' }).waitFor({ state: 'attached' });
+await admin.locator('#cliente').selectOption({ label: 'Padaria Pão Nosso' });
+await admin.locator('#contato').waitFor();
+await admin.locator('#modelo').selectOption(modelId);
+await admin.getByLabel('Título (opcional)').fill('Cadastro de março');
+await admin.getByRole('button', { name: 'Criar solicitação' }).click();
+await admin.getByText('Solicitação criada.').waitFor();
+const link2 = (await admin.locator('.copy-box code').innerText()).trim();
+
+await phone.goto(link2);
+await phone.getByRole('heading', { name: 'Cadastro de março' }).waitFor();
+const second = phone.locator('app-item');
+check('o segundo pedido tem 5 itens', (await second.count()) === 5);
+await second.nth(0).locator('textarea').fill('Simples Nacional');
+await second.nth(0).getByRole('button', { name: 'Salvar resposta' }).click();
+await second.nth(0).locator('.pill', { hasText: 'Enviado' }).waitFor();
+await second.nth(1).locator('input[inputmode="decimal"]').fill('abc');
+await second.nth(1).getByRole('button', { name: 'Salvar valor' }).click();
+await second.nth(1).getByText(/Informe um valor em reais/).waitFor();
+check('valor inválido mostra o erro na hora', true);
+await second.nth(1).locator('input[inputmode="decimal"]').fill('1.234,56');
+await second.nth(1).getByRole('button', { name: 'Salvar valor' }).click();
+await second.nth(1).locator('.pill', { hasText: 'Enviado' }).waitFor();
+check('o valor salvo volta formatado em reais', (await second.nth(1).locator('input[inputmode="decimal"]').inputValue()).includes('1.234,56'));
+await second.nth(2).locator('input[type="date"]').fill('2020-01-15');
+await second.nth(2).getByRole('button', { name: 'Salvar data' }).click();
+await second.nth(2).locator('.pill', { hasText: 'Enviado' }).waitFor();
+await second.nth(3).getByRole('button', { name: 'Sim', exact: true }).click();
+await second.nth(3).getByRole('button', { name: 'Escolher arquivos' }).waitFor();
+check('responder "sim" pede o documento e mantém o item pendente', (await second.nth(3).locator('.pill', { hasText: 'Pendente' }).count()) === 1);
+await second.nth(3).locator('input[type="file"]:not([capture])').setInputFiles(pdf);
+await second.nth(3).locator('.pill', { hasText: 'Enviado' }).waitFor();
+check('enviar o documento conclui o item de sim/não', true);
+await second.nth(4).getByRole('button', { name: 'Não se aplica a mim' }).click();
+await second.nth(4).getByRole('button', { name: 'Confirmar' }).click();
+await second.nth(4).getByText(/Explique em poucas palavras/).waitFor();
+await second.nth(4).getByLabel('Por que não se aplica?').fill('Não tenho observações');
+await second.nth(4).getByRole('button', { name: 'Confirmar' }).click();
+await second.nth(4).locator('.pill', { hasText: 'Não se aplica' }).waitFor();
+check('"não se aplica" exige um motivo e fica registrado', true);
+await phone.getByText(/Tudo enviado!/).waitFor();
+await shot(phone, '26-cliente-segundo-pedido');
+
+await admin.getByRole('link', { name: 'Ver solicitação' }).click();
+await admin.locator('.pill', { hasText: 'Completa' }).first().waitFor();
+const detail2 = await admin.locator('.page').innerText();
+check('o detalhe mostra valor, data, sim/não e o motivo', detail2.includes('R$') && detail2.includes('15/01/2020') && detail2.includes('Sim') && detail2.includes('Não tenho observações'));
+
+check('a página do cliente não chamou domínio externo', external.length === 0, external.join(','));
+check('sem erros no console do navegador', errors.length === 0, errors.slice(0, 2).join(' | '));
+
+await browser.close();
+const failed = results.filter((r) => !r.ok);
+console.log(`\n${results.length - failed.length}/${results.length} verificações passaram`);
+process.exit(failed.length ? 1 : 0);

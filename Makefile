@@ -1,4 +1,4 @@
-.PHONY: help up down logs reset-db backend front build test front-install front-build check e2e secrets scan hooks
+.PHONY: help up down logs reset-db backend front build test front-install front-build front-client check e2e measure secrets scan hooks
 
 help:
 	@echo "make up        sobe Postgres, Mailpit e o gateway Nginx (requer Docker em execucao)"
@@ -9,7 +9,9 @@ help:
 	@echo "make build     compila o backend"
 	@echo "make test      roda os testes do backend"
 	@echo "make check     build + testes + regras de arquitetura (use antes de cada commit)"
-	@echo "make e2e       fluxos completos no navegador (requer make up, backend e make front em execucao)"
+	@echo "make front-client  sobe a pagina do cliente final (http://localhost:4201/r/<token>)"
+	@echo "make e2e       fluxos completos no navegador (requer make up, backend, make front e make front-client em execucao)"
+	@echo "make measure   mede a pagina do cliente final com rede e CPU reduzidas (requer make up e backend)"
 	@echo "make secrets   procura segredos no historico e nos arquivos (gitleaks via Docker)"
 	@echo "make scan      varre dependencias (Maven e npm) com Trivy via Docker; falha se houver HIGH/CRITICAL"
 	@echo "make hooks     ativa o hook de pre-commit do repositorio"
@@ -32,6 +34,13 @@ backend:
 front:
 	cd frontend && npx ng serve office-app
 
+front-client:
+	cd frontend && npx ng serve client-page
+
+measure:
+	cd frontend && npx ng build client-page
+	cd e2e && node measure-client-page.mjs
+
 build:
 	mvn -f backend/pom.xml -B -ntp -DskipTests compile
 
@@ -50,7 +59,7 @@ check:
 	$(MAKE) front-build
 
 e2e:
-	cd e2e && npm install --no-audit --no-fund && npx playwright install chromium && node flow.mjs && node flow-office.mjs
+	cd e2e && npm install --no-audit --no-fund && npx playwright install chromium && node flow.mjs && node flow-office.mjs && node flow-requests.mjs
 
 secrets:
 	docker run --rm -v "$(CURDIR):/repo" zricethezav/gitleaks:latest detect --source /repo --no-banner --redact

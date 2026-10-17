@@ -28,10 +28,12 @@ docs/adr/    Decisões de arquitetura
 
 JDK 25 (`JAVA_HOME`), Maven 3.9+, Node 24+, Docker Desktop **ligado**, `make`.
 
-## Testar localmente (estado da semana 1)
+## Testar localmente (estado da semana 3)
 
-A semana 1 entrega **cadastro, login com sessão, verificação em duas etapas (2FA, **opcional**) e isolamento entre
-escritórios no banco (RLS)**. O painel "Hoje" e as demais telas chegam nas próximas semanas.
+Até a semana 3 o sistema entrega: **cadastro, login com sessão, 2FA opcional e isolamento entre escritórios (RLS)**
+(semana 1); **equipe por convite, clientes com contatos, importação de planilha CSV e modelos de solicitação**
+(semana 2); e **solicitações com link para o cliente final, envio de arquivos por URL assinada e a página do cliente
+no celular** (semana 3). O painel "Hoje" e a validação dos arquivos chegam na semana 4.
 
 ### 1. Subir tudo
 
@@ -39,6 +41,7 @@ escritórios no banco (RLS)**. O painel "Hoje" e as demais telas chegam nas pró
 make up         # Postgres (5432), Mailpit (UI 8025) e gateway Nginx (8000)
 make backend    # terminal 1 — API em http://localhost:8080  (aguarde "Started ColetaApplication")
 make front      # terminal 2 — painel em http://localhost:4200
+make front-client   # terminal 3 — página do cliente final em http://localhost:4201/r/<token>
 ```
 
 Conferência rápida: `http://localhost:8080/actuator/health` deve responder `{"status":"UP"}`.
@@ -61,6 +64,23 @@ Conferência rápida: `http://localhost:8080/actuator/health` deve responder `{"
 8. Em **Segurança**, desative o 2FA: exige a **senha** e um código (do aplicativo ou de recuperação). Depois disso o login volta a ser direto.
 9. Erre a senha 5 vezes seguidas: a conta é bloqueada por alguns minutos ("Muitas tentativas…"), e o tempo cresce a cada nova falha.
 
+### 2b. Percorrer clientes, modelos e solicitações (semanas 2 e 3)
+
+1. **Clientes → Novo cliente**: crie "Padaria Pão Nosso", salve e adicione um contato com e-mail e telefone
+   `(11) 91234-5678` (vira `+5511912345678`). Também há **Importar planilha** (CSV: escolha as colunas, veja a prévia,
+   valide e importe; repetir a importação não duplica).
+2. **Modelos**: a **Biblioteca** traz IRPF 2027, Fechamento mensal, Admissão e Abertura de empresa (somente leitura,
+   "a revisar por contador"). Faça uma cópia para editar itens, tipos e ordem.
+3. **Equipe → convite**: o e-mail do convite aparece no Mailpit (`http://localhost:8025`).
+4. **Solicitações → Nova solicitação**: escolha o cliente e o modelo "IRPF 2027" e crie. A tela mostra o **link do
+   cliente** (só aparece agora) com **Copiar link** e **Enviar pelo WhatsApp** (abre o WhatsApp com a mensagem pronta).
+5. Abra o link (`http://localhost:4201/r/...`) numa **janela anônima** ou no celular da mesma rede (troque `localhost`
+   pelo IP do computador): não pede login. Envie um PDF num item, tire uma foto (no celular), responda os itens de texto,
+   marque "Não se aplica a mim" e responda sim/não. Tente um `.exe`: é recusado. Recarregue a página: tudo continua lá.
+6. De volta ao painel, abra a solicitação: status, respostas, arquivos e o histórico. **Gerar novo link** desativa o
+   anterior; **Revogar link** bloqueia o acesso (a página do cliente passa a dizer "Este link não funciona").
+7. Os arquivos ficam em `backend/data/files` (configurável em `coleta.storage.local.root`), com nomes aleatórios.
+
 ### 3. Conferir o que o banco guardou (e o RLS)
 
 ```
@@ -71,6 +91,10 @@ docker compose exec postgres psql -U postgres -d coleta -c "select left(senha_ha
 
 # Como o papel da aplicação, SEM contexto de escritório: o RLS devolve zero linhas
 docker compose exec -e PGPASSWORD=app_dev postgres psql -h localhost -U coleta_app -d coleta -c "select count(*) from usuario"
+
+# O link do cliente nunca fica em texto puro (só o hash do token), e a trilha de eventos não aceita alteração:
+docker compose exec postgres psql -U postgres -d coleta -c "select left(token_hash, 16) as hash, expira_em, revogado_em from link_acesso"
+docker compose exec -e PGPASSWORD=app_dev postgres psql -h localhost -U coleta_app -d coleta -c "update evento set tipo = 'X'"   # permission denied
 ```
 
 No navegador (F12 → Application → Cookies): `SESSION` deve ser **HttpOnly** e `SameSite=Lax`; `XSRF-TOKEN` fica legível
@@ -79,9 +103,12 @@ para o Angular. Em Network, nenhuma requisição vai a domínio externo (as font
 ### 4. Testes automáticos
 
 ```
-make check      # backend (69 testes: arquitetura, TOTP, RLS e fluxo completo por HTTP; sobe um Postgres
-                # em contêiner, então precisa do Docker) + build de produção dos dois frontends
-make e2e        # fluxo completo no navegador (32 verificações); precisa de make up, make backend e make front
+make check      # backend (145 testes: arquitetura, TOTP, RLS, clientes, modelos, solicitações, armazenamento e
+                # limite de requisições; sobe um Postgres em contêiner, então precisa do Docker) + build de produção
+                # dos dois frontends
+make e2e        # três fluxos no navegador (conta e 2FA, painel e solicitações com a página do cliente); precisa de
+                # make up, make backend, make front e make front-client
+make measure    # mede a página do cliente (build de produção, 4G/3G lento, CPU 4x); falha se passar do orçamento
 make secrets    # procura segredos no histórico e nos arquivos (gitleaks via Docker)
 make scan       # vulnerabilidades em dependências Maven e npm (Trivy via Docker); falha se houver HIGH/CRITICAL
 ```
@@ -109,4 +136,4 @@ que exigem `EscritorioId` (ou `@SystemScope`). Cada regra tem um teste que prova
 
 ## Estado atual
 
-Semanas 0 e 1 concluídas. Veja o que falta em [TAREFAS_POR_SEMANA.md](TAREFAS_POR_SEMANA.md).
+Semanas 0 a 3 concluídas. Veja o que falta em [TAREFAS_POR_SEMANA.md](TAREFAS_POR_SEMANA.md).

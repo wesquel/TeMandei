@@ -63,15 +63,15 @@ Detalhamento de `PLANO_DESENVOLVIMENTO.md`, com as 9 decisões fechadas. As hora
 
 ## Semana 2 — Clientes e modelos (≈ 21,5 h)
 
-- [ ] **2.1** (2,5) Convite de usuário por e-mail (Mailpit), papéis `ADMIN` e `COLAB`, aceite do convite com definição de senha e 2FA.
-- [ ] **2.2** (1) Migrações `cliente` e `contato` com RLS.
-- [ ] **2.3** (2,5) API de clientes e contatos, com telefone em E.164, etiquetas e arquivar (sem apagar o histórico).
-- [ ] **2.4** (4) Importação por planilha: upload, mapeamento de colunas, validação linha a linha, relatório de erros, repetição segura (idempotente). Começar por **CSV**; XLSX é **[corte]**.
-- [ ] **2.5** (1) Migrações `modelo`, `modelo_item` e `recorrencia` (esqueleto).
-- [ ] **2.6** (3) API de modelos e itens: tipos (arquivo, texto, valor, data, sim/não), obrigatório, sensível, ordem, sequência de lembretes por modelo.
-- [ ] **2.7** (2,5) Seed da biblioteca em pt-BR: IRPF, fechamento mensal, admissão e abertura de empresa, a partir dos modelos A, B e C do documento. Marcar como "a revisar por contador".
-- [ ] **2.8** (1) Transloco no `office-app`; nenhum texto fixo no código.
-- [ ] **2.9** (4) Telas: lista e formulário de clientes, importação, lista e edição de modelos.
+- [x] **2.1** (2,5) Convite de usuário por e-mail (Mailpit), papéis `ADMIN` e `COLAB`, aceite do convite com definição de senha e 2FA. — *feito: convite com link por e-mail (Mailpit), papéis ADMIN/COLAB, aceite com senha; o 2FA é opcional (ADR 0012)*
+- [x] **2.2** (1) Migrações `cliente` e `contato` com RLS. — *feito: V3 com RLS e FORCE*
+- [x] **2.3** (2,5) API de clientes e contatos, com telefone em E.164, etiquetas e arquivar (sem apagar o histórico). — *feito: telefone em E.164, etiquetas, contato principal, arquivar sem apagar*
+- [x] **2.4** (4) Importação por planilha: upload, mapeamento de colunas, validação linha a linha, relatório de erros, repetição segura (idempotente). Começar por **CSV**; XLSX é **[corte]**. — *feito: CSV com prévia, mapeamento, validação linha a linha e repetição sem duplicar; XLSX ficou fora (corte)*
+- [x] **2.5** (1) Migrações `modelo`, `modelo_item` e `recorrencia` (esqueleto). — *feito: V4: modelo e modelo_item (a tabela de recorrência fica para a semana 6)*
+- [x] **2.6** (3) API de modelos e itens: tipos (arquivo, texto, valor, data, sim/não), obrigatório, sensível, ordem, sequência de lembretes por modelo. — *feito: cinco tipos, obrigatório, sensível, "pede arquivo se sim", ordem e sequência de lembretes*
+- [x] **2.7** (2,5) Seed da biblioteca em pt-BR: IRPF, fechamento mensal, admissão e abertura de empresa, a partir dos modelos A, B e C do documento. Marcar como "a revisar por contador". — *feito: V5: IRPF 2027, fechamento mensal, admissão e abertura de empresa, marcados "a revisar por contador"*
+- [x] **2.8** (1) Transloco no `office-app`; nenhum texto fixo no código. — *feito: Transloco com verificação de chaves em `make check` (`npm run i18n:check`)*
+- [x] **2.9** (4) Telas: lista e formulário de clientes, importação, lista e edição de modelos. — *feito: clientes (lista, formulário, contatos, importação), modelos (biblioteca, cópia, edição), equipe e segurança*
 
 **Pronto quando:** o escritório importa 100 clientes e edita um modelo; um colaborador convidado entra com 2FA.
 
@@ -79,17 +79,17 @@ Detalhamento de `PLANO_DESENVOLVIMENTO.md`, com as 9 decisões fechadas. As hora
 
 ## Semana 3 — Solicitação, link e upload (≈ 26 h) — a mais pesada
 
-- [ ] **3.1** (2) Migrações `solicitacao`, `solicitacao_item`, `link_acesso`, `arquivo` e `evento`. Em `evento`, **revogar UPDATE e DELETE** do papel da aplicação.
-- [ ] **3.2** (2,5) Criar solicitação a partir de um modelo (copia os itens), validações e evento "criada".
-- [ ] **3.3** (2) Token de 32 bytes (base64url), só o hash SHA-256 no banco, validade prazo + 30 dias, revogar e renovar. *dep. 3.2*
-- [ ] **3.4** (1) Registrar `cliente_ativo_mes` ao criar a solicitação (a regra de limite vem na semana 7).
-- [ ] **3.5** (4) `FileStorage` local: URLs assinadas por HMAC (operação, chave, tamanho, validade de 15 min para PUT e 1–5 min para GET), endpoint de arquivos, gravação em disco com chave aleatória.
-- [ ] **3.6** (1,5) `FileStorageContractTest` (URL expirada, tamanho divergente, chave inexistente, assinatura adulterada). *dep. 3.5*
-- [ ] **3.7** (4) API pública: `GET /public/r/{token}`, `POST .../uploads`, `POST .../uploads/{id}/complete`, resposta em texto, "não se aplica". *dep. 3.3, 3.5*
-- [ ] **3.8** (1,5) Rate limit por link e por IP.
-- [ ] **3.9** (4) `client-page`: itens com status, upload por item (câmera ou arquivos, vários arquivos), progresso, nova tentativa, resposta em texto, confirmação.
-- [ ] **3.10** (1) Medir a `client-page` (Lighthouse, 4G lento, CPU reduzida). Se estourar o orçamento, decidir pelo plano B (Preact/TypeScript puro).
-- [ ] **3.11** (2,5) Tela do escritório "Nova solicitação" (cliente, modelo, prazo) e botão de copiar o link. **[corte]** → semana 4.
+- [x] **3.1** (2) Migrações `solicitacao`, `solicitacao_item`, `link_acesso`, `arquivo` e `evento`. Em `evento`, **revogar UPDATE e DELETE** do papel da aplicação. — *feito: V6: `evento` só aceita INSERT e SELECT do papel da aplicação (provado em teste)*
+- [x] **3.2** (2,5) Criar solicitação a partir de um modelo (copia os itens), validações e evento "criada". — *feito: copia os itens do modelo; valida cliente, contato, modelo e prazo; evento CRIADA*
+- [x] **3.3** (2) Token de 32 bytes (base64url), só o hash SHA-256 no banco, validade prazo + 30 dias, revogar e renovar. *dep. 3.2* — *feito: token de 32 bytes, só o SHA-256 no banco, validade prazo + 30 dias, renovar e revogar*
+- [x] **3.4** (1) Registrar `cliente_ativo_mes` ao criar a solicitação (a regra de limite vem na semana 7). — *feito: `cliente_ativo_mes`, uma linha por cliente e mês no fuso do escritório*
+- [x] **3.5** (4) `FileStorage` local: URLs assinadas por HMAC (operação, chave, tamanho, validade de 15 min para PUT e 1–5 min para GET), endpoint de arquivos, gravação em disco com chave aleatória. — *feito: URLs assinadas por HMAC (operação, chave, tamanho, tipo e validade), sem sobrescrever, chave aleatória `aa/bb/uuid`*
+- [x] **3.6** (1,5) `FileStorageContractTest` (URL expirada, tamanho divergente, chave inexistente, assinatura adulterada). *dep. 3.5* — *feito: 10 testes de contrato, prontos para rodar também contra o adaptador S3 na Fase B*
+- [x] **3.7** (4) API pública: `GET /public/r/{token}`, `POST .../uploads`, `POST .../uploads/{id}/complete`, resposta em texto, "não se aplica". *dep. 3.3, 3.5* — *feito: `/api/public/r/{token}`: ver, iniciar envio, concluir, remover, responder e "não se aplica"; toda resposta devolve a tela completa; link inválido sempre dá o mesmo 404*
+- [x] **3.8** (1,5) Rate limit por link e por IP. — *feito: por IP, por link e por início de envio, mais login e convite; 429 com Retry-After*
+- [x] **3.9** (4) `client-page`: itens com status, upload por item (câmera ou arquivos, vários arquivos), progresso, nova tentativa, resposta em texto, confirmação. — *feito: sem Router nem HttpClient; envio por XHR com progresso, tentar de novo, remover, câmera, valor, data, sim/não e "não se aplica"*
+- [x] **3.10** (1) Medir a `client-page` (Lighthouse, 4G lento, CPU reduzida). Se estourar o orçamento, decidir pelo plano B (Preact/TypeScript puro). — *feito: build de produção em 4G lento e 3G lento com CPU 4x: 56 KB de código na rede (+ 23 KB de fontes), itens visíveis em 1,5 s e 3,5 s. **Fica no Angular**, sem plano B (`make measure`)*
+- [x] **3.11** (2,5) Tela do escritório "Nova solicitação" (cliente, modelo, prazo) e botão de copiar o link. **[corte]** → semana 4. — *feito: lista, "Nova solicitação" (link para copiar e botão de WhatsApp de um clique) e detalhe com renovar/revogar link*
 
 **Pronto quando:** um arquivo enviado de um celular, na rede local, fica gravado com chave aleatória e metadados no banco, e o `FileStorageContractTest` passa.
 **[corte]** 3.4 e 3.11.

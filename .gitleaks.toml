@@ -1,0 +1,12 @@
+# Credenciais FICTÍCIAS de desenvolvimento e de teste (senha de exemplo, chaves do perfil local e dos testes).
+# Nada aqui vale fora da máquina do desenvolvedor: em produção os segredos vêm do ambiente (Fase B).
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Fixtures de teste e perfil local"
+paths = [
+  '''backend/src/test/''',
+  '''e2e/[^/]+\.mjs''',
+  '''backend/src/main/resources/application-local\.yml''',
+]
