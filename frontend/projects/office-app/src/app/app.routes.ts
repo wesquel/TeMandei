@@ -42,6 +42,21 @@ export const routes: Routes = [
         title: 'titulos.inicio',
       },
       {
+        path: 'solicitacoes',
+        loadComponent: () => import('./pages/requests-list-page').then((m) => m.RequestsListPage),
+        title: 'titulos.solicitacoes',
+      },
+      {
+        path: 'solicitacoes/nova',
+        loadComponent: () => import('./pages/request-new-page').then((m) => m.RequestNewPage),
+        title: 'titulos.solicitacaoNova',
+      },
+      {
+        path: 'solicitacoes/:id',
+        loadComponent: () => import('./pages/request-detail-page').then((m) => m.RequestDetailPage),
+        title: 'titulos.solicitacao',
+      },
+      {
         path: 'clientes',
         loadComponent: () => import('./pages/clients-list-page').then((m) => m.ClientsListPage),
         title: 'titulos.clientes',

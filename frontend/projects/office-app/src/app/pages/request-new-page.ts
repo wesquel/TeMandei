@@ -1,0 +1,268 @@
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
+import { ApiError } from '../core/api-error';
+import { Cliente, ClienteResumo, ClientsApi, ModeloResumo, RequestsApi, SolicitacaoComLink, TemplatesApi } from '../core/api';
+import { formatarTelefone } from '../shared/phone';
+
+/** Nova solicitação: cliente, contato, modelo e prazo. Ao criar, mostra o link para copiar ou mandar pelo WhatsApp. */
+@Component({
+  selector: 'app-request-new-page',
+  imports: [RouterLink, TranslocoPipe],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <section class="page page--narrow">
+      <header class="page-header">
+        <div class="page-header__text">
+          <h1>{{ 'solicitacaoNova.titulo' | transloco }}</h1>
+          <p class="text-muted">{{ 'solicitacaoNova.subtitulo' | transloco }}</p>
+        </div>
+      </header>
+
+      @if (criada(); as resultado) {
+        <div class="card stack">
+          <p class="alert alert--ok" role="status">{{ 'solicitacaoNova.criada' | transloco }}</p>
+          <div class="stack-sm">
+            <span class="field__label">{{ 'solicitacaoNova.linkDoCliente' | transloco }}</span>
+            <div class="copy-box">
+              <code>{{ resultado.link }}</code>
+              <button class="btn btn--secondary btn--sm" type="button" (click)="copiar(resultado.link)">
+                {{ (copiado() ? 'comum.copiado' : 'comum.copiar') | transloco }}
+              </button>
+            </div>
+            <p class="text-sm text-muted">{{ 'solicitacaoNova.linkAviso' | transloco }}</p>
+          </div>
+          <div class="actions">
+            @if (linkWhatsapp(); as url) {
+              <a class="btn btn--primary" [href]="url" target="_blank" rel="noopener">{{ 'solicitacaoNova.whatsapp' | transloco }}</a>
+            }
+            <a class="btn btn--secondary" [routerLink]="['/solicitacoes', resultado.solicitacao.id]">
+              {{ 'solicitacaoNova.verSolicitacao' | transloco }}
+            </a>
+            <button class="btn btn--link" type="button" (click)="outra()">{{ 'solicitacaoNova.criarOutra' | transloco }}</button>
+          </div>
+        </div>
+      } @else {
+        <form class="card stack" (submit)="$event.preventDefault(); criar()">
+          @if (erro()) {
+            <p class="alert alert--erro" role="alert">{{ erro() }}</p>
+          }
+
+          <div class="field">
+            <label class="field__label" for="busca">{{ 'solicitacaoNova.cliente' | transloco }}</label>
+            <input id="busca" class="field__input" type="search" autocomplete="off" [value]="busca()"
+                   [placeholder]="'solicitacaoNova.buscarCliente' | transloco" (input)="aoDigitar($any($event.target).value)" />
+            <select id="cliente" class="field__input" [attr.aria-label]="'solicitacaoNova.cliente' | transloco"
+                    (change)="escolherCliente($any($event.target).value)">
+              <option value="" [selected]="!clienteId()">{{ 'solicitacaoNova.escolhaCliente' | transloco }}</option>
+              @for (c of clientes(); track c.id) {
+                <option [value]="c.id" [selected]="clienteId() === c.id">{{ c.nome }}</option>
+              }
+            </select>
+            @if (clientes().length === 0 && busca()) {
+              <span class="field__hint">{{ 'solicitacaoNova.nenhumCliente' | transloco }}</span>
+            }
+          </div>
+
+          @if (cliente(); as c) {
+            <div class="field">
+              <label class="field__label" for="contato">{{ 'solicitacaoNova.contato' | transloco }}</label>
+              @if (c.contatos.length === 0) {
+                <p class="alert alert--aviso">
+                  {{ 'solicitacaoNova.semContato' | transloco }}
+                  <a [routerLink]="['/clientes', c.id]">{{ 'solicitacaoNova.adicionarContato' | transloco }}</a>
+                </p>
+              } @else {
+                <select id="contato" class="field__input" (change)="contatoId.set($any($event.target).value)">
+                  @for (ct of c.contatos; track ct.id) {
+                    <option [value]="ct.id" [selected]="contatoId() === ct.id">
+                      {{ ct.nome }} · {{ ct.email || telefone(ct.telefone) }}
+                    </option>
+                  }
+                </select>
+              }
+            </div>
+          }
+
+          <div class="field">
+            <label class="field__label" for="modelo">{{ 'solicitacaoNova.modelo' | transloco }}</label>
+            <select id="modelo" class="field__input" (change)="modeloId.set($any($event.target).value)">
+              <option value="" [selected]="!modeloId()">{{ 'solicitacaoNova.escolhaModelo' | transloco }}</option>
+              @if (proprios().length > 0) {
+                <optgroup [label]="'solicitacaoNova.meusModelos' | transloco">
+                  @for (m of proprios(); track m.id) {
+                    <option [value]="m.id" [selected]="modeloId() === m.id">{{ m.nome }} ({{ m.totalItens }})</option>
+                  }
+                </optgroup>
+              }
+              <optgroup [label]="'solicitacaoNova.biblioteca' | transloco">
+                @for (m of biblioteca(); track m.id) {
+                  <option [value]="m.id" [selected]="modeloId() === m.id">{{ m.nome }} ({{ m.totalItens }})</option>
+                }
+              </optgroup>
+            </select>
+            @if (modelo(); as m) {
+              <span class="field__hint">{{ 'solicitacaoNova.prazoPadrao' | transloco: { dias: m.prazoPadraoDias } }}</span>
+            }
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label class="field__label" for="titulo">{{ 'solicitacaoNova.tituloCampo' | transloco }}</label>
+              <input id="titulo" class="field__input" maxlength="200" [value]="titulo()"
+                     [placeholder]="'solicitacaoNova.tituloDica' | transloco" (input)="titulo.set($any($event.target).value)" />
+            </div>
+            <div class="field">
+              <label class="field__label" for="prazo">{{ 'solicitacaoNova.prazo' | transloco }}</label>
+              <input id="prazo" class="field__input" type="date" [min]="hoje" [value]="prazo()"
+                     (input)="prazo.set($any($event.target).value)" />
+            </div>
+          </div>
+
+          <div class="actions">
+            <button class="btn btn--primary" type="submit" [disabled]="!podeCriar() || salvando()">
+              {{ (salvando() ? 'comum.salvando' : 'solicitacaoNova.criar') | transloco }}
+            </button>
+            <a class="btn btn--link" routerLink="/solicitacoes">{{ 'comum.cancelar' | transloco }}</a>
+          </div>
+        </form>
+      }
+    </section>
+  `,
+})
+export class RequestNewPage implements OnInit {
+  private readonly requests = inject(RequestsApi);
+  private readonly clientsApi = inject(ClientsApi);
+  private readonly templatesApi = inject(TemplatesApi);
+  private readonly route = inject(ActivatedRoute);
+  private readonly transloco = inject(TranslocoService);
+
+  protected readonly hoje = new Date().toLocaleDateString('sv-SE'); // AAAA-MM-DD no fuso local
+  protected readonly busca = signal('');
+  protected readonly clientes = signal<ClienteResumo[]>([]);
+  protected readonly clienteId = signal('');
+  protected readonly cliente = signal<Cliente | null>(null);
+  protected readonly contatoId = signal('');
+  protected readonly proprios = signal<ModeloResumo[]>([]);
+  protected readonly biblioteca = signal<ModeloResumo[]>([]);
+  protected readonly modeloId = signal('');
+  protected readonly titulo = signal('');
+  protected readonly prazo = signal('');
+  protected readonly salvando = signal(false);
+  protected readonly erro = signal('');
+  protected readonly criada = signal<SolicitacaoComLink | null>(null);
+  protected readonly copiado = signal(false);
+
+  protected readonly modelo = computed(() =>
+    [...this.proprios(), ...this.biblioteca()].find((m) => m.id === this.modeloId()) ?? null,
+  );
+  protected readonly podeCriar = computed(
+    () => !!this.clienteId() && !!this.modeloId() && (this.cliente()?.contatos.length ?? 0) > 0,
+  );
+  protected readonly linkWhatsapp = computed(() => {
+    const resultado = this.criada();
+    const contato = this.cliente()?.contatos.find((c) => c.id === resultado?.solicitacao.contatoId);
+    const digitos = contato?.telefone?.replace(/\D/g, '');
+    if (!resultado || !contato || !digitos) {
+      return null;
+    }
+    const texto = this.transloco.translate('solicitacaoNova.mensagemWhatsapp', {
+      nome: contato.nome,
+      titulo: resultado.solicitacao.titulo,
+      link: resultado.link,
+    });
+    return `https://wa.me/${digitos}?text=${encodeURIComponent(texto)}`;
+  });
+  private timer: ReturnType<typeof setTimeout> | undefined;
+
+  async ngOnInit(): Promise<void> {
+    try {
+      const [proprios, biblioteca] = await Promise.all([this.templatesApi.list(false), this.templatesApi.library()]);
+      this.proprios.set(proprios);
+      this.biblioteca.set(biblioteca);
+      const preselecionado = this.route.snapshot.queryParamMap.get('cliente');
+      if (preselecionado) {
+        const cliente = await this.clientsApi.get(preselecionado);
+        this.clientes.set([{ ...cliente, totalContatos: cliente.contatos.length, contatoPrincipal: null }]);
+        this.aplicarCliente(cliente);
+      } else {
+        await this.buscarClientes();
+      }
+    } catch (error) {
+      this.erro.set((error as ApiError).detail);
+    }
+  }
+
+  protected telefone(valor: string | null): string {
+    return formatarTelefone(valor);
+  }
+
+  protected aoDigitar(value: string): void {
+    this.busca.set(value);
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => void this.buscarClientes(), 300);
+  }
+
+  protected async escolherCliente(id: string): Promise<void> {
+    if (!id) {
+      this.clienteId.set('');
+      this.cliente.set(null);
+      return;
+    }
+    try {
+      this.aplicarCliente(await this.clientsApi.get(id));
+    } catch (error) {
+      this.erro.set((error as ApiError).detail);
+    }
+  }
+
+  protected async criar(): Promise<void> {
+    if (!this.podeCriar()) {
+      return;
+    }
+    this.salvando.set(true);
+    this.erro.set('');
+    try {
+      this.criada.set(
+        await this.requests.create({
+          clienteId: this.clienteId(),
+          contatoId: this.contatoId() || null,
+          modeloId: this.modeloId(),
+          titulo: this.titulo().trim() || null,
+          prazo: this.prazo() || null,
+        }),
+      );
+    } catch (error) {
+      this.erro.set((error as ApiError).detail);
+    } finally {
+      this.salvando.set(false);
+    }
+  }
+
+  protected async copiar(link: string): Promise<void> {
+    await navigator.clipboard.writeText(link);
+    this.copiado.set(true);
+  }
+
+  protected outra(): void {
+    this.criada.set(null);
+    this.copiado.set(false);
+    this.modeloId.set('');
+    this.titulo.set('');
+    this.prazo.set('');
+  }
+
+  private aplicarCliente(cliente: Cliente): void {
+    this.clienteId.set(cliente.id);
+    this.cliente.set(cliente);
+    this.contatoId.set((cliente.contatos.find((c) => c.principal) ?? cliente.contatos[0])?.id ?? '');
+  }
+
+  private async buscarClientes(): Promise<void> {
+    try {
+      this.clientes.set((await this.clientsApi.list({ busca: this.busca(), tamanho: 50 })).itens);
+    } catch (error) {
+      this.erro.set((error as ApiError).detail);
+    }
+  }
+}

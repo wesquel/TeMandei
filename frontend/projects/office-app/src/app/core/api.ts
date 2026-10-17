@@ -304,3 +304,123 @@ export class TeamApi {
     return call(this.http.get<InfoConvite>(`/api/convites/${token}`));
   }
 }
+
+// ------------------------------------------------------------ solicitações
+
+export type StatusSolicitacao = 'ABERTA' | 'PARCIAL' | 'COMPLETA' | 'CONCLUIDA';
+export type StatusItem = 'PENDENTE' | 'ENVIADO' | 'ACEITO' | 'CORRECAO_PEDIDA' | 'NAO_SE_APLICA';
+
+export interface ProgressoSolicitacao {
+  obrigatoriosConcluidos: number;
+  obrigatoriosTotal: number;
+  itensConcluidos: number;
+  itensTotal: number;
+}
+
+export interface ResumoSolicitacao {
+  id: string;
+  titulo: string;
+  clienteNome: string;
+  prazo: string;
+  status: StatusSolicitacao;
+  obrigatoriosConcluidos: number;
+  obrigatoriosTotal: number;
+  criadoEm: string;
+}
+
+export interface ArquivoSolicitacao {
+  id: string;
+  nome: string;
+  tipo: string;
+  tamanho: number;
+  status: string;
+  enviadoEm: string | null;
+}
+
+export interface ItemSolicitacao {
+  id: string;
+  ordem: number;
+  titulo: string;
+  instrucao: string | null;
+  tipo: TipoItem;
+  obrigatorio: boolean;
+  sensivel: boolean;
+  pedeArquivoSeSim: boolean;
+  status: StatusItem;
+  respostaTexto: string | null;
+  respostaValor: number | null;
+  respostaData: string | null;
+  respostaSimNao: boolean | null;
+  motivoNaoSeAplica: string | null;
+  motivoCorrecao: string | null;
+  arquivos: ArquivoSolicitacao[];
+}
+
+export interface EventoSolicitacao {
+  tipo: string;
+  ator: string;
+  criadoEm: string;
+  detalhes: Record<string, unknown>;
+}
+
+export interface Solicitacao {
+  id: string;
+  titulo: string;
+  prazo: string;
+  status: StatusSolicitacao;
+  clienteId: string;
+  clienteNome: string;
+  contatoId: string;
+  contatoNome: string;
+  criadoEm: string;
+  completaEm: string | null;
+  linkAtivo: boolean;
+  linkExpiraEm: string | null;
+  progresso: ProgressoSolicitacao;
+  itens: ItemSolicitacao[];
+  eventos: EventoSolicitacao[];
+}
+
+/** O link só aparece ao criar ou renovar: o servidor guarda apenas o hash do token. */
+export interface SolicitacaoComLink {
+  solicitacao: Solicitacao;
+  link: string;
+  linkExpiraEm: string;
+}
+
+export interface NovaSolicitacao {
+  clienteId: string;
+  contatoId?: string | null;
+  modeloId: string;
+  titulo?: string | null;
+  prazo?: string | null;
+}
+
+@Injectable({ providedIn: 'root' })
+export class RequestsApi {
+  private readonly http = inject(HttpClient);
+
+  list(filtro: { status?: string; clienteId?: string; pagina?: number; tamanho?: number }): Promise<Pagina<ResumoSolicitacao>> {
+    let params = new HttpParams();
+    if (filtro.status) params = params.set('status', filtro.status);
+    if (filtro.clienteId) params = params.set('clienteId', filtro.clienteId);
+    params = params.set('pagina', filtro.pagina ?? 0).set('tamanho', filtro.tamanho ?? 25);
+    return call(this.http.get<Pagina<ResumoSolicitacao>>('/api/solicitacoes', { params }));
+  }
+
+  get(id: string): Promise<Solicitacao> {
+    return call(this.http.get<Solicitacao>(`/api/solicitacoes/${id}`));
+  }
+
+  create(body: NovaSolicitacao): Promise<SolicitacaoComLink> {
+    return call(this.http.post<SolicitacaoComLink>('/api/solicitacoes', body));
+  }
+
+  renewLink(id: string): Promise<SolicitacaoComLink> {
+    return call(this.http.post<SolicitacaoComLink>(`/api/solicitacoes/${id}/link/renovar`, {}));
+  }
+
+  revokeLink(id: string): Promise<Solicitacao> {
+    return call(this.http.post<Solicitacao>(`/api/solicitacoes/${id}/link/revogar`, {}));
+  }
+}

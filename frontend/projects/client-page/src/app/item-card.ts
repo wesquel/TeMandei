@@ -1,0 +1,355 @@
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { ApiError, ItemStatus, PublicFile, PublicItem, putFile } from './api';
+import { extensionOf, formatMoney, formatSize, nameWithExtension, parseMoney } from './format';
+import { Session } from './session';
+
+interface UploadJob {
+  key: number;
+  file: File;
+  name: string;
+  progress: number;
+  state: 'enviando' | 'erro';
+  error: string;
+}
+
+const STATUS_LABEL: Record<ItemStatus, string> = {
+  PENDENTE: 'Pendente',
+  ENVIADO: 'Enviado',
+  ACEITO: 'Aceito',
+  CORRECAO_PEDIDA: 'Precisa corrigir',
+  NAO_SE_APLICA: 'Não se aplica',
+};
+
+const STATUS_CLASS: Record<ItemStatus, string> = {
+  PENDENTE: 'pill--pendente',
+  ENVIADO: 'pill--enviado',
+  ACEITO: 'pill--aceito',
+  CORRECAO_PEDIDA: 'pill--correcao',
+  NAO_SE_APLICA: '',
+};
+
+let jobSequence = 0;
+
+/** Um item do pedido: mostra o que o escritório quer e deixa o cliente responder ou enviar arquivos. */
+@Component({
+  selector: 'app-item',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <article class="item-card" [attr.aria-labelledby]="'titulo-' + item().id">
+      <div class="item-card__bar">
+        <h3 [id]="'titulo-' + item().id">{{ item().titulo }}</h3>
+        <span [class]="'pill ' + pillClass()">{{ pillLabel() }}</span>
+      </div>
+      <p class="text-sm text-muted">
+        {{ item().obrigatorio ? 'Obrigatório' : 'Opcional' }}
+        @if (item().sensivel) {
+          · Documento sensível: só o escritório vê.
+        }
+      </p>
+      @if (item().instrucao) {
+        <p>{{ item().instrucao }}</p>
+      }
+      @if (item().status === 'CORRECAO_PEDIDA' && item().motivoCorrecao) {
+        <p class="alert alert--erro">O escritório pediu uma correção: {{ item().motivoCorrecao }}</p>
+      }
+      @if (item().status === 'NAO_SE_APLICA' && item().motivoNaoSeAplica) {
+        <p class="text-sm text-muted">Você avisou: “{{ item().motivoNaoSeAplica }}”</p>
+      }
+
+      @if (item().tipo === 'TEXTO') {
+        <div class="field">
+          <label class="field__label" [for]="'texto-' + item().id">Sua resposta</label>
+          <textarea
+            #text
+            class="field__input"
+            [id]="'texto-' + item().id"
+            [value]="item().respostaTexto ?? ''"
+            [disabled]="locked()"
+            maxlength="4000"
+          ></textarea>
+        </div>
+        @if (!locked()) {
+          <div class="actions">
+            <button type="button" class="btn btn--primary" [disabled]="busy()" (click)="saveText(text.value)">
+              Salvar resposta
+            </button>
+          </div>
+        }
+      }
+
+      @if (item().tipo === 'VALOR') {
+        <div class="field">
+          <label class="field__label" [for]="'valor-' + item().id">Valor em reais</label>
+          <input
+            #value
+            class="field__input"
+            [id]="'valor-' + item().id"
+            inputmode="decimal"
+            placeholder="0,00"
+            [value]="moneyText()"
+            [disabled]="locked()"
+          />
+        </div>
+        @if (!locked()) {
+          <div class="actions">
+            <button type="button" class="btn btn--primary" [disabled]="busy()" (click)="saveMoney(value.value)">
+              Salvar valor
+            </button>
+          </div>
+        }
+      }
+
+      @if (item().tipo === 'DATA') {
+        <div class="field">
+          <label class="field__label" [for]="'data-' + item().id">Data</label>
+          <input
+            #date
+            class="field__input"
+            type="date"
+            [id]="'data-' + item().id"
+            [value]="item().respostaData ?? ''"
+            [disabled]="locked()"
+          />
+        </div>
+        @if (!locked()) {
+          <div class="actions">
+            <button type="button" class="btn btn--primary" [disabled]="busy()" (click)="saveDate(date.value)">
+              Salvar data
+            </button>
+          </div>
+        }
+      }
+
+      @if (item().tipo === 'SIM_NAO') {
+        <div class="segmented" role="group" [attr.aria-label]="item().titulo">
+          <button type="button" [attr.aria-pressed]="item().respostaSimNao === true" [disabled]="locked() || busy()" (click)="saveYesNo(true)">Sim</button>
+          <button type="button" [attr.aria-pressed]="item().respostaSimNao === false" [disabled]="locked() || busy()" (click)="saveYesNo(false)">Não</button>
+        </div>
+      }
+
+      @if (takesFiles()) {
+        @if (item().tipo === 'SIM_NAO') {
+          <p class="text-sm text-muted">Como respondeu “sim”, envie o documento:</p>
+        }
+        @if (item().arquivos.length > 0) {
+          <ul class="file-list" aria-label="Arquivos enviados">
+            @for (file of item().arquivos; track file.id) {
+              <li class="file-row">
+                <span class="file-row__name">{{ file.nome }} <span class="text-muted text-sm">({{ size(file) }})</span></span>
+                @if (!locked()) {
+                  <button type="button" class="btn btn--link" [disabled]="busy()" (click)="removeFile(file)">Remover</button>
+                }
+              </li>
+            }
+          </ul>
+        }
+        @for (job of jobs(); track job.key) {
+          <div class="file-row file-row--job" role="status">
+            <span class="file-row__name">{{ job.name }}</span>
+            @if (job.state === 'enviando') {
+              <span class="progress" aria-hidden="true"><span [style.width.%]="job.progress"></span></span>
+              <span class="text-sm text-muted">Enviando… {{ job.progress }}%</span>
+            } @else {
+              <span class="text-sm file-row__error">{{ job.error }}</span>
+              <span class="actions">
+                <button type="button" class="btn btn--secondary btn--sm" (click)="retry(job)">Tentar de novo</button>
+                <button type="button" class="btn btn--link" (click)="dismiss(job)">Descartar</button>
+              </span>
+            }
+          </div>
+        }
+        @if (!locked()) {
+          <div class="actions">
+            <input #picker type="file" hidden multiple [accept]="accept()" (change)="pick(picker)" />
+            <input #camera type="file" hidden accept="image/*" capture="environment" (change)="pick(camera)" />
+            <button type="button" class="btn btn--primary" (click)="picker.click()">Escolher arquivos</button>
+            <button type="button" class="btn btn--secondary" (click)="camera.click()">Tirar foto</button>
+          </div>
+          <p class="text-sm text-muted">Até {{ maxSize() }} por arquivo. Aceitamos {{ accepted() }}.</p>
+        }
+      }
+
+      @if (error()) {
+        <p class="alert alert--erro" role="alert">{{ error() }}</p>
+      }
+
+      @if (!locked() && !askingReason() && item().status !== 'NAO_SE_APLICA') {
+        <div>
+          <button type="button" class="btn btn--link" (click)="askingReason.set(true)">Não se aplica a mim</button>
+        </div>
+      }
+      @if (askingReason()) {
+        <div class="field">
+          <label class="field__label" [for]="'motivo-' + item().id">Por que não se aplica?</label>
+          <input #reason class="field__input" [id]="'motivo-' + item().id" maxlength="300" placeholder="Ex.: não tenho funcionários" />
+        </div>
+        <div class="actions">
+          <button type="button" class="btn btn--primary" [disabled]="busy()" (click)="markNotApplicable(reason.value)">Confirmar</button>
+          <button type="button" class="btn btn--link" (click)="askingReason.set(false)">Cancelar</button>
+        </div>
+      }
+    </article>
+  `,
+})
+export class ItemCard {
+  readonly item = input.required<PublicItem>();
+  readonly readonly = input(false);
+
+  private readonly session = inject(Session);
+  protected readonly jobs = signal<UploadJob[]>([]);
+  protected readonly error = signal<string | null>(null);
+  protected readonly busy = signal(false);
+  protected readonly askingReason = signal(false);
+
+  protected readonly locked = computed(() => this.readonly() || this.item().status === 'ACEITO');
+  protected readonly pillLabel = computed(() => STATUS_LABEL[this.item().status]);
+  protected readonly pillClass = computed(() => STATUS_CLASS[this.item().status]);
+  protected readonly moneyText = computed(() => {
+    const value = this.item().respostaValor;
+    return value === null ? '' : formatMoney(Number(value));
+  });
+  protected readonly takesFiles = computed(() => {
+    const item = this.item();
+    return item.tipo === 'ARQUIVO' || (item.tipo === 'SIM_NAO' && item.pedeArquivoSeSim && item.respostaSimNao === true);
+  });
+
+  protected size(file: PublicFile): string {
+    return formatSize(file.tamanho);
+  }
+
+  protected maxSize(): string {
+    return formatSize(this.session.view()?.limites.tamanhoMaximoBytes ?? 0);
+  }
+
+  protected accepted(): string {
+    return (this.session.view()?.limites.extensoes ?? []).map((e) => e.toUpperCase()).join(', ');
+  }
+
+  protected accept(): string {
+    return (this.session.view()?.limites.extensoes ?? []).map((e) => '.' + e).join(',') + ',image/*';
+  }
+
+  // ------------------------------------------------------------------ respostas
+
+  protected saveText(value: string): Promise<void> {
+    const text = value.trim();
+    if (!text) {
+      this.error.set('Escreva a resposta antes de salvar.');
+      return Promise.resolve();
+    }
+    return this.answer({ texto: text });
+  }
+
+  protected saveMoney(value: string): Promise<void> {
+    const parsed = parseMoney(value);
+    if (parsed === null) {
+      this.error.set('Informe um valor em reais, por exemplo 1.234,56.');
+      return Promise.resolve();
+    }
+    return this.answer({ valor: parsed });
+  }
+
+  protected saveDate(value: string): Promise<void> {
+    if (!value) {
+      this.error.set('Escolha uma data.');
+      return Promise.resolve();
+    }
+    return this.answer({ data: value });
+  }
+
+  protected saveYesNo(value: boolean): Promise<void> {
+    return this.answer({ simNao: value });
+  }
+
+  protected async markNotApplicable(reason: string): Promise<void> {
+    if (reason.trim().length < 3) {
+      this.error.set('Explique em poucas palavras (pelo menos 3 letras).');
+      return;
+    }
+    const id = this.item().id;
+    await this.run(() => this.session.apply(() => this.session.api.notApplicable(id, reason.trim())));
+    this.askingReason.set(false);
+  }
+
+  private answer(body: Parameters<Session['api']['answer']>[1]): Promise<void> {
+    const id = this.item().id;
+    return this.run(() => this.session.apply(() => this.session.api.answer(id, body)));
+  }
+
+  private async run(operation: () => Promise<string | null>): Promise<void> {
+    this.busy.set(true);
+    this.error.set(null);
+    try {
+      this.error.set(await operation());
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  // --------------------------------------------------------------------- arquivos
+
+  protected pick(input: HTMLInputElement): void {
+    const files = Array.from(input.files ?? []);
+    input.value = '';
+    this.error.set(null);
+    for (const file of files) {
+      this.start(file);
+    }
+  }
+
+  private start(file: File): void {
+    const limits = this.session.view()!.limites;
+    const name = nameWithExtension(file);
+    const job: UploadJob = { key: ++jobSequence, file, name, progress: 0, state: 'enviando', error: '' };
+    this.jobs.update((list) => [...list, job]);
+    if (!limits.extensoes.includes(extensionOf(name))) {
+      this.fail(job.key, `Esse tipo de arquivo não é aceito. Envie ${this.accepted()}.`);
+    } else if (file.size === 0) {
+      this.fail(job.key, 'O arquivo está vazio.');
+    } else if (file.size > limits.tamanhoMaximoBytes) {
+      this.fail(job.key, `O arquivo é maior que ${this.maxSize()}.`);
+    } else if (this.item().arquivos.length + this.jobs().filter((j) => j.state === 'enviando').length > limits.arquivosPorItem) {
+      this.fail(job.key, 'Este item já tem o máximo de arquivos.');
+    } else {
+      void this.upload(job);
+    }
+  }
+
+  protected retry(job: UploadJob): void {
+    this.patch(job.key, { state: 'enviando', progress: 0, error: '' });
+    void this.upload(job);
+  }
+
+  protected dismiss(job: UploadJob): void {
+    this.jobs.update((list) => list.filter((j) => j.key !== job.key));
+  }
+
+  private async upload(job: UploadJob): Promise<void> {
+    const itemId = this.item().id;
+    try {
+      const started = await this.session.api.startUpload(itemId, job.name, job.file.size);
+      await putFile(started.upload, job.file, (progress) => this.patch(job.key, { progress }));
+      const message = await this.session.apply(() => this.session.api.completeUpload(itemId, started.arquivoId));
+      if (message) {
+        this.fail(job.key, message);
+      } else {
+        this.dismiss(job);
+      }
+    } catch (error) {
+      this.fail(job.key, error instanceof ApiError ? this.session.messageOf(error) : 'Não foi possível enviar o arquivo.');
+    }
+  }
+
+  protected removeFile(file: PublicFile): Promise<void> {
+    const itemId = this.item().id;
+    return this.run(() => this.session.apply(() => this.session.api.removeFile(itemId, file.id)));
+  }
+
+  private fail(key: number, error: string): void {
+    this.patch(key, { state: 'erro', error });
+  }
+
+  private patch(key: number, change: Partial<UploadJob>): void {
+    this.jobs.update((list) => list.map((j) => (j.key === key ? { ...j, ...change } : j)));
+  }
+}

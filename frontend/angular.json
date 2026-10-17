@@ -184,8 +184,8 @@
               "budgets": [
                 {
                   "type": "initial",
-                  "maximumWarning": "330kB",
-                  "maximumError": "400kB"
+                  "maximumWarning": "220kB",
+                  "maximumError": "280kB"
                 },
                 {
                   "type": "anyComponentStyle",
@@ -220,7 +220,8 @@
             "allowedHosts": [
               "localhost",
               "host.docker.internal"
-            ]
+            ],
+            "proxyConfig": "projects/client-page/proxy.conf.json"
           }
         }
       }

@@ -1,1 +1,9 @@
-/* You can add global styles to this file, and also import other style files */
+/* Página do cliente final: coluna única, pensada para o celular. Componentes e tokens vêm do design system. */
+.client-page {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 24px 16px 64px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
