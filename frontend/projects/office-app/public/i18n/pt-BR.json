@@ -328,9 +328,7 @@
     "subtitulo": "Os pedidos de documentos enviados aos seus clientes e o andamento de cada um.",
     "nova": "Nova solicitação",
     "filtroStatus": "Situação",
-    "todas": "Todas",
     "colTitulo": "Solicitação",
-    "colCliente": "Cliente",
     "colPrazo": "Prazo",
     "colProgresso": "Obrigatórios",
     "colStatus": "Situação",
@@ -340,8 +338,18 @@
       "ABERTA": "Aguardando",
       "PARCIAL": "Em andamento",
       "COMPLETA": "Completa",
-      "CONCLUIDA": "Concluída"
-    }
+      "CONCLUIDA": "Concluída",
+      "ATRASADA": "Atrasada"
+    },
+    "filtros": {
+      "TODAS": "Todas",
+      "ATRASADAS": "Atrasadas",
+      "VENCEM_HOJE": "Vencem hoje",
+      "PARA_REVISAR": "Para revisar",
+      "EM_ANDAMENTO": "Em andamento"
+    },
+    "buscar": "Buscar",
+    "buscarDica": "Cliente ou título"
   },
   "solicitacaoNova": {
     "titulo": "Nova solicitação",
@@ -410,10 +418,32 @@
       "ARQUIVO_REMOVIDO": "Arquivo removido",
       "RESPOSTA_ENVIADA": "Resposta enviada",
       "ITEM_NAO_SE_APLICA": "Item marcado como não se aplica",
-      "SOLICITACAO_COMPLETA": "Todos os itens obrigatórios prontos"
+      "SOLICITACAO_COMPLETA": "Todos os itens obrigatórios prontos",
+      "ITEM_ACEITO": "Item aceito",
+      "CORRECAO_PEDIDA": "Correção pedida",
+      "ITEM_REABERTO": "Aceite desfeito",
+      "ITENS_ACEITOS": "Itens aceitos de uma vez",
+      "CONCLUIDA": "Solicitação concluída",
+      "ARQUIVO_REJEITADO": "Arquivo recusado",
+      "ARQUIVO_BAIXADO": "Arquivo baixado",
+      "SOLICITACAO_VISUALIZADA": "Solicitação aberta"
     },
     "andamento": "Andamento",
-    "itensTotal": "{{feitos}} de {{total}} itens no total (obrigatórios e opcionais)."
+    "itensTotal": "{{feitos}} de {{total}} itens no total (obrigatórios e opcionais).",
+    "concluidaTitulo": "Solicitação concluída. ",
+    "concluidaTexto": "O cliente vê o pedido como concluído e não pode mais alterar nada.",
+    "aceitarTodos": "Aceitar todos os enviados",
+    "concluir": "Concluir solicitação",
+    "concluirDica": "Para concluir, aceite todos os itens obrigatórios.",
+    "aceitar": "Aceitar",
+    "pedirCorrecao": "Pedir correção",
+    "desfazerAceite": "Desfazer aceite",
+    "oQueCorrigir": "O que precisa ser corrigido?",
+    "motivoDica": "Ex.: o extrato é de agosto, preciso do de setembro",
+    "enviarPedido": "Enviar pedido",
+    "correcaoPedida": "Correção pedida:",
+    "baixar": "Baixar",
+    "mesmoArquivo": "Mesmo arquivo de “{{item}}”"
   },
   "hoje": {
     "bomDia": "Bom dia, {{nome}}.",
@@ -436,7 +466,6 @@
     "venceHojeRotulo": "Vence hoje · {{feitos}} de {{total}}",
     "venceEm1": "Vence em {{dias}} dia · {{feitos}} de {{total}}",
     "venceEmN": "Vence em {{dias}} dias · {{feitos}} de {{total}}",
-    "progresso": "{{feitos}} de {{total}}",
     "boasVindasTitulo": "Vamos pedir o primeiro documento",
     "boasVindasTexto": "Em três passos o seu cliente recebe um link e envia tudo pelo celular. O que faltar, o sistema cobra.",
     "passo1": "Cadastre um cliente",

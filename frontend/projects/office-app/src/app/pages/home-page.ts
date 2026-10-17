@@ -2,19 +2,9 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } 
 import { RouterLink } from '@angular/router';
 import { Icon } from '@design/icon';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { ClientsApi, RequestsApi, ResumoSolicitacao } from '../core/api';
+import { ClientsApi, Hoje, ItemHoje, RequestsApi } from '../core/api';
 import { AuthService } from '../core/auth.service';
-import { diasEntre, hojeIso, iniciais } from '../shared/formato';
-
-type Urgencia = 'ATRASADA' | 'REVISAR' | 'HOJE' | 'PRAZO' | 'AGUARDANDO';
-
-interface Pendencia {
-  pedido: ResumoSolicitacao;
-  urgencia: Urgencia;
-  dias: number;
-}
-
-const ORDEM: Record<Urgencia, number> = { ATRASADA: 0, REVISAR: 1, HOJE: 2, PRAZO: 3, AGUARDANDO: 4 };
+import { iniciais } from '../shared/formato';
 
 /** Painel "Hoje": o que vence, o que atrasou e o que está pronto para revisar. */
 @Component({
@@ -74,7 +64,7 @@ const ORDEM: Record<Urgencia, number> = { ATRASADA: 0, REVISAR: 1, HOJE: 2, PRAZ
             <a class="stat stat--pendente" routerLink="/solicitacoes">
               <span class="stat__top">{{ 'hoje.venceHoje' | transloco }}
                 <span class="stat__icon"><app-icon name="clock" /></span></span>
-              <span class="stat__value">{{ contagem().hoje }}</span>
+              <span class="stat__value">{{ contagem().venceHoje }}</span>
             </a>
             <a class="stat" [class.stat--alerta]="contagem().atrasadas > 0" routerLink="/solicitacoes">
               <span class="stat__top">{{ 'hoje.atrasadas' | transloco }}
@@ -84,12 +74,12 @@ const ORDEM: Record<Urgencia, number> = { ATRASADA: 0, REVISAR: 1, HOJE: 2, PRAZ
             <a class="stat stat--enviado" routerLink="/solicitacoes">
               <span class="stat__top">{{ 'hoje.paraRevisar' | transloco }}
                 <span class="stat__icon"><app-icon name="circle-check" /></span></span>
-              <span class="stat__value">{{ contagem().revisar }}</span>
+              <span class="stat__value">{{ contagem().paraRevisar }}</span>
             </a>
             <a class="stat" routerLink="/solicitacoes">
               <span class="stat__top">{{ 'hoje.emAndamento' | transloco }}
                 <span class="stat__icon"><app-icon name="send" /></span></span>
-              <span class="stat__value">{{ contagem().andamento }}</span>
+              <span class="stat__value">{{ contagem().emAndamento }}</span>
             </a>
           </div>
 
@@ -107,13 +97,13 @@ const ORDEM: Record<Urgencia, number> = { ATRASADA: 0, REVISAR: 1, HOJE: 2, PRAZ
               </div>
             } @else {
               <ul class="rows">
-                @for (p of pendencias(); track p.pedido.id) {
+                @for (p of pendencias(); track p.id) {
                   <li>
-                    <a class="row" [routerLink]="['/solicitacoes', p.pedido.id]">
-                      <span class="avatar" aria-hidden="true">{{ iniciais(p.pedido.clienteNome) }}</span>
+                    <a class="row" [routerLink]="['/solicitacoes', p.id]">
+                      <span class="avatar" aria-hidden="true">{{ iniciais(p.clienteNome) }}</span>
                       <span class="row__main">
-                        <span class="row__title">{{ p.pedido.clienteNome }}</span>
-                        <span class="row__sub">{{ p.pedido.titulo }}</span>
+                        <span class="row__title">{{ p.clienteNome }}</span>
+                        <span class="row__sub">{{ p.titulo }}</span>
                       </span>
                       <span [class]="'pill ' + classe(p)">{{ rotulo(p) }}</span>
                       <span class="row__action">
@@ -139,46 +129,16 @@ export class HomePage implements OnInit {
 
   protected readonly semDoisFatores = signal(false);
   protected readonly carregado = signal(false);
-  protected readonly pedidos = signal<ResumoSolicitacao[]>([]);
+  protected readonly hoje = signal<Hoje | null>(null);
   protected readonly totalClientes = signal(0);
   protected readonly dataExtenso = HomePage.extenso(new Date());
 
   protected readonly primeiroNome = computed(() => (this.auth.usuario()?.nome ?? '').split(' ')[0]);
-  protected readonly vazio = computed(() => this.totalClientes() === 0 && this.pedidos().length === 0);
-
-  private readonly abertos = computed<Pendencia[]>(() => {
-    const hoje = hojeIso();
-    return this.pedidos()
-      .filter((p) => p.status !== 'CONCLUIDA')
-      .map((pedido) => {
-        const dias = diasEntre(hoje, pedido.prazo);
-        const emAberto = pedido.status === 'ABERTA' || pedido.status === 'PARCIAL';
-        const urgencia: Urgencia =
-          emAberto && dias < 0 ? 'ATRASADA'
-          : pedido.status === 'COMPLETA' ? 'REVISAR'
-          : emAberto && dias === 0 ? 'HOJE'
-          : emAberto && dias <= 3 ? 'PRAZO'
-          : 'AGUARDANDO';
-        return { pedido, urgencia, dias };
-      });
-  });
-
-  protected readonly contagem = computed(() => {
-    const lista = this.abertos();
-    return {
-      hoje: lista.filter((p) => p.urgencia === 'HOJE').length,
-      atrasadas: lista.filter((p) => p.urgencia === 'ATRASADA').length,
-      revisar: lista.filter((p) => p.urgencia === 'REVISAR').length,
-      andamento: lista.filter((p) => p.pedido.status === 'PARCIAL' || p.pedido.status === 'ABERTA').length,
-    };
-  });
-
-  protected readonly pendencias = computed(() =>
-    [...this.abertos()]
-      .filter((p) => p.urgencia !== 'AGUARDANDO')
-      .sort((a, b) => ORDEM[a.urgencia] - ORDEM[b.urgencia] || a.dias - b.dias)
-      .slice(0, 7),
+  protected readonly vazio = computed(() => this.totalClientes() === 0 && (this.hoje()?.totalSolicitacoes ?? 0) === 0);
+  protected readonly contagem = computed(
+    () => this.hoje()?.contagem ?? { venceHoje: 0, atrasadas: 0, paraRevisar: 0, emAndamento: 0 },
   );
+  protected readonly pendencias = computed(() => this.hoje()?.precisaDeVoce ?? []);
 
   /** "sexta-feira, 16 de outubro" com a primeira letra maiúscula. */
   private static extenso(data: Date): string {
@@ -199,11 +159,8 @@ export class HomePage implements OnInit {
       this.semDoisFatores.set(false);
     }
     try {
-      const [pedidos, clientes] = await Promise.all([
-        this.requests.list({ tamanho: 100 }),
-        this.clients.list({ tamanho: 1 }),
-      ]);
-      this.pedidos.set(pedidos.itens);
+      const [hoje, clientes] = await Promise.all([this.requests.today(), this.clients.list({ tamanho: 1 })]);
+      this.hoje.set(hoje);
       this.totalClientes.set(clientes.total);
     } catch {
       // Sem dados o painel mostra o estado inicial; as outras telas mostram o erro de verdade.
@@ -216,23 +173,20 @@ export class HomePage implements OnInit {
     return iniciais(nome);
   }
 
-  protected classe(p: Pendencia): string {
+  protected classe(p: ItemHoje): string {
     switch (p.urgencia) {
       case 'ATRASADA':
         return 'pill--correcao';
       case 'REVISAR':
         return 'pill--enviado';
-      case 'HOJE':
-      case 'PRAZO':
-        return 'pill--pendente';
       default:
-        return '';
+        return 'pill--pendente';
     }
   }
 
-  protected rotulo(p: Pendencia): string {
+  protected rotulo(p: ItemHoje): string {
     const t = (chave: string, params?: Record<string, unknown>) => this.i18n.translate(chave, params);
-    const params = { feitos: p.pedido.obrigatoriosConcluidos, total: p.pedido.obrigatoriosTotal };
+    const params = { feitos: p.obrigatoriosConcluidos, total: p.obrigatoriosTotal };
     switch (p.urgencia) {
       case 'ATRASADA':
         return t(-p.dias === 1 ? 'hoje.atrasada1' : 'hoje.atrasadaN', { dias: -p.dias });
@@ -240,10 +194,8 @@ export class HomePage implements OnInit {
         return t('hoje.completaRevisar');
       case 'HOJE':
         return t('hoje.venceHojeRotulo', params);
-      case 'PRAZO':
-        return t(p.dias === 1 ? 'hoje.venceEm1' : 'hoje.venceEmN', { ...params, dias: p.dias });
       default:
-        return t('hoje.progresso', params);
+        return t(p.dias === 1 ? 'hoje.venceEm1' : 'hoje.venceEmN', { ...params, dias: p.dias });
     }
   }
 }

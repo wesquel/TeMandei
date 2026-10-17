@@ -323,6 +323,7 @@ export interface ResumoSolicitacao {
   clienteNome: string;
   prazo: string;
   status: StatusSolicitacao;
+  atrasada: boolean;
   obrigatoriosConcluidos: number;
   obrigatoriosTotal: number;
   criadoEm: string;
@@ -335,6 +336,8 @@ export interface ArquivoSolicitacao {
   tamanho: number;
   status: string;
   enviadoEm: string | null;
+  /** Título do item que já recebeu exatamente o mesmo arquivo, se houver. */
+  duplicadoDeItem: string | null;
 }
 
 export interface ItemSolicitacao {
@@ -368,6 +371,7 @@ export interface Solicitacao {
   titulo: string;
   prazo: string;
   status: StatusSolicitacao;
+  atrasada: boolean;
   clienteId: string;
   clienteNome: string;
   contatoId: string;
@@ -400,9 +404,18 @@ export interface NovaSolicitacao {
 export class RequestsApi {
   private readonly http = inject(HttpClient);
 
-  list(filtro: { status?: string; clienteId?: string; pagina?: number; tamanho?: number }): Promise<Pagina<ResumoSolicitacao>> {
+  list(filtro: {
+    status?: string;
+    situacao?: string;
+    busca?: string;
+    clienteId?: string;
+    pagina?: number;
+    tamanho?: number;
+  }): Promise<Pagina<ResumoSolicitacao>> {
     let params = new HttpParams();
     if (filtro.status) params = params.set('status', filtro.status);
+    if (filtro.situacao) params = params.set('situacao', filtro.situacao);
+    if (filtro.busca) params = params.set('busca', filtro.busca);
     if (filtro.clienteId) params = params.set('clienteId', filtro.clienteId);
     params = params.set('pagina', filtro.pagina ?? 0).set('tamanho', filtro.tamanho ?? 25);
     return call(this.http.get<Pagina<ResumoSolicitacao>>('/api/solicitacoes', { params }));
@@ -423,4 +436,60 @@ export class RequestsApi {
   revokeLink(id: string): Promise<Solicitacao> {
     return call(this.http.post<Solicitacao>(`/api/solicitacoes/${id}/link/revogar`, {}));
   }
+
+  acceptItem(id: string, itemId: string): Promise<Solicitacao> {
+    return call(this.http.post<Solicitacao>(`/api/solicitacoes/${id}/itens/${itemId}/aceitar`, {}));
+  }
+
+  requestCorrection(id: string, itemId: string, motivo: string): Promise<Solicitacao> {
+    return call(this.http.post<Solicitacao>(`/api/solicitacoes/${id}/itens/${itemId}/corrigir`, { motivo }));
+  }
+
+  reopenItem(id: string, itemId: string): Promise<Solicitacao> {
+    return call(this.http.post<Solicitacao>(`/api/solicitacoes/${id}/itens/${itemId}/reabrir`, {}));
+  }
+
+  acceptAll(id: string): Promise<Solicitacao> {
+    return call(this.http.post<Solicitacao>(`/api/solicitacoes/${id}/aceitar-todos`, {}));
+  }
+
+  conclude(id: string): Promise<Solicitacao> {
+    return call(this.http.post<Solicitacao>(`/api/solicitacoes/${id}/concluir`, {}));
+  }
+
+  /** Link de download de 2 minutos; cada chamada fica registrada na trilha. */
+  downloadLink(id: string, fileId: string): Promise<{ url: string; expiraEm: string; nome: string }> {
+    return call(this.http.post<{ url: string; expiraEm: string; nome: string }>(`/api/solicitacoes/${id}/arquivos/${fileId}/baixar`, {}));
+  }
+
+  markViewed(id: string): Promise<void> {
+    return call(this.http.post<void>(`/api/solicitacoes/${id}/visualizada`, {}));
+  }
+
+  today(): Promise<Hoje> {
+    return call(this.http.get<Hoje>('/api/painel/hoje'));
+  }
+}
+
+// ------------------------------------------------------------------- painel Hoje
+
+export type Urgencia = 'ATRASADA' | 'REVISAR' | 'HOJE' | 'PRAZO';
+
+export interface ItemHoje {
+  id: string;
+  titulo: string;
+  clienteNome: string;
+  prazo: string;
+  status: StatusSolicitacao;
+  urgencia: Urgencia;
+  /** Dias até o prazo; negativo quando atrasada. */
+  dias: number;
+  obrigatoriosConcluidos: number;
+  obrigatoriosTotal: number;
+}
+
+export interface Hoje {
+  contagem: { venceHoje: number; atrasadas: number; paraRevisar: number; emAndamento: number };
+  precisaDeVoce: ItemHoje[];
+  totalSolicitacoes: number;
 }

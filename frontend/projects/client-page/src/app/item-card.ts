@@ -260,7 +260,8 @@ export class ItemCard {
   }
 
   protected accept(): string {
-    return (this.session.view()?.limites.extensoes ?? []).map((e) => '.' + e).join(',') + ',image/*';
+    // Sem ".heic" de propósito: assim o iPhone converte a foto para JPEG antes de enviar (o servidor não decodifica HEIC).
+    return (this.session.view()?.limites.extensoes ?? []).filter((e) => e !== 'heic').map((e) => '.' + e).join(',') + ',image/*';
   }
 
   // ------------------------------------------------------------------ respostas

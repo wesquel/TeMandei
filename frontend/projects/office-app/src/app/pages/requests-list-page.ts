@@ -25,15 +25,21 @@ import { classeStatusSolicitacao } from '../shared/status';
       </header>
 
       <div class="toolbar">
-        <div class="field">
-          <label class="field__label" for="status">{{ 'solicitacoes.filtroStatus' | transloco }}</label>
-          <select id="status" class="field__input" (change)="aoMudarStatus($any($event.target).value)">
-            <option value="" [selected]="status() === ''">{{ 'solicitacoes.todas' | transloco }}</option>
-            @for (opcao of opcoes; track opcao) {
-              <option [value]="opcao" [selected]="status() === opcao">{{ 'solicitacoes.status.' + opcao | transloco }}</option>
-            }
-          </select>
+        <div class="field field--grow">
+          <label class="field__label" for="busca">{{ 'solicitacoes.buscar' | transloco }}</label>
+          <div class="input-group">
+            <app-icon name="search" />
+            <input id="busca" class="field__input" type="search" [value]="busca()"
+                   [placeholder]="'solicitacoes.buscarDica' | transloco" (input)="aoDigitar($any($event.target).value)" />
+          </div>
         </div>
+      </div>
+      <div class="chips-filter" role="group" [attr.aria-label]="'solicitacoes.filtroStatus' | transloco">
+        @for (opcao of situacoes; track opcao) {
+          <button type="button" class="chip-filter" [attr.aria-pressed]="situacao() === opcao" (click)="aoMudarSituacao(opcao)">
+            {{ 'solicitacoes.filtros.' + opcao | transloco }}
+          </button>
+        }
       </div>
 
       @if (erro()) {
@@ -45,8 +51,8 @@ import { classeStatusSolicitacao } from '../shared/status';
           @if (page.itens.length === 0) {
             <div class="empty-state">
               <span class="empty-state__icon"><app-icon name="inbox" [size]="28" /></span>
-              <h3>{{ (status() ? 'solicitacoes.nenhumaComFiltro' : 'solicitacoes.vazio') | transloco }}</h3>
-              @if (!status()) {
+              <h3>{{ (temFiltro() ? 'solicitacoes.nenhumaComFiltro' : 'solicitacoes.vazio') | transloco }}</h3>
+              @if (!temFiltro()) {
                 <a class="btn btn--primary" routerLink="/solicitacoes/nova"><app-icon name="plus" />{{ 'solicitacoes.nova' | transloco }}</a>
               }
             </div>
@@ -81,7 +87,14 @@ import { classeStatusSolicitacao } from '../shared/status';
                         <span class="text-sm text-muted">{{ item.obrigatoriosConcluidos }}/{{ item.obrigatoriosTotal }}</span>
                       </span>
                     </td>
-                    <td><span [class]="'pill ' + classe(item)">{{ 'solicitacoes.status.' + item.status | transloco }}</span></td>
+                    <td>
+                      <span class="pill-list">
+                        @if (item.atrasada) {
+                          <span class="pill pill--correcao">{{ 'solicitacoes.status.ATRASADA' | transloco }}</span>
+                        }
+                        <span [class]="'pill ' + classe(item)">{{ 'solicitacoes.status.' + item.status | transloco }}</span>
+                      </span>
+                    </td>
                   </tr>
                 }
               </tbody>
@@ -115,8 +128,11 @@ import { classeStatusSolicitacao } from '../shared/status';
 export class RequestsListPage implements OnInit {
   private readonly api = inject(RequestsApi);
 
-  protected readonly opcoes = ['ABERTA', 'PARCIAL', 'COMPLETA', 'CONCLUIDA'];
-  protected readonly status = signal('');
+  protected readonly situacoes = ['TODAS', 'ATRASADAS', 'VENCEM_HOJE', 'PARA_REVISAR', 'EM_ANDAMENTO'];
+  protected readonly situacao = signal('TODAS');
+  protected readonly busca = signal('');
+  protected readonly temFiltro = computed(() => this.situacao() !== 'TODAS' || this.busca() !== '');
+  private timer: ReturnType<typeof setTimeout> | undefined;
   protected readonly pagina = signal(0);
   protected readonly resultado = signal<Pagina<ResumoSolicitacao> | null>(null);
   protected readonly carregando = signal(true);
@@ -142,10 +158,19 @@ export class RequestsListPage implements OnInit {
     return classeStatusSolicitacao(item.status);
   }
 
-  protected aoMudarStatus(value: string): void {
-    this.status.set(value);
+  protected aoMudarSituacao(value: string): void {
+    this.situacao.set(value);
     this.pagina.set(0);
     void this.carregar();
+  }
+
+  protected aoDigitar(value: string): void {
+    this.busca.set(value.trim());
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => {
+      this.pagina.set(0);
+      void this.carregar();
+    }, 300);
   }
 
   protected irPara(page: number): void {
@@ -156,7 +181,11 @@ export class RequestsListPage implements OnInit {
   private async carregar(): Promise<void> {
     this.erro.set('');
     try {
-      this.resultado.set(await this.api.list({ status: this.status(), pagina: this.pagina() }));
+      this.resultado.set(await this.api.list({
+          situacao: this.situacao() === 'TODAS' ? '' : this.situacao(),
+          busca: this.busca(),
+          pagina: this.pagina(),
+        }));
     } catch (error) {
       this.erro.set((error as ApiError).detail);
     } finally {

@@ -495,3 +495,10 @@ a.row:hover { background: var(--surface-sunken); }
 .summary-list dt { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2); font: 500 13px/1.3 var(--font-body); }
 .summary-list dd { margin: 0; font: 600 16px/1.4 var(--font-display); overflow-wrap: anywhere; }
 .summary-list dd .text-sm { font-family: var(--font-body); font-weight: 400; }
+
+/* Filtros em forma de botões (lista de solicitações) */
+.chips-filter { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip-filter { height: 38px; padding: 0 16px; border: 1px solid var(--line-strong); border-radius: var(--radius-pill); background: var(--surface); color: var(--ink-2); font: 500 15px/1 var(--font-body); cursor: pointer; transition: background var(--dur) var(--ease), color var(--dur) var(--ease), border-color var(--dur) var(--ease); }
+.chip-filter:hover { border-color: var(--ink-3); color: var(--ink-1); }
+.chip-filter[aria-pressed="true"] { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-ink); font-weight: 600; }
+.chip-filter:focus-visible { outline: 3px solid var(--primary-soft); box-shadow: 0 0 0 1px var(--primary); }
