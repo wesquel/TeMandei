@@ -15,7 +15,8 @@ const names = [
   'download', 'edit', 'error', 'folder_open', 'group', 'home', 'image', 'inbox', 'info', 'key', 'light_mode',
   'link', 'lock', 'logout', 'mail', 'person', 'person_add', 'photo_camera', 'refresh', 'schedule', 'search', 'send',
   'settings', 'stars', 'table_view', 'trending_up', 'undo', 'upload', 'upload_file', 'verified_user', 'visibility',
-  'warning', 'work',
+  'warning', 'work', 'attach_money', 'event', 'help', 'edit_note', 'radio_button_unchecked', 'task_alt', 'celebration',
+  'chevron_left', 'flag',
 ];
 
 const dir = join(root, 'node_modules/@material-symbols/svg-400/outlined');

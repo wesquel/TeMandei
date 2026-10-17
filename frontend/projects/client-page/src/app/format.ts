@@ -77,3 +77,24 @@ export function formatDateShort(iso: string): string {
 export function isPast(iso: string): boolean {
   return iso < new Date().toLocaleDateString('sv-SE');
 }
+
+/** Dias de hoje até a data (AAAA-MM-DD), no fuso do aparelho: positivo = falta, 0 = hoje, negativo = passou. */
+export function daysUntil(iso: string): number {
+  const [year, month, day] = iso.split('-').map(Number);
+  const today = new Date();
+  const start = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+  return Math.round((Date.UTC(year, month - 1, day) - start) / 86_400_000);
+}
+
+export function plural(count: number, one: string, many: string): string {
+  return count === 1 ? one : many;
+}
+
+/** Cada escritório ganha uma cor própria no avatar (de 0 a 3), sempre a mesma para o mesmo nome. */
+export function avatarTone(name: string): number {
+  let hash = 0;
+  for (const char of name) {
+    hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+  }
+  return hash % 4;
+}

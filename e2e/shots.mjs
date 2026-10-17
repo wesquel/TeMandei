@@ -58,7 +58,7 @@ await shot(desktop, '10-modelo-edicao');
 const phone = await (await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true })).newPage();
 for (const [name, who] of [['20-cliente-vazio', 'Oficina'], ['21-cliente-andamento', 'Clínica'], ['22-cliente-completo', 'Padaria'], ['23-cliente-irpf', 'Marcos']]) {
   await phone.goto(linkOf(who));
-  await phone.locator('app-item').first().waitFor();
+  await phone.locator('.welcome').waitFor();
   await phone.waitForTimeout(400);
   await shot(phone, name);
 }

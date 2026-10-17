@@ -99,7 +99,7 @@ for (const profile of profiles) {
   });
   const started = Date.now();
   await page.goto(`http://localhost:${PORT}/r/${token}`, { waitUntil: 'commit' });
-  await page.locator('app-item').first().waitFor({ timeout: 60000 });
+  await page.locator('.welcome').waitFor({ timeout: 60000 });
   const visible = Date.now() - started;
   const timings = await page.evaluate(() => ({
     fcp: performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? null,

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { Icon } from '@design/icon';
 import { ApiError, ItemStatus, PublicFile, PublicItem, putFile } from './api';
 import { extensionOf, formatMoneyPlain, formatSize, nameWithExtension, parseMoney } from './format';
@@ -41,21 +41,23 @@ let jobSequence = 0;
       class="item-card"
       [class.item-card--ok]="item().status === 'ACEITO'"
       [class.item-card--fix]="item().status === 'CORRECAO_PEDIDA'"
+      [class.item-card--guided]="guided()"
       [attr.aria-labelledby]="'titulo-' + item().id"
     >
       <div class="item-card__bar">
         <h3 [id]="'titulo-' + item().id">{{ item().titulo }}</h3>
-        <span [class]="'an-badge an-badge-dotted ' + pillClass()">{{ pillLabel() }}</span>
+        @if (!guided() || item().status !== 'PENDENTE') {
+          <span [class]="'an-badge an-badge-dotted ' + pillClass()">{{ pillLabel() }}</span>
+        }
       </div>
       <p class="item-card__tags">
-        <span>{{ item().obrigatorio ? 'Obrigatório' : 'Opcional' }}</span>
+        @if (!guided()) {
+          <span>{{ item().obrigatorio ? 'Obrigatório' : 'Opcional' }}</span>
+        }
         @if (item().sensivel) {
           <span><app-icon name="lock" [size]="14" />Só o escritório vê</span>
         }
       </p>
-      @if (item().instrucao) {
-        <p class="item-card__instruction">{{ item().instrucao }}</p>
-      }
       @if (item().status === 'CORRECAO_PEDIDA' && item().motivoCorrecao) {
         <p class="note note--fix">
           <app-icon name="error" [size]="18" />
@@ -64,6 +66,16 @@ let jobSequence = 0;
       }
       @if (item().status === 'NAO_SE_APLICA' && item().motivoNaoSeAplica) {
         <p class="note note--muted"><app-icon name="block" [size]="18" /><span>Você avisou: “{{ item().motivoNaoSeAplica }}”</span></p>
+      }
+
+      @if (item().instrucao) {
+        <div class="how-to">
+          <app-icon name="info" [size]="20" />
+          <div>
+            <strong>Como encontrar</strong>
+            <p>{{ item().instrucao }}</p>
+          </div>
+        </div>
       }
 
       @if (item().tipo === 'TEXTO') {
@@ -82,7 +94,7 @@ let jobSequence = 0;
         @if (!locked()) {
           <div class="actions">
             <button type="button" class="an-btn an-btn-md an-btn-primary" [disabled]="busy()" (click)="saveText(text.value)">
-              <app-icon name="check" />Salvar resposta
+              <app-icon name="check" />{{ guided() ? 'Salvar e continuar' : 'Salvar resposta' }}
             </button>
           </div>
         }
@@ -107,7 +119,7 @@ let jobSequence = 0;
         @if (!locked()) {
           <div class="actions">
             <button type="button" class="an-btn an-btn-md an-btn-primary" [disabled]="busy()" (click)="saveMoney(value.value)">
-              <app-icon name="check" />Salvar valor
+              <app-icon name="check" />{{ guided() ? 'Salvar e continuar' : 'Salvar valor' }}
             </button>
           </div>
         }
@@ -128,16 +140,20 @@ let jobSequence = 0;
         @if (!locked()) {
           <div class="actions">
             <button type="button" class="an-btn an-btn-md an-btn-primary" [disabled]="busy()" (click)="saveDate(date.value)">
-              <app-icon name="check" />Salvar data
+              <app-icon name="check" />{{ guided() ? 'Salvar e continuar' : 'Salvar data' }}
             </button>
           </div>
         }
       }
 
       @if (item().tipo === 'SIM_NAO') {
-        <div class="an-tabs" role="group" [attr.aria-label]="item().titulo">
-          <button type="button" class="an-tab" [attr.aria-pressed]="item().respostaSimNao === true" [disabled]="locked() || busy()" (click)="saveYesNo(true)">Sim</button>
-          <button type="button" class="an-tab" [attr.aria-pressed]="item().respostaSimNao === false" [disabled]="locked() || busy()" (click)="saveYesNo(false)">Não</button>
+        <div class="choice" role="group" [attr.aria-label]="item().titulo">
+          <button type="button" class="an-btn an-btn-lg an-btn-secondary choice__btn" [attr.aria-pressed]="item().respostaSimNao === true" [disabled]="locked() || busy()" (click)="saveYesNo(true)">
+            <app-icon name="check" [size]="20" />Sim
+          </button>
+          <button type="button" class="an-btn an-btn-lg an-btn-secondary choice__btn" [attr.aria-pressed]="item().respostaSimNao === false" [disabled]="locked() || busy()" (click)="saveYesNo(false)">
+            <app-icon name="close" [size]="20" />Não
+          </button>
         </div>
       }
 
@@ -227,6 +243,9 @@ let jobSequence = 0;
 export class ItemCard {
   readonly item = input.required<PublicItem>();
   readonly readonly = input(false);
+  /** Passo a passo: o botão de salvar também avança, e `done` avisa que o item não pede mais nada. */
+  readonly guided = input(false);
+  readonly done = output<void>();
 
   private readonly session = inject(Session);
   protected readonly jobs = signal<UploadJob[]>([]);
@@ -302,20 +321,40 @@ export class ItemCard {
       return;
     }
     const id = this.item().id;
-    await this.run(() => this.session.apply(() => this.session.api.notApplicable(id, reason.trim())));
+    const ok = await this.run(() => this.session.apply(() => this.session.api.notApplicable(id, reason.trim())));
     this.askingReason.set(false);
+    if (ok) {
+      this.finish();
+    }
   }
 
-  private answer(body: Parameters<Session['api']['answer']>[1]): Promise<void> {
+  private async answer(body: Parameters<Session['api']['answer']>[1]): Promise<void> {
     const id = this.item().id;
-    return this.run(() => this.session.apply(() => this.session.api.answer(id, body)));
+    const ok = await this.run(() => this.session.apply(() => this.session.api.answer(id, body)));
+    if (ok) {
+      this.finish();
+    }
   }
 
-  private async run(operation: () => Promise<string | null>): Promise<void> {
+  /** Respondeu e o item não pede mais nada (ex.: "sim" que ainda exige arquivo não conta): avisa o passo a passo. */
+  private finish(): void {
+    if (!this.guided()) {
+      return;
+    }
+    const status = this.session.view()?.itens.find((i) => i.id === this.item().id)?.status;
+    if (status === 'ENVIADO' || status === 'NAO_SE_APLICA') {
+      this.done.emit();
+    }
+  }
+
+  /** Devolve verdadeiro se a operação deu certo. */
+  private async run(operation: () => Promise<string | null>): Promise<boolean> {
     this.busy.set(true);
     this.error.set(null);
     try {
-      this.error.set(await operation());
+      const message = await operation();
+      this.error.set(message);
+      return message === null;
     } finally {
       this.busy.set(false);
     }
@@ -390,9 +429,9 @@ export class ItemCard {
     }
   }
 
-  protected removeFile(file: PublicFile): Promise<void> {
+  protected async removeFile(file: PublicFile): Promise<void> {
     const itemId = this.item().id;
-    return this.run(() => this.session.apply(() => this.session.api.removeFile(itemId, file.id)));
+    await this.run(() => this.session.apply(() => this.session.api.removeFile(itemId, file.id)));
   }
 
   private fail(key: number, error: string): void {

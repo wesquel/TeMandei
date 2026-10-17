@@ -1,29 +1,31 @@
-import { ChangeDetectionStrategy, Component, computed, inject, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, OnInit } from '@angular/core';
 import { Icon } from '@design/icon';
 import { ThemeService } from '@design/theme';
-import { formatDate, initials, isPast } from './format';
-import { ItemCard } from './item-card';
+import { avatarTone, initials } from './format';
+import { Finish } from './finish';
+import { Overview } from './overview';
 import { Session } from './session';
+import { Step } from './step';
 
 /**
- * Página do cliente final (link sem login): lista o que o escritório pediu e recebe respostas e arquivos.
+ * Página do cliente final (link sem login). Em vez de um formulário com tudo de uma vez, conduz a pessoa: uma visão geral
+ * com o que falta e o prazo, depois um item por vez (obrigatórios primeiro, opcionais depois) e, no fim, o agradecimento.
  * Sem Router nem HttpClient, para manter o pacote pequeno em celulares com conexão fraca.
  */
 @Component({
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ItemCard, Icon],
+  imports: [Icon, Overview, Step, Finish],
   template: `
     <main class="client-page">
       @switch (session.state()) {
         @case ('carregando') {
-          <div class="topbar"><span class="topbar__brand" style="margin-left: 0">Coleta</span></div>
-          <div class="skeleton" style="height: 168px" role="status" aria-label="Carregando"></div>
-          <div class="skeleton" style="height: 220px"></div>
-          <div class="skeleton" style="height: 220px"></div>
+          <div class="topbar"><span class="topbar__brand topbar__brand--solo">Coleta</span></div>
+          <div class="skeleton skeleton--hero" role="status" aria-label="Carregando"></div>
+          <div class="skeleton skeleton--list"></div>
         }
         @case ('invalido') {
-          <div class="topbar"><span class="topbar__brand" style="margin-left: 0">Coleta</span></div>
+          <div class="topbar"><span class="topbar__brand topbar__brand--solo">Coleta</span></div>
           <section class="an-card empty-state">
             <span class="empty-state__icon"><app-icon name="link" [size]="26" /></span>
             <h1>Este link não funciona</h1>
@@ -31,7 +33,7 @@ import { Session } from './session';
           </section>
         }
         @case ('erro') {
-          <div class="topbar"><span class="topbar__brand" style="margin-left: 0">Coleta</span></div>
+          <div class="topbar"><span class="topbar__brand topbar__brand--solo">Coleta</span></div>
           <section class="an-card empty-state">
             <span class="empty-state__icon"><app-icon name="error" [size]="26" /></span>
             <h1>Não conseguimos abrir sua página</h1>
@@ -42,7 +44,7 @@ import { Session } from './session';
         @case ('ok') {
           @if (session.view(); as view) {
             <header class="topbar">
-              <span class="avatar" aria-hidden="true">{{ initials(view.escritorioNome) }}</span>
+              <span [class]="'avatar avatar--t' + tone(view.escritorioNome)" aria-hidden="true">{{ initials(view.escritorioNome) }}</span>
               <div class="topbar__text">
                 <span class="topbar__name">{{ view.escritorioNome }}</span>
                 <span class="topbar__sub"><app-icon name="lock" [size]="13" />Link seguro para envio</span>
@@ -53,73 +55,17 @@ import { Session } from './session';
               </button>
             </header>
 
-            <section class="an-card summary" aria-label="Seu pedido">
-              <div class="stack-sm">
-                <p class="text-muted">Olá, {{ view.contatoNome }}!</p>
-                <h1>{{ view.titulo }}</h1>
-                <p class="text-muted">{{ view.clienteNome }}</p>
-              </div>
-              <div class="summary__line">
-                <span>
-                  <strong>{{ view.progresso.obrigatoriosConcluidos }} de {{ view.progresso.obrigatoriosTotal }}</strong>
-                  itens obrigatórios prontos
-                </span>
-                @if (view.prazo) {
-                  <span class="summary__due" [class.summary__due--late]="late()">
-                    <app-icon name="calendar_month" [size]="16" />Prazo: {{ date(view.prazo) }}
-                  </span>
-                }
-              </div>
-              <div class="an-progress" [class.an-progress-success]="remaining() === 0 && view.progresso.obrigatoriosTotal > 0">
-                <div
-                  class="an-progress-track"
-                  role="progressbar"
-                  aria-label="Itens obrigatórios prontos"
-                  [attr.aria-valuenow]="view.progresso.obrigatoriosConcluidos"
-                  aria-valuemin="0"
-                  [attr.aria-valuemax]="view.progresso.obrigatoriosTotal"
-                >
-                  <div class="an-progress-fill" [style.width.%]="percent()"></div>
-                </div>
-              </div>
-              @if (remaining() > 0 && view.status !== 'CONCLUIDA') {
-                <p class="text-sm text-muted">
-                  {{ remaining() === 1 ? 'Falta 1 item obrigatório.' : 'Faltam ' + remaining() + ' itens obrigatórios.' }}
-                </p>
+            @switch (session.screen()) {
+              @case ('passo') {
+                <app-step />
               }
-            </section>
-
-            @if (view.status === 'CONCLUIDA') {
-              <div class="done-banner done-banner--info" role="status">
-                <app-icon name="verified_user" [size]="24" />
-                <div>
-                  <strong>Pedido concluído</strong>
-                  O escritório já concluiu este pedido. Não precisa fazer mais nada. Obrigado!
-                </div>
-              </div>
-            } @else if (view.status === 'COMPLETA') {
-              <div class="done-banner" role="status">
-                <app-icon name="check_circle" [size]="24" />
-                <div>
-                  <strong>Tudo enviado!</strong>
-                  O escritório vai conferir. Se lembrar de algo, ainda dá para alterar abaixo.
-                </div>
-              </div>
-            }
-            @if (session.notice()) {
-              <p class="note note--fix" role="alert"><app-icon name="error" [size]="18" /><span>{{ session.notice() }}</span></p>
-            }
-
-            <div class="stack">
-              @for (item of view.itens; track item.id) {
-                <app-item [item]="item" [readonly]="view.status === 'CONCLUIDA'" />
+              @case ('fim') {
+                <app-finish />
               }
-            </div>
-
-            <p class="client-footer">
-              <app-icon name="lock" [size]="15" />
-              Seus arquivos são enviados com segurança e só o escritório tem acesso a eles.
-            </p>
+              @default {
+                <app-overview />
+              }
+            }
           }
         }
       }
@@ -130,30 +76,16 @@ export class App implements OnInit {
   protected readonly session = inject(Session);
   protected readonly theme = inject(ThemeService);
 
-  protected readonly remaining = computed(() => {
-    const progress = this.session.view()?.progresso;
-    return progress ? progress.obrigatoriosTotal - progress.obrigatoriosConcluidos : 0;
-  });
-  protected readonly percent = computed(() => {
-    const progress = this.session.view()?.progresso;
-    return progress && progress.obrigatoriosTotal > 0
-      ? Math.round((progress.obrigatoriosConcluidos / progress.obrigatoriosTotal) * 100)
-      : 0;
-  });
-  protected readonly late = computed(() => {
-    const view = this.session.view();
-    return !!view && view.status !== 'COMPLETA' && view.status !== 'CONCLUIDA' && isPast(view.prazo);
-  });
-
   ngOnInit(): void {
+    history.replaceState({ screen: 'lista', id: null }, '');
     void this.session.load();
-  }
-
-  protected date(iso: string): string {
-    return formatDate(iso);
   }
 
   protected initials(name: string): string {
     return initials(name);
+  }
+
+  protected tone(name: string): number {
+    return avatarTone(name);
   }
 }
