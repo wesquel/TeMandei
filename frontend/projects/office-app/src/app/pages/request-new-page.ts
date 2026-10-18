@@ -4,12 +4,13 @@ import { Icon } from '@design/icon';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { ApiError } from '../core/api-error';
 import { Cliente, ClienteResumo, ClientsApi, ItemModelo, Modelo, ModeloResumo, RequestsApi, SolicitacaoComLink, TemplatesApi } from '../core/api';
+import { Combobox, OpcaoCombo } from '../shared/combobox';
 import { formatarTelefone } from '../shared/phone';
 
 /** Nova solicitação: cliente, contato, modelo e prazo. Ao criar, mostra o link para copiar ou mandar pelo WhatsApp. */
 @Component({
   selector: 'app-request-new-page',
-  imports: [RouterLink, TranslocoPipe, Icon],
+  imports: [RouterLink, TranslocoPipe, Icon, Combobox],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="page">
@@ -54,22 +55,19 @@ import { formatarTelefone } from '../shared/phone';
           }
 
           <div class="an-field">
-            <label class="an-field-label" for="busca">{{ 'solicitacaoNova.cliente' | transloco }}</label>
-            <div class="an-input-wrap">
-              <app-icon name="search" />
-              <input id="busca" class="an-input" type="search" autocomplete="off" [value]="busca()"
-                     [placeholder]="'solicitacaoNova.buscarCliente' | transloco" (input)="aoDigitar($any($event.target).value)" />
-            </div>
-            <select id="cliente" class="an-input" [attr.aria-label]="'solicitacaoNova.cliente' | transloco"
-                    (change)="escolherCliente($any($event.target).value)">
-              <option value="" [selected]="!clienteId()">{{ 'solicitacaoNova.escolhaCliente' | transloco }}</option>
-              @for (c of clientes(); track c.id) {
-                <option [value]="c.id" [selected]="clienteId() === c.id">{{ c.nome }}</option>
-              }
-            </select>
-            @if (clientes().length === 0 && busca()) {
-              <span class="an-field-hint">{{ 'solicitacaoNova.nenhumCliente' | transloco }}</span>
-            }
+            <label class="an-field-label" for="cliente">{{ 'solicitacaoNova.cliente' | transloco }}</label>
+            <app-combobox
+              inputId="cliente"
+              [rotuloAria]="'solicitacaoNova.cliente' | transloco"
+              [placeholder]="'solicitacaoNova.buscarCliente' | transloco"
+              [vazio]="'solicitacaoNova.nenhumCliente' | transloco"
+              [opcoes]="opcoesCliente()"
+              [selecionadoId]="clienteId()"
+              [selecionadoRotulo]="nomeEscolhido()"
+              (buscar)="aoDigitar($event)"
+              (escolher)="escolherCliente($event)"
+              (limpar)="limparCliente()"
+            />
           </div>
 
           @if (cliente(); as c) {
@@ -230,6 +228,15 @@ export class RequestNewPage implements OnInit {
   protected readonly criada = signal<SolicitacaoComLink | null>(null);
   protected readonly copiado = signal(false);
 
+  /** O nome que o campo mostra assim que a opção é escolhida (antes de o cadastro completo chegar do servidor). */
+  protected readonly nomeEscolhido = signal('');
+  protected readonly opcoesCliente = computed<OpcaoCombo[]>(() =>
+    this.clientes().map((c) => ({
+      id: c.id,
+      rotulo: c.nome,
+      apoio: c.contatoPrincipal ? `${c.contatoPrincipal.nome} · ${c.contatoPrincipal.email || formatarTelefone(c.contatoPrincipal.telefone)}` : null,
+    })),
+  );
   protected readonly clienteNome = computed(() => this.cliente()?.nome ?? '');
   protected readonly contatoNome = computed(() => this.cliente()?.contatos.find((c) => c.id === this.contatoId())?.nome ?? '');
   protected readonly modelo = computed(() =>
@@ -288,12 +295,21 @@ export class RequestNewPage implements OnInit {
     this.timer = setTimeout(() => void this.buscarClientes(), 300);
   }
 
+  /** Mexer no texto depois de escolher desfaz a escolha: o campo nunca mostra um cliente e vale outro. */
+  protected limparCliente(): void {
+    this.clienteId.set('');
+    this.cliente.set(null);
+    this.contatoId.set('');
+    this.nomeEscolhido.set('');
+  }
+
   protected async escolherCliente(id: string): Promise<void> {
     if (!id) {
-      this.clienteId.set('');
-      this.cliente.set(null);
+      this.limparCliente();
       return;
     }
+    this.nomeEscolhido.set(this.clientes().find((c) => c.id === id)?.nome ?? '');
+    this.clienteId.set(id);
     try {
       this.aplicarCliente(await this.clientsApi.get(id));
     } catch (error) {
@@ -375,6 +391,7 @@ export class RequestNewPage implements OnInit {
   }
 
   private aplicarCliente(cliente: Cliente): void {
+    this.nomeEscolhido.set(cliente.nome);
     this.clienteId.set(cliente.id);
     this.cliente.set(cliente);
     this.contatoId.set((cliente.contatos.find((c) => c.principal) ?? cliente.contatos[0])?.id ?? '');

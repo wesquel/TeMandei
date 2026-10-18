@@ -16,7 +16,8 @@
     "arquivar": "Arquivar",
     "restaurar": "Restaurar",
     "mostrando": "Mostrando {{de}}–{{ate}} de {{total}}",
-    "fechar": "Fechar"
+    "fechar": "Fechar",
+    "nenhumResultado": "Nenhum resultado."
   },
   "nav": {
     "principal": "Navegação principal",
@@ -388,8 +389,7 @@
     "titulo": "Nova solicitação",
     "subtitulo": "Escolha o cliente e o modelo. O cliente recebe um link, sem precisar de senha.",
     "cliente": "Cliente",
-    "buscarCliente": "Buscar cliente por nome, e-mail ou telefone",
-    "escolhaCliente": "Escolha o cliente",
+    "buscarCliente": "Escolha ou busque um cliente",
     "nenhumCliente": "Nenhum cliente encontrado.",
     "contato": "Quem recebe o link",
     "semContato": "Este cliente não tem contato.",

@@ -146,8 +146,8 @@ check('o histórico registra a pausa e a retomada', history2.includes('Lembretes
 
 // ------------------------------------------------------------------ solicitação criada já sem lembretes automáticos
 await admin.goto(BASE + '/solicitacoes/nova');
-await admin.locator('#cliente option', { hasText: 'Mercado Lembrete' }).waitFor({ state: 'attached' });
-await admin.locator('#cliente').selectOption({ label: 'Mercado Lembrete' });
+await admin.locator('#cliente').click();
+await admin.getByRole('option', { name: 'Mercado Lembrete' }).click();
 await admin.locator('#contato').waitFor();
 await admin.locator('#modelo').selectOption(template.body.id);
 const reminderBox = admin.getByLabel('Enviar lembretes automáticos por e-mail');

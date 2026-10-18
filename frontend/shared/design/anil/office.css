@@ -309,3 +309,13 @@ a.an-stat:hover { border-color: var(--border-strong); background: var(--surface-
 
 .auth-legal { display: flex; justify-content: center; gap: var(--space-4); font-size: 13px; margin-top: var(--space-4); }
 .auth-legal a { color: var(--text-muted); }
+
+/* Campo que lista e busca ao mesmo tempo (combobox) */
+.combo { position: relative; }
+.combo__list { position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: var(--space-1); list-style: none; max-height: 288px; overflow-y: auto; background: var(--surface-1, var(--bg)); border: 1px solid var(--border-strong); border-radius: var(--radius-md); box-shadow: var(--shadow-md); }
+.combo__option { display: grid; gap: 2px; padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); cursor: pointer; }
+.combo__option--active { background: var(--primary-soft); }
+.combo__option[aria-selected='true'] .combo__label { color: var(--primary-text); }
+.combo__label { font-size: 14px; font-weight: 500; overflow-wrap: anywhere; }
+.combo__hint { font-size: 12px; color: var(--text-muted); overflow-wrap: anywhere; }
+.combo__empty { padding: var(--space-3); font-size: 14px; color: var(--text-muted); }
