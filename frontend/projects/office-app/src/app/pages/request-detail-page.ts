@@ -190,15 +190,12 @@ interface Aviso {
                   <span class="row__index" aria-hidden="true">{{ i + 1 }}</span>
                   <span class="req-item__title">
                     <span class="row__title">{{ item.titulo }}</span>
-                    <span class="item-card__tags">
-                      <span>{{ (item.obrigatorio ? 'solicitacao.obrigatorio' : 'solicitacao.opcional') | transloco }}</span>
+                    <span class="req-item__meta" [attr.title]="meta(item)">
                       @if (item.sensivel) {
-                        <span><app-icon name="lock" [size]="14" />{{ 'solicitacao.sensivel' | transloco }}</span>
+                        <app-icon name="lock" [size]="14" />
                       }
+                      {{ meta(item) }}
                     </span>
-                    @if (!aberto(item) && resumo(item)) {
-                      <span class="req-item__summary">{{ resumo(item) }}</span>
-                    }
                   </span>
                   <span [class]="'an-badge an-badge-dotted ' + classeItem(item)">{{ 'solicitacao.statusItem.' + item.status | transloco }}</span>
                   <app-icon class="req-item__chevron" name="keyboard_arrow_down" [size]="20" />
@@ -291,7 +288,14 @@ interface Aviso {
                       }
                       @if (item.status === 'ACEITO') {
                         <div class="req-item__foot">
-                          <span class="req-item__hint req-item__hint--ok"><app-icon name="check_circle" [size]="16" />{{ 'solicitacao.itemAceito' | transloco }}</span>
+                          <span class="req-item__hint req-item__hint--ok">
+                            <app-icon name="check_circle" [size]="16" />
+                            @if (item.decididoPor) {
+                              {{ 'solicitacao.aceitoPorEm' | transloco: { nome: item.decididoPor, data: (item.decididoEm | date: 'dd/MM HH:mm') } }}
+                            } @else {
+                              {{ 'solicitacao.itemAceito' | transloco }}
+                            }
+                          </span>
                           <button class="an-btn an-btn-md an-btn-ghost" type="button" [disabled]="ocupado()" (click)="reabrir(item)">
                             <app-icon name="undo" [size]="16" />{{ 'solicitacao.desfazerAceite' | transloco }}
                           </button>
@@ -301,6 +305,9 @@ interface Aviso {
                         <div class="req-item__foot">
                           <span class="req-item__hint" [class.req-item__hint--fix]="item.status === 'CORRECAO_PEDIDA'">
                             <app-icon name="schedule" [size]="16" />
+                            @if (item.status === 'CORRECAO_PEDIDA' && item.decididoPor) {
+                              {{ 'solicitacao.correcaoPorEm' | transloco: { nome: item.decididoPor, data: (item.decididoEm | date: 'dd/MM HH:mm') } }} ·
+                            }
                             {{ (item.status === 'PENDENTE' ? 'solicitacao.aguardandoEnvio' : 'solicitacao.aguardandoCliente') | transloco }}
                           </span>
                           <span class="req-item__buttons">
@@ -406,7 +413,7 @@ interface Aviso {
                       @if (detalhe(evento); as texto) {
                         <span class="text-sm text-muted">· {{ texto }}</span>
                       }
-                      <span class="text-sm text-muted">· {{ (evento.ator === 'CLIENTE' ? 'solicitacao.atorCliente' : 'solicitacao.atorEscritorio') | transloco }}</span>
+                      <span class="text-sm text-muted">· {{ evento.atorNome || ((evento.ator === 'CLIENTE' ? 'solicitacao.atorCliente' : 'solicitacao.atorEscritorio') | transloco) }}</span>
                     </span>
                     <span class="timeline__when">{{ evento.criadoEm | date: 'dd/MM HH:mm' }}</span>
                   </li>
@@ -673,6 +680,22 @@ export class RequestDetailPage implements OnInit {
 
   protected abrirTodos(abrir: boolean): void {
     this.expandido.set(Object.fromEntries(this.itensPedidos().map((i) => [i.id, abrir])));
+  }
+
+  /**
+   * A linha de detalhes ao lado do título, numa linha só: obrigatório ou opcional e, com o item fechado, o que o cliente mandou
+   * e quem aceitou (ou pediu a correção).
+   */
+  protected meta(item: ItemSolicitacao): string {
+    const partes = [this.i18n.translate(item.obrigatorio ? 'solicitacao.obrigatorio' : 'solicitacao.opcional')];
+    if (!this.aberto(item)) {
+      const resumo = this.resumo(item);
+      if (resumo) partes.push(resumo);
+      if (item.decididoPor) {
+        partes.push(this.i18n.translate(item.status === 'ACEITO' ? 'solicitacao.aceitoPor' : 'solicitacao.correcaoPor', { nome: item.decididoPor }));
+      }
+    }
+    return partes.join(' · ');
   }
 
   /** O que sobra à vista quando o item está fechado: o que o cliente mandou, em poucas palavras. */

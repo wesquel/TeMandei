@@ -284,7 +284,7 @@ check('os itens ficam numa seção própria, separada do andamento e do link', (
 const heads = admin.locator('.req-item__head');
 check('os itens são um acordeão e, sem nada aceito ainda, todos começam abertos', (await heads.count()) === 12 && (await admin.locator('.req-item__head[aria-expanded="true"]').count()) === 12);
 await heads.nth(1).click();
-check('clicar no item o fecha e mostra um resumo do que o cliente mandou', (await eventually(() => heads.nth(1).getAttribute('aria-expanded'), 'false')) && (await heads.nth(1).locator('.req-item__summary').innerText()).includes('1 arquivo'));
+check('clicar no item o fecha e mostra um resumo do que o cliente mandou', (await eventually(() => heads.nth(1).getAttribute('aria-expanded'), 'false')) && (await heads.nth(1).locator('.req-item__meta').innerText()).includes('1 arquivo'));
 await admin.getByRole('button', { name: 'Recolher tudo' }).click();
 check('"Recolher tudo" fecha todos', await eventually(() => admin.locator('.req-item__head[aria-expanded="true"]').count(), 0));
 await admin.getByRole('button', { name: 'Expandir tudo' }).click();
@@ -547,12 +547,19 @@ check('em cada item, "Pedir correção" e "Aceitar" ficam juntos no rodapé, à 
 await shot(admin, '35-itens-conferencia');
 await admin.getByRole('button', { name: 'Aceitar todos os enviados' }).click();
 await admin.locator('.an-badge', { hasText: 'Aceito' }).first().waitFor();
-check('depois de aceitar, os itens aceitos se fecham sozinhos e mostram um resumo', (await admin.locator('.req-item__head[aria-expanded="true"]').count()) === 0 && (await admin.locator('.req-item__summary').count()) === 5);
+check('depois de aceitar, os itens aceitos se fecham sozinhos e mostram um resumo', (await admin.locator('.req-item__head[aria-expanded="true"]').count()) === 0 && (await admin.locator('.req-item__meta', { hasText: 'aceito por Ana Silva' }).count()) === 5);
 await admin.reload();
 await admin.locator('.req-item__head').first().waitFor();
 check('ao abrir a solicitação de novo, os itens aceitos já vêm fechados', (await admin.locator('.req-item__head[aria-expanded="true"]').count()) === 0);
 await admin.locator('.req-item__head').first().click();
+const firstHead = admin.locator('.req-item__head').nth(3);
+check('o item fechado cabe numa linha: título, obrigatório, o que chegou e quem aceitou, juntos', (await firstHead.boundingBox()).height <= 48 && (await firstHead.locator('.req-item__meta').innerText()).split(' · ').length >= 3);
 check('abrir um aceito mostra o que o cliente mandou e o "Desfazer aceite"', await eventually(() => admin.getByRole('button', { name: 'Desfazer aceite' }).count(), 1));
+check('o item aceito mostra quem o aceitou e quando', await eventually(() => admin.locator('.req-item__hint--ok').first().innerText(), (v) => /Aceito por Ana Silva em \d\d\/\d\d \d\d:\d\d/.test(v)));
+await admin.getByRole('button', { name: 'Histórico' }).click();
+check('o histórico mostra o nome de quem conferiu, não só "Escritório"', (await admin.getByRole('dialog').innerText()).includes('Ana Silva'));
+await admin.keyboard.press('Escape');
+await admin.getByRole('dialog').waitFor({ state: 'detached' });
 await shot(admin, '36-itens-acordeao');
 await admin.getByRole('button', { name: 'Concluir solicitação' }).click();
 await admin.locator('.done-banner').waitFor();
@@ -636,7 +643,7 @@ await admin.getByRole('dialog').waitFor();
 await admin.getByRole('dialog').getByRole('button', { name: 'Cancelar' }).click();
 await admin.getByRole('dialog').waitFor({ state: 'detached' });
 await admin.locator('header .an-badge', { hasText: 'Em andamento' }).waitFor();
-check('"Tornar obrigatório" faz uma solicitação completa voltar a faltar algo', (await planRow.locator('.item-card__tags').innerText()).includes('Obrigatório') && (await planRow.getByRole('button', { name: 'Tornar obrigatório' }).count()) === 0);
+check('"Tornar obrigatório" faz uma solicitação completa voltar a faltar algo', (await planRow.locator('.req-item__meta').innerText()).includes('Obrigatório') && (await planRow.getByRole('button', { name: 'Tornar obrigatório' }).count()) === 0);
 check('o histórico registra o opcional solicitado, o aviso e a mudança para obrigatório', await (async () => {
   await admin.getByRole('button', { name: 'Histórico' }).click();
   const text = await admin.getByRole('dialog').innerText();

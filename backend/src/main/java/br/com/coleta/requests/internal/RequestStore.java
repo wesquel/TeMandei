@@ -26,7 +26,7 @@ class RequestStore {
     record ItemRow(UUID id, int ordem, String titulo, String instrucao, String porQue, String exemplo,
                    String opcoesJson, String tipo, boolean obrigatorio, boolean solicitado, boolean sensivel, boolean pedeArquivoSeSim, String status, String respostaTexto,
                    BigDecimal respostaValor, LocalDate respostaData, Boolean respostaSimNao, String motivoNaoSeAplica,
-                   String motivoCorrecao) {
+                   String motivoCorrecao, Instant decididoEm, UUID decididoPor) {
     }
 
     record FileRow(UUID id, UUID itemId, String chave, String nome, String tipo, long tamanho, String sha256,
@@ -64,7 +64,8 @@ class RequestStore {
             rs.getBoolean("pede_arquivo_se_sim"), rs.getString("status"), rs.getString("resposta_texto"),
             rs.getBigDecimal("resposta_valor"), rs.getObject("resposta_data", LocalDate.class),
             (Boolean) rs.getObject("resposta_sim_nao"), rs.getString("motivo_nao_se_aplica"),
-            rs.getString("motivo_correcao"));
+            rs.getString("motivo_correcao"), instant(rs.getObject("decidido_em", OffsetDateTime.class)),
+            rs.getObject("decidido_por", UUID.class));
 
     private static final RowMapper<FileRow> FILE = (rs, n) -> new FileRow(
             rs.getObject("id", UUID.class), rs.getObject("item_id", UUID.class), rs.getString("chave"),
@@ -322,6 +323,18 @@ class RequestStore {
                         select * from solicitacao_item
                         where id = :id and solicitacao_id = :s and escritorio_id = :e and solicitado""")
                 .param("id", itemId).param("s", requestId).param("e", office).query(ITEM).optional();
+    }
+
+    /** Nomes dos usuarios do escritorio (para mostrar quem conferiu cada item). */
+    java.util.Map<UUID, String> userNames(UUID office, java.util.Collection<UUID> ids) {
+        java.util.Map<UUID, String> names = new java.util.HashMap<>();
+        if (ids.isEmpty()) {
+            return names;
+        }
+        jdbc.sql("select id, nome from usuario where escritorio_id = :e and id in (:ids)")
+                .param("e", office).param("ids", ids)
+                .query((rs, n) -> names.put(rs.getObject("id", UUID.class), rs.getString("nome"))).list();
+        return names;
     }
 
     Optional<ItemRow> findAnyItem(UUID office, UUID requestId, UUID itemId) {

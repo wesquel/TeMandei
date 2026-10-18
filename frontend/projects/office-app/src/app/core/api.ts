@@ -364,6 +364,9 @@ export interface ItemSolicitacao {
   respostaSimNao: boolean | null;
   motivoNaoSeAplica: string | null;
   motivoCorrecao: string | null;
+  /** Quem aceitou (ou pediu correção) e quando; só enquanto o item está aceito ou em correção. */
+  decididoPor: string | null;
+  decididoEm: string | null;
   arquivos: ArquivoSolicitacao[];
 }
 
@@ -371,6 +374,8 @@ export interface EventoSolicitacao {
   tipo: string;
   ator: string;
   criadoEm: string;
+  /** Nome de quem fez, quando foi alguém do escritório. */
+  atorNome: string | null;
   detalhes: Record<string, unknown>;
 }
 

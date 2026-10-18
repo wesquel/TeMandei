@@ -66,10 +66,12 @@ record ItemView(UUID id, int ordem, String titulo, String instrucao, String porQ
                 List<String> opcoesNaoSeAplica, String tipo, boolean obrigatorio, boolean solicitado,
                 boolean sensivel, boolean pedeArquivoSeSim, String status, String respostaTexto, BigDecimal respostaValor,
                 LocalDate respostaData, Boolean respostaSimNao, String motivoNaoSeAplica, String motivoCorrecao,
-                List<FileView> arquivos) {
+                /** Quem aceitou (ou pediu correcao) e quando; so preenchido enquanto o item esta aceito ou em correcao. */
+                String decididoPor, Instant decididoEm, List<FileView> arquivos) {
 }
 
-record EventView(String tipo, String ator, Instant criadoEm, Map<String, Object> detalhes) {
+/** {@code atorNome}: o nome do usuario do escritorio que fez (nulo para o cliente e o sistema). */
+record EventView(String tipo, String ator, Instant criadoEm, String atorNome, Map<String, Object> detalhes) {
 }
 
 record RequestView(UUID id, String titulo, LocalDate prazo, String status, boolean atrasada, UUID clienteId, String clienteNome,

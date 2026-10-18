@@ -385,6 +385,28 @@ class ReviewIntegrationTest extends PostgresTestBase {
         assertThat(download.path("detalhes").path("nome").asString("")).isEqualTo("extrato.pdf");
     }
 
+    @Test
+    void eachCheckedItemShowsWhoAcceptedOrAskedForCorrectionAndWhen() {
+        Created c = newRequest();
+        completeRequiredItems(c, "quem");
+        String base = "/api/solicitacoes/" + c.requestId();
+        assertThat(officeView(c).path("itens").get(0).path("decididoPor").isNull()).as("nada decidido ainda").isTrue();
+
+        assertThat(c.office().api().post(base + "/itens/" + itemId(c, 0) + "/aceitar", null).status()).isEqualTo(200);
+        JsonNode accepted = officeView(c).path("itens").get(0);
+        assertThat(accepted.path("decididoPor").asString("")).isNotBlank();
+        assertThat(accepted.path("decididoEm").asString("")).isNotBlank();
+
+        assertThat(c.office().api().post(base + "/aceitar-todos", null).status()).isEqualTo(200);
+        assertThat(officeView(c).path("itens").get(1).path("decididoPor").asString("")).as("aceitar todos também registra").isEqualTo(accepted.path("decididoPor").asString(""));
+
+        assertThat(c.office().api().post(base + "/itens/" + itemId(c, 0) + "/reabrir", null).status()).isEqualTo(200);
+        assertThat(officeView(c).path("itens").get(0).path("decididoPor").isNull()).as("aceite desfeito não mostra ninguém").isTrue();
+
+        assertThat(c.office().api().post(base + "/itens/" + itemId(c, 0) + "/corrigir", Map.of("motivo", "mais nítido")).status()).isEqualTo(200);
+        assertThat(officeView(c).path("itens").get(0).path("decididoPor").asString("")).as("correção também").isNotBlank();
+    }
+
     private String fileIdByName(Created c, String name) {
         return officeView(c).path("itens").valueStream().flatMap(i -> i.path("arquivos").valueStream())
                 .filter(f -> f.path("nome").asString("").equals(name)).findFirst().orElseThrow().path("id").asString("");

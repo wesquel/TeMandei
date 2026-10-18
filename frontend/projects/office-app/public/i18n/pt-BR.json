@@ -528,7 +528,11 @@
       "msgComLink": "Abra por aqui, é rápido: {{link}}",
       "msgSemLink": "Use o mesmo link da solicitação que enviei antes.",
       "msgFim": "Se já enviou, pode ignorar esta mensagem. Obrigado!"
-    }
+    },
+    "aceitoPor": "aceito por {{nome}}",
+    "correcaoPor": "correção pedida por {{nome}}",
+    "aceitoPorEm": "Aceito por {{nome}} em {{data}}",
+    "correcaoPorEm": "Correção pedida por {{nome}} em {{data}}"
   },
   "hoje": {
     "bomDia": "Bom dia, {{nome}}.",

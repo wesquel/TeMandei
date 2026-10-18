@@ -134,12 +134,19 @@ class RequestSupport {
                         f -> new FileView(f.id(), f.nome(), f.tipo(), f.tamanho(), f.status(), f.concluidoEm(),
                                 f.duplicadoDe() == null ? null : itemTitleByFile.get(f.duplicadoDe())),
                         Collectors.toList())));
+        List<RequestStore.EventRow> eventRows = store.events(office, requestId);
+        java.util.Set<UUID> userIds = items.stream().map(RequestStore.ItemRow::decididoPor)
+                .filter(java.util.Objects::nonNull).collect(Collectors.toCollection(java.util.HashSet::new));
+        eventRows.forEach(e -> userId(e.ator()).ifPresent(userIds::add));
+        Map<UUID, String> deciders = store.userNames(office, userIds);
         List<ItemView> itemViews = items.stream().map(i -> new ItemView(i.id(), i.ordem(), i.titulo(), i.instrucao(),
                 i.porQue(), i.exemplo(), options(i), i.tipo(), i.obrigatorio(), i.solicitado(), i.sensivel(), i.pedeArquivoSeSim(), i.status(), i.respostaTexto(),
                 i.respostaValor(), i.respostaData(), i.respostaSimNao(), i.motivoNaoSeAplica(), i.motivoCorrecao(),
+                decided(i) ? deciders.get(i.decididoPor()) : null, decided(i) ? i.decididoEm() : null,
                 files.getOrDefault(i.id(), List.of()))).toList();
-        List<EventView> events = store.events(office, requestId).stream()
-                .map(e -> new EventView(e.tipo(), e.ator(), e.criadoEm(), json.readValue(e.detalhesJson(), DETAILS)))
+        List<EventView> events = eventRows.stream()
+                .map(e -> new EventView(e.tipo(), e.ator(), e.criadoEm(), userId(e.ator()).map(deciders::get).orElse(null),
+                        json.readValue(e.detalhesJson(), DETAILS)))
                 .toList();
         Instant now = clock.instant();
         RequestStore.LinkRow link = store.activeLink(office, requestId, now).orElse(null);
@@ -148,6 +155,24 @@ class RequestSupport {
                 request.clienteId(), request.clienteNome(), request.contatoId(), request.contatoNome(),
                 request.criadoEm(), request.completaEm(), link != null, link == null ? null : link.expiraEm(),
                 progress(items.stream().filter(RequestStore.ItemRow::solicitado).toList()), itemViews, events);
+    }
+
+    /** O ator de um evento do escritorio e "USUARIO:<id>". */
+    private static java.util.Optional<UUID> userId(String actor) {
+        if (actor == null || !actor.startsWith("USUARIO:")) {
+            return java.util.Optional.empty();
+        }
+        try {
+            return java.util.Optional.of(UUID.fromString(actor.substring("USUARIO:".length())));
+        } catch (IllegalArgumentException e) {
+            return java.util.Optional.empty();
+        }
+    }
+
+    /** So vale mostrar quem decidiu enquanto a decisao esta de pe: item aceito ou com correcao pedida. */
+    private static boolean decided(RequestStore.ItemRow item) {
+        return item.decididoEm() != null
+                && (item.status().equals(ItemStatus.ACEITO.name()) || item.status().equals(ItemStatus.CORRECAO_PEDIDA.name()));
     }
 
     private List<String> options(RequestStore.ItemRow item) {
