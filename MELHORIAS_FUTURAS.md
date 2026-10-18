@@ -46,6 +46,40 @@ biblioteca, lembrete personalizado e prévia, conferir na página do cliente).
 
 ---
 
+## 1b. Telas Configurações e Segurança: alinhar ao resto do painel
+
+**O que destoa (análise de 18/10/2026, com capturas):**
+- **Largura:** as duas usam `page--narrow` (coluna de ~680 px centralizada), enquanto Assinatura, Equipe e Solicitações usam a largura
+  inteira alinhada à esquerda. Ao navegar pelo menu "Conta" o conteúdo pula de lugar e sobra um vazio de ~200 px à esquerda.
+  (`page--narrow` também é usada em cliente, modelo e ativar 2FA: definir uma regra única: formulário curto = estreito; páginas de
+  gestão = largura inteira.)
+- **Configurações:** um cartão gigante junta três temas (Escritório, Lembretes e e-mails, Arquivos), separados só por um `h2` colado no
+  texto de ajuda de cima, com **um único Salvar no fim**; depois vêm Logo, Equipe e Cancelar em cartões separados. O cartão "Equipe"
+  só repete o item do menu. O fuso aparece cru (`America/Sao_Paulo`); a retenção é um número solto com uma dica de 4 linhas; o texto
+  de ajuda é pequeno, longo e em cinza fraco. O cancelamento (zona de perigo) fica grande demais para algo raro.
+- **Segurança:** o primeiro cartão (2FA) **não tem título** (os outros têm); "Ativar verificação em duas etapas" é um botão azul de
+  largura total, e "Alterar a senha"/"Encerrar todos os outros" são botões contornados de largura total (no resto do painel os botões
+  têm largura própria); as linhas de aparelhos ficam recuadas e desalinhadas com o título do cartão; o IP aparece como
+  `0:0:0:0:0:0:0:1`; o último acesso é data e hora crua. "Avisos por e-mail" mistura **dois modelos de salvar** (checkbox salva na
+  hora com aviso; o resto precisa de botão).
+- **Organização:** "Segurança" mistura o que é **pessoal** (senha, 2FA, aparelhos, avisos) e o menu "Conta" mistura o que é do
+  **escritório** (Equipe, Assinatura, Configurações) com o que é da pessoa (Segurança). Não há onde editar o próprio nome nem ver se o
+  e-mail está confirmado.
+
+**Plano (~12 h):**
+
+| Entrega | O que é | Tempo |
+|---|---|---|
+| 1. Layout padrão | Regra de largura única; cada tema em **seu cartão**, com título, descrição curta e **o próprio botão Salvar** (ativo só quando algo mudou, aviso de alterações não salvas); mesmo modelo de salvar em toda tela; botões com largura própria (largura total só no celular). | ~3 h |
+| 2. Configurações | Três cartões (Escritório, Lembretes e e-mails, Arquivos) com Salvar em cada um; fuso em português com busca ("Brasília, UTC−3"); retenção com opções prontas (30, 60, 90, 180, 365 dias) e "outro"; dicas curtas, com o detalhe em "Saiba mais"; Logo com prévia e remover no mesmo cartão; **sair o cartão "Equipe"**; cancelamento recolhido numa "zona de perigo" no fim. | ~4 h |
+| 3. Minha conta | Página própria (ou renomear Segurança): **Perfil** (nome, e-mail com selo "confirmado/pendente"), **Segurança** (2FA com título, selo ligado/desligado e botão; "Alterar senha" abre um formulário/janela em vez de ocupar a página; aparelhos), **Avisos por e-mail** (chaves liga/desliga com confirmação igual em todas). Menu em dois grupos: **Escritório** (Equipe, Assinatura, Configurações) e **Minha conta**. | ~4 h |
+| 4. Detalhes | Aparelhos: "este computador" no lugar do IP de loopback, IP só quando for externo, "há 5 min" em vez de data crua; foco e rolagem ao primeiro erro; e2e (`flow.mjs`, `flow-account.mjs`, `flow-lifecycle.mjs` e `flow-office.mjs` usam esses textos e seletores). | ~1 h |
+
+**Decisões pendentes do usuário:** criar a página "Minha conta" (recomendado) ou só renomear Segurança? O cartão "Equipe" em
+Configurações sai de vez? O padrão de salvar passa a ser botão por cartão (recomendado), ou salvar automático ao alterar?
+
+---
+
 ## 2. Pendências de produto antes de um piloto real
 
 - **Revisão externa:** advogado nos textos legais (hoje rascunho) e contador nos modelos; preços e limites dos planos são provisórios.
