@@ -15,7 +15,8 @@
     "proxima": "Próxima",
     "arquivar": "Arquivar",
     "restaurar": "Restaurar",
-    "mostrando": "Mostrando {{de}}–{{ate}} de {{total}}"
+    "mostrando": "Mostrando {{de}}–{{ate}} de {{total}}",
+    "fechar": "Fechar"
   },
   "nav": {
     "principal": "Navegação principal",
@@ -410,7 +411,6 @@
     "gerarNovoLink": "Gerar novo link",
     "revogarLink": "Revogar link",
     "linkExplicacao": "Gerar um novo link desativa o anterior. Revogar bloqueia o acesso até você gerar um novo.",
-    "itens": "Itens",
     "obrigatorio": "Obrigatório",
     "opcional": "Opcional",
     "sensivel": "Documento sensível",
@@ -442,7 +442,8 @@
       "CONCLUIDA": "Solicitação concluída",
       "ARQUIVO_REJEITADO": "Arquivo recusado",
       "ARQUIVO_BAIXADO": "Arquivo baixado",
-      "SOLICITACAO_VISUALIZADA": "Solicitação aberta"
+      "SOLICITACAO_VISUALIZADA": "Solicitação aberta",
+      "ARQUIVO_VISUALIZADO": "Arquivo visualizado"
     },
     "andamento": "Andamento",
     "itensTotal": "{{feitos}} de {{total}} itens no total (obrigatórios e opcionais).",
@@ -459,7 +460,28 @@
     "enviarPedido": "Enviar pedido",
     "correcaoPedida": "Correção pedida:",
     "baixar": "Baixar",
-    "mesmoArquivo": "Mesmo arquivo de “{{item}}”"
+    "mesmoArquivo": "Mesmo arquivo de “{{item}}”",
+    "historicoTitulo": "Histórico da solicitação",
+    "itensTitulo": "Itens da solicitação",
+    "itensResumo": "{{feitos}} de {{total}} itens prontos",
+    "paraRevisar": "{{n}} para revisar",
+    "aguardandoConferencia": "Aguardando a sua conferência",
+    "clienteNaoSeAplica": "O cliente marcou que não se aplica. Confira o motivo.",
+    "aguardandoCliente": "Aguardando o cliente corrigir",
+    "itemAceito": "Item aceito",
+    "enviadoEm": "enviado em {{data}}",
+    "visualizar": "Visualizar",
+    "abrirNovaAba": "Abrir em nova aba",
+    "arquivoDe": "arquivo {{n}} de {{total}}",
+    "carregandoArquivo": "Carregando o arquivo…",
+    "previewIndisponivel": "Este tipo de arquivo não pode ser visualizado aqui. Baixe para abrir.",
+    "novoLinkTitulo": "Gerar um novo link?",
+    "novoLinkAviso": "O link atual vai parar de funcionar. Quem já o recebeu, por e-mail ou WhatsApp, não vai conseguir abrir a solicitação com ele. Você precisará enviar o novo link ao cliente.",
+    "novoLinkSemAtivo": "Vamos criar um link para o cliente abrir a solicitação. Ele aparece uma única vez, então copie e envie logo.",
+    "novoLinkConfirmar": "Gerar novo link",
+    "revogarTitulo": "Revogar o link?",
+    "revogarAviso": "O cliente não vai conseguir abrir a solicitação por este link até você gerar outro. O que ele já enviou continua aqui.",
+    "revogarConfirmar": "Revogar link"
   },
   "hoje": {
     "bomDia": "Bom dia, {{nome}}.",

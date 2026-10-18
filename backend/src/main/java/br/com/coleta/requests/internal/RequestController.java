@@ -103,6 +103,13 @@ class RequestController {
         return service.download(user, id, fileId, request.getRemoteAddr());
     }
 
+    /** POST porque cada visualizacao tambem deixa um registro na trilha. */
+    @PostMapping("/solicitacoes/{id}/arquivos/{fileId}/visualizar")
+    DownloadView view(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID id,
+                      @PathVariable UUID fileId, HttpServletRequest request) {
+        return service.view(user, id, fileId, request.getRemoteAddr());
+    }
+
     @PostMapping("/solicitacoes/{id}/visualizada")
     ResponseEntity<Void> markViewed(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID id,
                                     HttpServletRequest request) {

@@ -468,6 +468,11 @@ export class RequestsApi {
     return call(this.http.post<{ url: string; expiraEm: string; nome: string }>(`/api/solicitacoes/${id}/arquivos/${fileId}/baixar`, {}));
   }
 
+  /** Link de 10 minutos para ver o arquivo no navegador (só PDF e imagens); cada chamada fica registrada na trilha. */
+  viewLink(id: string, fileId: string): Promise<{ url: string; expiraEm: string; nome: string }> {
+    return call(this.http.post<{ url: string; expiraEm: string; nome: string }>(`/api/solicitacoes/${id}/arquivos/${fileId}/visualizar`, {}));
+  }
+
   markViewed(id: string): Promise<void> {
     return call(this.http.post<void>(`/api/solicitacoes/${id}/visualizada`, {}));
   }

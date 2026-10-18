@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, output, signal } from '@angular/core';
 import { Icon } from '@design/icon';
 import { ApiError, ItemStatus, PublicFile, PublicItem, putFile } from './api';
-import { extensionOf, formatMoneyPlain, formatSize, nameWithExtension, parseMoney } from './format';
+import { extensionOf, formatMoneyPlain, formatSize, nameWithExtension, parseMoney, shortName } from './format';
 import { Session } from './session';
 
 interface UploadJob {
@@ -186,7 +186,7 @@ let jobSequence = 0;
             @for (file of item().arquivos; track file.id) {
               <li class="file-row">
                 <app-icon name="description" [size]="20" />
-                <span class="file-row__name">{{ file.nome }}<span class="file-row__size">{{ size(file) }}</span></span>
+                <span class="file-row__name" [attr.title]="file.nome">{{ short(file.nome) }}<span class="file-row__size">{{ size(file) }}</span></span>
                 @if (!locked()) {
                   <button type="button" class="an-btn an-btn-sm an-btn-ghost" [disabled]="busy()" (click)="removeFile(file)">
                     <app-icon name="delete" [size]="16" />Remover
@@ -199,7 +199,7 @@ let jobSequence = 0;
         @for (job of jobs(); track job.key) {
           <div class="file-row file-row--job" [class.file-row--error]="job.state === 'erro'" role="status">
             <app-icon [name]="job.state === 'erro' ? 'error' : 'upload'" [size]="20" />
-            <span class="file-row__name">{{ job.name }}</span>
+            <span class="file-row__name" [attr.title]="job.name">{{ short(job.name) }}</span>
             @if (job.state === 'enviando') {
               <span class="text-sm text-muted">{{ job.progress }}%</span>
               <span class="an-progress" aria-hidden="true"><span class="an-progress-track"><span class="an-progress-fill" [style.width.%]="job.progress"></span></span></span>
@@ -319,6 +319,10 @@ export class ItemCard {
     const item = this.item();
     return item.tipo === 'ARQUIVO' || (item.tipo === 'SIM_NAO' && item.pedeArquivoSeSim && item.respostaSimNao === true);
   });
+
+  protected short(name: string): string {
+    return shortName(name);
+  }
 
   protected size(file: PublicFile): string {
     return formatSize(file.tamanho);

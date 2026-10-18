@@ -304,5 +304,10 @@ class FileInspectorTest {
         public SignedUrl signedDownload(String key, String downloadFileName, Duration validity) {
             return new SignedUrl(URI.create("http://x"), java.time.Instant.now(), Map.of());
         }
+
+        @Override
+        public SignedUrl signedView(String key, String fileName, String contentType, Duration validity) {
+            return new SignedUrl(URI.create("http://x"), java.time.Instant.now(), Map.of());
+        }
     }
 }

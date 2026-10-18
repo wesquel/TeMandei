@@ -96,8 +96,10 @@ Conferência rápida: `http://localhost:8080/actuator/health` deve responder `{"
    celular) para voltar uma etapa. Ao terminar os obrigatórios vêm o agradecimento e a explicação dos **opcionais**, que
    podem ser pulados ou marcados "Não se aplica a mim"; a última etapa é o **Resumo do envio**. Recarregue a página: se a
    etapa já foi tocada, as explicações não voltam e tudo continua lá.
-6. De volta ao painel, abra a solicitação: status, respostas, arquivos e o histórico. **Gerar novo link** desativa o
-   anterior; **Revogar link** bloqueia o acesso (a página do cliente passa a dizer "Este link não funciona").
+6. De volta ao painel, abra a solicitação: o andamento e o link em cima e, numa seção própria, os **itens** com as
+   respostas e os arquivos (o botão **Histórico** abre a trilha numa janela lateral). **Gerar novo link** pergunta antes e avisa
+   que o link atual vai parar de funcionar; **Revogar link** também pede confirmação e bloqueia o acesso (a página do cliente
+   passa a dizer "Este link não funciona").
 7. Os arquivos ficam em `backend/data/files` (configurável em `coleta.storage.local.root`), com nomes aleatórios.
 
 **Atalho para ver o painel com dados:** `make demo` (com o backend no ar) cria o escritório `demo@coleta.local` /
@@ -113,12 +115,15 @@ Com `make demo` feito (ou uma solicitação sua):
    com a sua mensagem. Uma foto com GPS sai do servidor sem EXIF (baixe pelo painel e confira).
 2. **Hoje (`/`):** números de vencem hoje, atrasadas, para revisar e em andamento, e a lista "Precisa de você" ordenada
    por urgência (atrasadas, depois completas para revisar). **Solicitações** tem os filtros e a busca.
-3. **Revisão:** abra uma solicitação completa. **Baixar** entrega o arquivo como anexo e registra no histórico.
-   **Pedir correção** em um item obrigatório reabre o pedido; na página do cliente o item volta a exigir ação, com o motivo.
-   **Aceitar todos os enviados** e depois **Concluir solicitação** (só habilita com tudo obrigatório aceito). O cliente
-   passa a ver "Pedido concluído" e não consegue mais enviar.
-4. **Histórico:** mostra quem baixou cada arquivo, quem abriu a solicitação (no máximo uma vez a cada 10 minutos), as
-   recusas e as decisões.
+3. **Revisão:** abra uma solicitação completa. Cada arquivo aparece com o tipo (PDF, PNG…), o tamanho e o nome **encurtado**
+   (o nome inteiro aparece ao passar o mouse). **Visualizar** abre PDF e imagem na própria tela, sem baixar; **Baixar**
+   entrega o arquivo como anexo. Os dois registram no histórico. Em cada item, **Pedir correção** e **Aceitar** (verde) ficam
+   juntos no rodapé. **Pedir correção** em um item obrigatório reabre o pedido; na página do cliente o item volta a exigir
+   ação, com o motivo. No cabeçalho dos itens, **Aceitar todos os enviados** (verde) e, ao lado e em destaque, **Concluir
+   solicitação** (só habilita com tudo obrigatório aceito). O cliente passa a ver "Pedido concluído" e não consegue mais
+   enviar.
+4. **Histórico** (botão no topo da solicitação): mostra quem baixou ou visualizou cada arquivo, quem abriu a solicitação (no
+   máximo uma vez a cada 10 minutos), as recusas e as decisões.
 
 ### 2d. Ver a landing page
 

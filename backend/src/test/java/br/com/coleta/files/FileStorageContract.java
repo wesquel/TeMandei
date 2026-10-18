@@ -68,6 +68,37 @@ public interface FileStorageContract {
     }
 
     @Test
+    default void viewUrlShowsTheFileInlineWithTheSignedTypeAndNeverSniffs() throws Exception {
+        String key = StorageKeys.newKey();
+        assertThat(put(uploadUrl(key, SAMPLE.length, Duration.ofMinutes(5)), SAMPLE).status()).isBetween(200, 299);
+
+        HttpResult view = get(storage().signedView(key, "extrato setembro.pdf", "application/pdf", Duration.ofMinutes(1)));
+
+        assertThat(view.status()).isEqualTo(200);
+        assertThat(view.body()).isEqualTo(SAMPLE);
+        assertThat(view.header("Content-Disposition")).startsWith("inline").contains("extrato");
+        assertThat(view.header("Content-Type")).isEqualToIgnoringCase("application/pdf");
+        assertThat(view.header("X-Content-Type-Options")).isEqualToIgnoringCase("nosniff");
+    }
+
+    @Test
+    default void viewUrlCannotBeUsedToChangeTheTypeAndExpires() throws Exception {
+        String key = StorageKeys.newKey();
+        assertThat(put(uploadUrl(key, SAMPLE.length, Duration.ofMinutes(5)), SAMPLE).status()).isBetween(200, 299);
+        FileStorage.SignedUrl view = storage().signedView(key, "a.pdf", "application/pdf", Duration.ofMinutes(1));
+
+        FileStorage.SignedUrl otherType = new FileStorage.SignedUrl(
+                java.net.URI.create(view.url().toString().replace("application%2Fpdf", "text%2Fhtml")), view.expiresAt(), view.requiredHeaders());
+        FileStorage.SignedUrl asDownload = new FileStorage.SignedUrl(
+                java.net.URI.create(view.url().toString().replace("op=VIEW", "op=GET")), view.expiresAt(), view.requiredHeaders());
+
+        assertThat(get(otherType).status()).isBetween(400, 499);
+        assertThat(get(asDownload).status()).isBetween(400, 499);
+        assertThatThrownBy(() -> storage().signedView(key, "a.pdf", "texto livre; script", Duration.ofMinutes(1)))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     default void sizeThatDiffersFromTheSignedOneIsRejectedAndNothingIsStored() {
         String key = StorageKeys.newKey();
         FileStorage.SignedUrl url = uploadUrl(key, 10, Duration.ofMinutes(5));

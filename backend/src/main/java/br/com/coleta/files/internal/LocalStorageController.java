@@ -49,7 +49,21 @@ class LocalStorageController {
 
     @GetMapping("/object")
     ResponseEntity<Resource> download(@RequestParam String op, @RequestParam String key, @RequestParam String name,
-                                      @RequestParam long exp, @RequestParam String sig) {
+                                      @RequestParam(required = false) String ct, @RequestParam long exp,
+                                      @RequestParam String sig) {
+        if ("VIEW".equals(op)) {
+            // Visualizacao inline: o tipo vem da assinatura (PDF e imagens ja inspecionados), nunca sniffado, e a pagina so
+            // pode ser embutida por este mesmo site (o visualizador do painel usa um iframe).
+            LocalFileStorage.Download view = storage.prepareView(key, name, ct, exp, sig);
+            return ResponseEntity.ok()
+                    .contentType(MediaType.parseMediaType(ct))
+                    .header(HttpHeaders.CONTENT_DISPOSITION,
+                            ContentDisposition.inline().filename(view.name(), StandardCharsets.UTF_8).build().toString())
+                    .header("X-Content-Type-Options", "nosniff")
+                    .header("Content-Security-Policy", "frame-ancestors 'self'")
+                    .header(HttpHeaders.CACHE_CONTROL, "private, no-store")
+                    .body(new FileSystemResource(view.path()));
+        }
         if (!"GET".equals(op)) {
             throw ApiException.forbidden("URL_INVALIDA", "Este endereço é inválido ou expirou.");
         }

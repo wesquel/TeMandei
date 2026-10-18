@@ -385,6 +385,63 @@ class ReviewIntegrationTest extends PostgresTestBase {
         assertThat(download.path("detalhes").path("nome").asString("")).isEqualTo("extrato.pdf");
     }
 
+    private String fileIdByName(Created c, String name) {
+        return officeView(c).path("itens").valueStream().flatMap(i -> i.path("arquivos").valueStream())
+                .filter(f -> f.path("nome").asString("").equals(name)).findFirst().orElseThrow().path("id").asString("");
+    }
+
+    @Test
+    void aPdfOrImageCanBeViewedInlineWithoutDownloadingAndEveryViewIsAudited() {
+        Created c = newRequest();
+        completeRequiredItems(c, "ver");
+        assertThat(sendFile(c, itemId(c, 2), "foto.jpg", TestFiles.jpeg(64, 48)).status()).isEqualTo(200);
+        String base = "/api/solicitacoes/" + c.requestId();
+
+        ApiClient.Response pdfLink = c.office().api().post(base + "/arquivos/" + fileIdByName(c, "extrato.pdf") + "/visualizar", null);
+        assertThat(pdfLink.status()).as(pdfLink.raw()).isEqualTo(200);
+        HttpResponse<byte[]> pdf = c.office().api().getBytes(pdfLink.text("url"));
+        assertThat(pdf.statusCode()).isEqualTo(200);
+        assertThat(pdf.headers().firstValue("Content-Disposition").orElse("")).startsWith("inline");
+        assertThat(pdf.headers().firstValue("Content-Type").orElse("")).isEqualTo("application/pdf");
+        assertThat(pdf.headers().firstValue("X-Content-Type-Options").orElse("")).isEqualToIgnoringCase("nosniff");
+        assertThat(pdf.headers().allValues("X-Frame-Options")).as("o painel embute o arquivo, so do mesmo site").containsExactly("SAMEORIGIN");
+        assertThat(pdf.headers().firstValue("Content-Security-Policy").orElse("")).contains("frame-ancestors 'self'");
+        assertThat(new String(pdf.body(), StandardCharsets.ISO_8859_1)).startsWith("%PDF");
+
+        ApiClient.Response photoLink = c.office().api().post(base + "/arquivos/" + fileIdByName(c, "foto.jpg") + "/visualizar", null);
+        HttpResponse<byte[]> photo = c.office().api().getBytes(photoLink.text("url"));
+        assertThat(photo.headers().firstValue("Content-Type").orElse("")).isEqualTo("image/jpeg");
+        assertThat(photo.headers().firstValue("Content-Disposition").orElse("")).startsWith("inline");
+
+        List<String> types = eventTypes(c);
+        assertThat(types.stream().filter("ARQUIVO_VISUALIZADO"::equals).count()).isEqualTo(2);
+        assertThat(types).as("ver nao e baixar").doesNotContain("ARQUIVO_BAIXADO");
+        JsonNode event = officeView(c).path("eventos").valueStream()
+                .filter(e -> e.path("tipo").asString("").equals("ARQUIVO_VISUALIZADO")).findFirst().orElseThrow();
+        assertThat(event.path("ator").asString("")).startsWith("USUARIO:");
+        assertThat(event.path("detalhes").path("nome").asString("")).isEqualTo("extrato.pdf");
+    }
+
+    @Test
+    void onlyPdfAndImagesCanBeViewedAndOnlyByTheOwningOffice() {
+        Created c = newRequest();
+        completeRequiredItems(c, "tipos");
+        assertThat(sendFile(c, itemId(c, 0), "planilha.xlsx", TestFiles.xlsx()).status()).isEqualTo(200);
+        String base = "/api/solicitacoes/" + c.requestId();
+
+        ApiClient.Response sheet = c.office().api().post(base + "/arquivos/" + fileIdByName(c, "planilha.xlsx") + "/visualizar", null);
+        assertThat(sheet.status()).isEqualTo(409);
+        assertThat(sheet.text("code")).isEqualTo("PREVISAO_INDISPONIVEL");
+        assertThat(eventTypes(c)).as("recusar nao deixa registro de visualizacao").doesNotContain("ARQUIVO_VISUALIZADO");
+        // e o mesmo arquivo continua podendo ser baixado
+        assertThat(c.office().api().post(base + "/arquivos/" + fileIdByName(c, "planilha.xlsx") + "/baixar", null).status()).isEqualTo(200);
+
+        String pdfId = fileIdByName(c, "extrato.pdf");
+        Office intruder = TestOffices.newOffice(port);
+        assertThat(intruder.api().post(base + "/arquivos/" + pdfId + "/visualizar", null).status()).isEqualTo(404);
+        assertThat(new ApiClient(port).post(base + "/arquivos/" + pdfId + "/visualizar", null).status()).isIn(401, 403);
+    }
+
     @Test
     void theDownloadLinkExpiresQuicklyAndTheClientCannotAskForOne() {
         Created c = newRequest();

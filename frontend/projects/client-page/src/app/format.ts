@@ -98,3 +98,18 @@ export function avatarTone(name: string): number {
   }
   return hash % 4;
 }
+
+/**
+ * Nome curto para a lista de arquivos: nomes de câmera e de WhatsApp são enormes e quebram a linha. Mantém o começo, o fim e a
+ * extensão ("WhatsApp Image 2026-…14.32.11.jpeg"); o nome inteiro fica no `title`.
+ */
+export function shortName(name: string, max = 30): string {
+  if (name.length <= max) return name;
+  const dot = name.lastIndexOf('.');
+  const extension = dot > 0 && name.length - dot <= 6 ? name.slice(dot) : '';
+  const base = extension ? name.slice(0, dot) : name;
+  const room = Math.max(8, max - extension.length - 1);
+  const head = Math.ceil(room * 0.6);
+  const tail = room - head;
+  return `${base.slice(0, head).trimEnd()}…${tail > 0 ? base.slice(-tail).trimStart() : ''}${extension}`;
+}

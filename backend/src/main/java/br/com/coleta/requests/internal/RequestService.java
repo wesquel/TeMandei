@@ -46,6 +46,10 @@ class RequestService {
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final int MAX_PAGE_SIZE = 100;
     private static final Duration DOWNLOAD_VALIDITY = Duration.ofMinutes(2);
+    /** Quem le um PDF pagina a pagina pede trechos do arquivo por alguns minutos. */
+    private static final Duration VIEW_VALIDITY = Duration.ofMinutes(10);
+    /** Tipos que o navegador mostra com seguranca: PDF (sem script nem senha) e imagens recodificadas pelo servidor. */
+    private static final java.util.Set<String> VIEWABLE_TYPES = java.util.Set.of("application/pdf", "image/jpeg", "image/png");
     private static final Duration VIEW_DEDUP = Duration.ofMinutes(10);
 
     private final RequestStore store;
@@ -237,6 +241,24 @@ class RequestService {
                     () -> ApiException.notFound("ARQUIVO_NAO_ENCONTRADO", "Arquivo não encontrado."));
             FileStorage.SignedUrl signed = storage.signedDownload(file.chave(), file.nome(), DOWNLOAD_VALIDITY);
             support.event(office, id, "ARQUIVO_BAIXADO", actorOf(user), ip,
+                    Map.of("arquivoId", fileId.toString(), "nome", file.nome(), "itemId", file.itemId().toString()));
+            return new DownloadView(signed.url().toString(), signed.expiresAt(), file.nome());
+        }));
+    }
+
+    /** Link para ver o arquivo no navegador, sem baixar; so PDF e imagens. Cada visualizacao tambem fica na trilha. */
+    DownloadView view(AuthenticatedUser user, UUID id, UUID fileId, String ip) {
+        UUID office = user.escritorioId();
+        return inOffice(office, () -> tx.execute(status -> {
+            require(office, id);
+            RequestStore.FileRow file = store.findFileInRequest(office, id, fileId).orElseThrow(
+                    () -> ApiException.notFound("ARQUIVO_NAO_ENCONTRADO", "Arquivo não encontrado."));
+            if (!VIEWABLE_TYPES.contains(file.tipo())) {
+                throw ApiException.conflict("PREVISAO_INDISPONIVEL",
+                        "Este tipo de arquivo não pode ser visualizado aqui. Baixe para abrir.");
+            }
+            FileStorage.SignedUrl signed = storage.signedView(file.chave(), file.nome(), file.tipo(), VIEW_VALIDITY);
+            support.event(office, id, "ARQUIVO_VISUALIZADO", actorOf(user), ip,
                     Map.of("arquivoId", fileId.toString(), "nome", file.nome(), "itemId", file.itemId().toString()));
             return new DownloadView(signed.url().toString(), signed.expiresAt(), file.nome());
         }));

@@ -10,7 +10,7 @@ import { chromium } from 'playwright';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { minimalPdf } from './files.mjs';
+import { minimalPdf, minimalPng } from './files.mjs';
 
 const BASE = process.env.BASE ?? 'http://localhost:4200';
 const CLIENT_BASE = process.env.CLIENT_BASE ?? 'http://localhost:4201';
@@ -198,7 +198,12 @@ check('a etapa dos opcionais explica que não são obrigatórios e lista os 7 (5
 await press('Enviar os opcionais');
 await at('Item 1 de 7');
 check('os opcionais ficam no bloco Opcionais e avisam que podem ser pulados', (await blockName()) === 'Opcionais' && (await on.locator('.step__optional').innerText()).includes('pode pular'));
-await press('Pular por enquanto');
+const longPng = join(dir, 'WhatsApp Image 2026-10-17 at 14.32.11 - cópia final revisada v2.png');
+writeFileSync(longPng, minimalPng(64, 48, 180));
+await picker.setInputFiles(longPng);
+await on.locator('.file-list .file-row__name').waitFor();
+check('o nome gigante da foto aparece encurtado também para o cliente', (await on.locator('.file-list .file-row__name').innerText()).includes('…'));
+await press('Continuar');
 await at('Item 2 de 7');
 check('o item explica onde encontrar o documento em passos numerados', (await on.locator('.how-to__steps li').count()) === 4 && (await on.locator('.how-to__steps li').first().innerText()).includes('Meu INSS'));
 check('o exemplo aparece junto da explicação (item de arquivo)', (await on.locator('.how-to__example').innerText()).includes('Exemplo'));
@@ -229,12 +234,12 @@ await waitKind('resumo');
 await on.getByText('Tudo o que é obrigatório foi enviado!').waitFor();
 check('escolher o resumo na folha vai direto à última etapa', true);
 check('o resumo mostra o obrigatório completo', /5 de 5/.test(await on.locator('.an-progress').innerText()));
-check('cada item enviado ou respondido ganha o selo de pronto', (await on.locator('.check-row__icon--ok').count()) === 5);
+check('cada item enviado ou respondido ganha o selo de pronto', (await on.locator('.check-row__icon--ok').count()) === 6);
 const overflow = await phone.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
 check('a página do cliente não estoura a largura no celular', !overflow);
 await phone.reload();
 await waitKind('resumo');
-check('recarregar a página mantém as respostas (e, com os opcionais já mexidos, abre no resumo)', (await on.locator('.check-row__icon--ok').count()) === 5);
+check('recarregar a página mantém as respostas (e, com os opcionais já mexidos, abre no resumo)', (await on.locator('.check-row__icon--ok').count()) === 6);
 await on.locator('.check-row', { hasText: 'Informe do empregador' }).click();
 await at('Item 1 de 5');
 await phone.goBack();
@@ -247,22 +252,63 @@ await admin.getByRole('heading', { level: 1 }).waitFor();
 await admin.locator('.an-badge', { hasText: 'Completa' }).first().waitFor();
 check('o escritório vê a solicitação completa', true);
 const detail = await admin.locator('.page').innerText();
-check('o histórico mostra criação, arquivo enviado e conclusão', ['Solicitação criada', 'Arquivo enviado', 'Arquivo removido', 'Todos os itens obrigatórios prontos'].every((t) => detail.includes(t)));
+check('o histórico não ocupa a tela: só abre pelo botão "Histórico"', (await admin.locator('.timeline').count()) === 0 && !detail.includes('Solicitação criada'));
+await admin.getByRole('button', { name: 'Histórico' }).click();
+const history = admin.getByRole('dialog');
+await history.waitFor();
+const historyText = await history.innerText();
+check('o histórico abre numa janela lateral com criação, arquivo enviado e conclusão', ['Solicitação criada', 'Arquivo enviado', 'Arquivo removido', 'Todos os itens obrigatórios prontos'].every((t) => historyText.includes(t)));
+await shot(admin, '32-historico');
+await admin.keyboard.press('Escape');
+await history.waitFor({ state: 'detached' });
+check('Esc fecha o histórico', true);
 check('as respostas e os arquivos aparecem no detalhe', detail.includes('Simples Nacional') && detail.includes('extrato.pdf'));
 check('o motivo escolhido pelo cliente aparece no detalhe', detail.includes('Não sou aposentado nem pensionista'));
+check('os itens ficam numa seção própria, separada do andamento e do link', (await admin.locator('section.req-items h2').innerText()).includes('Itens da solicitação') && (await admin.locator('.req-items .req-item').count()) === 12);
+const longName = admin.locator('.req-file__name', { hasText: 'WhatsApp Image' });
+check('nome de arquivo gigante aparece encurtado, com a extensão, e inteiro ao passar o mouse', (await longName.locator('strong').innerText()).length <= 36 && (await longName.locator('strong').innerText()).endsWith('.png') && (await longName.locator('strong').innerText()).includes('…') && (await longName.getAttribute('title')).includes('cópia final revisada v2'));
+check('cada arquivo mostra o tipo (PDF, PNG…), o tamanho e quando chegou', (await admin.locator('.req-file__kind').allInnerTexts()).includes('PNG') && (await admin.locator('.req-file__meta').first().innerText()).includes('enviado em'));
 await shot(admin, '24-solicitacao-detalhe');
+
+// ------------------------------------------------------------------ visualizar sem baixar
+const photoRow = admin.locator('.req-file', { hasText: 'WhatsApp Image' });
+await photoRow.getByRole('button', { name: 'Visualizar' }).click();
+const viewerPng = admin.getByRole('dialog');
+await viewerPng.waitFor();
+await viewerPng.locator('img').waitFor();
+check('a foto abre no visualizador, sem baixar', await viewerPng.locator('img').evaluate((img) => img.complete && img.naturalWidth > 0));
+check('o visualizador mostra o item, o tipo e o botão de baixar', (await viewerPng.innerText()).includes('PNG') && (await viewerPng.getByRole('button', { name: 'Baixar' }).count()) === 1);
+await shot(admin, '33-visualizar-imagem');
+await admin.keyboard.press('Escape');
+await viewerPng.waitFor({ state: 'detached' });
 
 // ------------------------------------------------------------------ revisão: baixar, pedir correção, cliente reenvia
 // um item OBRIGATÓRIO com arquivo: pedir correção nele reabre o andamento (num opcional, o pedido continuaria completo)
-const reviewRow = admin.locator('.rows > li.row', { hasText: 'Obrigatório' }).filter({ hasText: 'extrato.pdf' }).first();
+const reviewRow = admin.locator('.req-item', { hasText: 'Obrigatório' }).filter({ hasText: 'extrato.pdf' }).first();
 const reviewTitle = (await reviewRow.locator('.row__title').innerText()).trim();
 const [downloaded] = await Promise.all([
   admin.waitForEvent('download'),
   reviewRow.getByRole('button', { name: 'Baixar' }).first().click(),
 ]);
 check('o escritório baixa o arquivo enviado pelo cliente', downloaded.suggestedFilename() === 'extrato.pdf', downloaded.suggestedFilename());
-await admin.getByText('Arquivo baixado').first().waitFor();
-check('cada download fica registrado no histórico', true);
+await reviewRow.getByRole('button', { name: 'Visualizar' }).first().click();
+const viewerPdf = admin.getByRole('dialog');
+await viewerPdf.waitFor();
+await viewerPdf.locator('iframe.viewer__frame').waitFor();
+const viewSrc = await viewerPdf.locator('iframe.viewer__frame').getAttribute('src');
+const viewed = await admin.evaluate(async (url) => {
+  const response = await fetch(url);
+  return { status: response.status, disposition: response.headers.get('content-disposition'), type: response.headers.get('content-type'), frame: response.headers.get('x-frame-options'), sniff: response.headers.get('x-content-type-options') };
+}, viewSrc);
+check('o PDF abre no visualizador (iframe) servido inline, com o tipo do arquivo, nosniff e só embutível pelo próprio site',
+  viewed.status === 200 && viewed.disposition.startsWith('inline') && viewed.type === 'application/pdf' && viewed.frame === 'SAMEORIGIN' && viewed.sniff === 'nosniff', JSON.stringify(viewed));
+await admin.keyboard.press('Escape');
+await viewerPdf.waitFor({ state: 'detached' });
+await admin.getByRole('button', { name: 'Histórico' }).click();
+const trail = await admin.getByRole('dialog').innerText();
+check('cada download e cada visualização ficam registrados no histórico', trail.includes('Arquivo baixado') && trail.includes('Arquivo visualizado'));
+await admin.keyboard.press('Escape');
+await admin.getByRole('dialog').waitFor({ state: 'detached' });
 await reviewRow.getByRole('button', { name: 'Pedir correção' }).click();
 await reviewRow.getByLabel('O que precisa ser corrigido?').fill('O extrato é de agosto');
 await reviewRow.getByRole('button', { name: 'Enviar pedido' }).click();
@@ -284,6 +330,18 @@ check('ao reenviar, o item volta a "Enviado", a correção some do indicador e o
 
 // ------------------------------------------------------------------ renovar e revogar
 await admin.getByRole('button', { name: 'Gerar novo link' }).click();
+const linkDialog = admin.getByRole('dialog');
+await linkDialog.waitFor();
+check('gerar novo link pergunta antes e avisa que o link atual vai se perder', (await linkDialog.innerText()).includes('vai parar de funcionar') && (await linkDialog.locator('.an-alert-warning').count()) === 1);
+await shot(admin, '34-novo-link-confirmar');
+await linkDialog.getByRole('button', { name: 'Cancelar' }).click();
+await linkDialog.waitFor({ state: 'detached' });
+check('cancelar não gera link nenhum', (await admin.locator('.copy-box').count()) === 0);
+await phone.goto(link);
+await phone.locator('.track__panel--on').waitFor();
+check('depois de cancelar, o link antigo continua funcionando', (await phone.getByRole('heading', { name: 'Este link não funciona' }).count()) === 0);
+await admin.getByRole('button', { name: 'Gerar novo link' }).click();
+await admin.getByRole('dialog').getByRole('button', { name: 'Gerar novo link' }).click();
 await admin.locator('.copy-box code').waitFor();
 const newLink = (await admin.locator('.copy-box code').innerText()).trim();
 check('gerar novo link entrega outro endereço', newLink !== link && newLink.startsWith(`${CLIENT_BASE}/r/`));
@@ -294,7 +352,17 @@ await phone.goto(newLink);
 await phone.getByText('Tudo o que é obrigatório foi enviado!').waitFor();
 check('o link novo abre a mesma solicitação', true);
 await admin.getByRole('button', { name: 'Revogar link' }).click();
+const revokeDialog = admin.getByRole('dialog');
+await revokeDialog.waitFor();
+check('revogar também pede confirmação', (await revokeDialog.innerText()).includes('não vai conseguir abrir'));
+await revokeDialog.getByRole('button', { name: 'Revogar link' }).click();
 await admin.getByText('Sem link ativo').waitFor();
+await admin.getByRole('button', { name: 'Gerar novo link' }).click();
+const noActive = admin.getByRole('dialog');
+await noActive.waitFor();
+check('sem link ativo, a confirmação não assusta: só explica que o link aparece uma vez', (await noActive.locator('.an-alert-warning').count()) === 0 && (await noActive.innerText()).includes('Vamos criar um link'));
+await noActive.getByRole('button', { name: 'Cancelar' }).click();
+await noActive.waitFor({ state: 'detached' });
 await phone.reload();
 await phone.getByRole('heading', { name: 'Este link não funciona' }).waitFor();
 check('revogar bloqueia o acesso', true);
@@ -410,7 +478,7 @@ const detail2 = await admin.locator('.page').innerText();
 check('o detalhe mostra valor, data, sim/não e o motivo', detail2.includes('R$') && detail2.includes('15/01/2020') && detail2.includes('Sim') && detail2.includes('Não tenho observações'));
 
 // ------------------------------------------------------------------ correção em item OPCIONAL com os obrigatórios prontos
-const optionalRow = admin.locator('.rows > li.row', { hasText: 'Observações' });
+const optionalRow = admin.locator('.req-item', { hasText: 'Observações' });
 await optionalRow.getByRole('button', { name: 'Pedir correção' }).click();
 await optionalRow.getByLabel('O que precisa ser corrigido?').fill('Conte um pouco mais');
 await optionalRow.getByRole('button', { name: 'Enviar pedido' }).click();
@@ -441,6 +509,18 @@ check('o pedido volta a "Completa" no painel depois da correção', true);
 
 // ------------------------------------------------------------------ aceitar tudo e concluir
 check('não dá para concluir antes de revisar', await admin.getByRole('button', { name: 'Concluir solicitação' }).isDisabled());
+const acceptAll = admin.getByRole('button', { name: 'Aceitar todos os enviados' });
+const conclude = admin.getByRole('button', { name: 'Concluir solicitação' });
+const greenOf = (locator) => locator.evaluate((el) => getComputedStyle(el).backgroundColor);
+const decision = admin.locator('.req-item').filter({ has: admin.getByRole('button', { name: 'Aceitar', exact: true }) }).first();
+const [acceptBox, concludeBox, fixBox, okBox] = await Promise.all([
+  acceptAll.boundingBox(), conclude.boundingBox(),
+  decision.getByRole('button', { name: 'Pedir correção' }).boundingBox(), decision.getByRole('button', { name: 'Aceitar', exact: true }).boundingBox(),
+]);
+check('"Aceitar todos os enviados" é verde, igual ao "Aceitar" de cada item', (await acceptAll.getAttribute('class')).includes('an-btn-success') && (await greenOf(acceptAll)) === (await greenOf(decision.getByRole('button', { name: 'Aceitar', exact: true }))));
+check('"Concluir solicitação" fica ao lado e é maior que o "Aceitar todos"', concludeBox.height > acceptBox.height && concludeBox.x > acceptBox.x && Math.abs(concludeBox.y - acceptBox.y) < 20);
+check('em cada item, "Pedir correção" e "Aceitar" ficam juntos no rodapé, à direita', okBox.x > fixBox.x && Math.abs(okBox.y - fixBox.y) < 4);
+await shot(admin, '35-itens-conferencia');
 await admin.getByRole('button', { name: 'Aceitar todos os enviados' }).click();
 await admin.locator('.an-badge', { hasText: 'Aceito' }).first().waitFor();
 await admin.getByRole('button', { name: 'Concluir solicitação' }).click();

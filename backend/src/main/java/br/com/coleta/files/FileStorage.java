@@ -19,6 +19,12 @@ public interface FileStorage {
     /** URL para baixar um arquivo, sempre como anexo. */
     SignedUrl signedDownload(String key, String downloadFileName, Duration validity);
 
+    /**
+     * URL para ver o arquivo no navegador, sem baixar (exibicao inline). Quem chama escolhe os tipos que o navegador
+     * mostra com seguranca (PDF e imagens ja inspecionados); o tipo informado e o que o navegador recebe, com nosniff.
+     */
+    SignedUrl signedView(String key, String fileName, String contentType, Duration validity);
+
     Optional<StoredObject> stat(String key);
 
     InputStream open(String key);

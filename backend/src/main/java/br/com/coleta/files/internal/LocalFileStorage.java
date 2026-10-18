@@ -40,6 +40,7 @@ import org.springframework.stereotype.Component;
 class LocalFileStorage implements FileStorage {
 
     static final String OBJECT_PATH = "/api/storage/object";
+    private static final Pattern MEDIA_TYPE = Pattern.compile("^[a-z]+/[a-z0-9.+-]+$");
     private static final Pattern KEY = Pattern.compile(
             "^[0-9a-f]{2}/[0-9a-f]{2}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$");
 
@@ -82,6 +83,20 @@ class LocalFileStorage implements FileStorage {
         String signature = sign("GET", key, name, "", String.valueOf(exp));
         URI url = URI.create(OBJECT_PATH + "?op=GET&key=" + enc(key) + "&name=" + enc(name) + "&exp=" + exp
                 + "&sig=" + signature);
+        return new SignedUrl(url, Instant.ofEpochSecond(exp), Map.of());
+    }
+
+    @Override
+    public SignedUrl signedView(String key, String fileName, String contentType, Duration validity) {
+        requireKey(key);
+        if (contentType == null || !MEDIA_TYPE.matcher(contentType).matches()) {
+            throw new IllegalArgumentException("Tipo de conteudo invalido");
+        }
+        String name = fileName == null || fileName.isBlank() ? "arquivo" : fileName;
+        long exp = expiry(validity);
+        String signature = sign("VIEW", key, name, contentType, String.valueOf(exp));
+        URI url = URI.create(OBJECT_PATH + "?op=VIEW&key=" + enc(key) + "&name=" + enc(name) + "&ct=" + enc(contentType)
+                + "&exp=" + exp + "&sig=" + signature);
         return new SignedUrl(url, Instant.ofEpochSecond(exp), Map.of());
     }
 
@@ -180,6 +195,20 @@ class LocalFileStorage implements FileStorage {
     /** Valida a URL assinada de download e devolve o caminho. */
     Download prepareDownload(String key, String name, long exp, String signature) {
         verify(sign("GET", key, name, "", String.valueOf(exp)), signature, exp);
+        requireKeyOrForbidden(key);
+        Path path = pathOf(key);
+        if (!Files.isRegularFile(path)) {
+            throw ApiException.notFound("ARQUIVO_NAO_ENCONTRADO", "Arquivo não encontrado.");
+        }
+        return new Download(path, name);
+    }
+
+    /** Valida a URL assinada de visualizacao inline e devolve o caminho; o tipo vem da assinatura, nunca do cliente. */
+    Download prepareView(String key, String name, String contentType, long exp, String signature) {
+        if (contentType == null || !MEDIA_TYPE.matcher(contentType).matches()) {
+            throw ApiException.forbidden("URL_INVALIDA", "Este endereço é inválido ou expirou.");
+        }
+        verify(sign("VIEW", key, name, contentType, String.valueOf(exp)), signature, exp);
         requireKeyOrForbidden(key);
         Path path = pathOf(key);
         if (!Files.isRegularFile(path)) {
