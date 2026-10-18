@@ -33,13 +33,16 @@ class RequestSupport {
     private static final TypeReference<List<String>> OPTIONS = new TypeReference<>() { };
 
     private final RequestStore store;
+    private final RetentionStore retention;
     private final ReminderStore reminders;
     private final OfficeUsers officeUsers;
     private final JsonMapper json;
     private final Clock clock;
 
-    RequestSupport(RequestStore store, ReminderStore reminders, OfficeUsers officeUsers, JsonMapper json, Clock clock) {
+    RequestSupport(RequestStore store, RetentionStore retention, ReminderStore reminders, OfficeUsers officeUsers,
+                   JsonMapper json, Clock clock) {
         this.store = store;
+        this.retention = retention;
         this.reminders = reminders;
         this.officeUsers = officeUsers;
         this.json = json;
@@ -170,6 +173,7 @@ class RequestSupport {
         Instant now = clock.instant();
         RequestStore.LinkRow link = store.activeLink(office, requestId, now).orElse(null);
         boolean late = StateMachines.late(RequestStatus.valueOf(request.status()), request.prazo(), today(office));
+        RetentionStore.Lifecycle lifecycle = retention.lifecycle(office, requestId);
         return new RequestView(request.id(), request.titulo(), request.prazo(), request.status(), late,
                 request.clienteId(), request.clienteNome(), request.contatoId(), request.contatoNome(),
                 request.criadoEm(), request.completaEm(), link != null, link == null ? null : link.expiraEm(),
@@ -178,7 +182,8 @@ class RequestSupport {
                 reminders.remindersOf(office, requestId).stream()
                         .map(r -> new ReminderView(r.ordem(), r.referencia(), r.dias(), r.programadoPara(), r.status(),
                                 r.motivo()))
-                        .toList());
+                        .toList(),
+                lifecycle.arquivosApagadosEm() == null ? lifecycle.apagarEm() : null, lifecycle.arquivosApagadosEm());
     }
 
     /** O ator de um evento do escritorio e "USUARIO:<id>". */
@@ -213,8 +218,11 @@ class RequestSupport {
                 i.instrucao(), i.porQue(), i.exemplo(), options(i), i.tipo(), i.obrigatorio(), i.sensivel(), i.pedeArquivoSeSim(), i.status(),
                 i.respostaTexto(), i.respostaValor(), i.respostaData(), i.respostaSimNao(), i.motivoNaoSeAplica(),
                 i.motivoCorrecao(), files.getOrDefault(i.id(), List.of()))).toList();
-        return new PublicRequestView(store.officeName(office), request.titulo(), request.prazo(), request.status(),
-                request.clienteNome(), request.contatoNome(), progress(items), itemViews,
-                new UploadLimits(maxFileBytes, UploadRules.extensions(), UploadRules.MAX_FILES_PER_ITEM));
+        RetentionStore.Lifecycle lifecycle = retention.lifecycle(office, requestId);
+        return new PublicRequestView(store.officeName(office), store.logoKey(office) != null, request.titulo(), request.prazo(),
+                request.status(), request.clienteNome(), request.contatoNome(), progress(items), itemViews,
+                new UploadLimits(maxFileBytes, UploadRules.extensions(), UploadRules.MAX_FILES_PER_ITEM),
+                store.retentionDays(office), lifecycle.arquivosApagadosEm() == null ? lifecycle.apagarEm() : null,
+                lifecycle.arquivosApagadosEm() != null);
     }
 }

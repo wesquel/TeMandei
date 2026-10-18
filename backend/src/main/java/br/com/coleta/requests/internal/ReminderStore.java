@@ -230,6 +230,19 @@ class ReminderStore {
                 .query((rs, n) -> new SenderRow(rs.getString(1), rs.getString(2))).optional();
     }
 
+    record Window(int start, int end) {
+        int sendHour() {
+            return ReminderPlanner.sendHour(start, end);
+        }
+    }
+
+    /** Horario em que o escritorio aceita mandar lembretes (hora cheia, fuso do escritorio). */
+    Window officeWindow(UUID office) {
+        return jdbc.sql("select lembrete_inicio, lembrete_fim from escritorio where id = :e").param("e", office)
+                .query((rs, n) -> new Window(rs.getInt(1), rs.getInt(2))).optional()
+                .orElse(new Window(BusinessCalendar.WINDOW_START_HOUR, BusinessCalendar.WINDOW_END_HOUR));
+    }
+
     Optional<UUID> creatorOf(UUID office, UUID requestId) {
         return jdbc.sql("select criado_por from solicitacao where id = :s and escritorio_id = :e")
                 .param("s", requestId).param("e", office).query(UUID.class).optional();

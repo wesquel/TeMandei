@@ -71,6 +71,9 @@ class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/convites/*").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/convites/*/aceitar").permitAll()
                         .requestMatchers("/api/usuarios/**").hasRole("ADMIN")
+                        // configuracoes do escritorio: todos consultam, so administradores alteram (logo, cancelamento...)
+                        .requestMatchers(HttpMethod.GET, "/api/escritorio", "/api/escritorio/logo").hasAnyRole("ADMIN", "COLAB")
+                        .requestMatchers("/api/escritorio/**").hasRole("ADMIN")
                         .requestMatchers("/api/public/**", "/api/storage/**").permitAll()
                         // retornos do provedor de e-mail: a credencial e o segredo compartilhado, conferido pelo controlador
                         .requestMatchers(HttpMethod.POST, "/api/webhooks/email").permitAll()

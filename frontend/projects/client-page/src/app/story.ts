@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Icon } from '@design/icon';
-import { daysUntil, formatDate } from './format';
+import { daysUntil, formatDate, retentionNote } from './format';
 import { Session } from './session';
 import { TYPE_ICON, greeting } from './status';
 
@@ -29,6 +29,7 @@ const PREVIEW = 5;
           @if (deadline(); as due) {
             <p [class]="'deadline deadline--' + due.tone"><app-icon [name]="due.icon" [size]="18" />{{ due.text }}</p>
           }
+          <p class="story__note"><app-icon name="lock" [size]="14" />{{ retentionNote() }}</p>
           <div class="roadmap">
             <p class="roadmap__title">Como vai ser</p>
             <ol>
@@ -151,6 +152,11 @@ export class Story {
     if (days === 1) return { icon: 'schedule', tone: 'soon', text: `Prazo: amanhã, ${date}` };
     if (days === 0) return { icon: 'schedule', tone: 'soon', text: 'Prazo: hoje' };
     return { icon: 'flag', tone: 'late', text: `O prazo era ${date}. Envie assim que puder.` };
+  });
+
+  protected readonly retentionNote = computed(() => {
+    const view = this.session.view();
+    return view ? retentionNote(view) : '';
   });
 
   protected greeting(): string {

@@ -133,14 +133,14 @@ Detalhamento de `PLANO_DESENVOLVIMENTO.md`, com as 9 decisões fechadas. As hora
 
 ## Semana 6 — ZIP, protocolo e ciclo de vida (≈ 20 h)
 
-- [ ] **6.1** (3) ZIP em streaming com nomes padronizados (`Cliente / 2026-09 Fechamento / 01 Extrato Banco X.pdf`), sanitização e colisões.
-- [ ] **6.2** (4) Protocolo em PDF (OpenPDF): o que foi pedido, quando, quantos lembretes, o que chegou e o que ficou pendente.
-- [ ] **6.3** (3) Retenção: job diário apaga arquivos vencidos, aviso 7 dias antes, `apagado_em`, evento. O protocolo permanece.
-- [ ] **6.4** (1,5) Cancelamento: 30 dias para exportar e depois exclusão total (por enquanto acionada por flag; a ligação com a assinatura vem na semana 7).
-- [ ] **6.5** (3) Configurações do escritório: logo (pelo `FileStorage`), fuso, horários de lembrete, retenção, usuários.
-- [ ] **6.6** (1,5) Página do cliente com nome e logo do escritório e aviso de retenção ("seus arquivos são apagados em N dias").
-- [ ] **6.7** (3) Telas: baixar ZIP e protocolo, configurações.
-- [ ] **6.8** (1) Teste de memória: ZIP de 300 MB sem estourar a JVM.
+- [x] **6.1** (3) ZIP em streaming com nomes padronizados (`Cliente / 2026-09 Fechamento / 01 Extrato Banco X.pdf`), sanitização e colisões. — *feito: `RequestExport` + `ExportNames`; inclui `00 Respostas.txt`; audita quem baixou*
+- [x] **6.2** (4) Protocolo em PDF (OpenPDF): o que foi pedido, quando, quantos lembretes, o que chegou e o que ficou pendente. — *feito: `ProtocolPdf`; linha do tempo completa; respostas sensíveis não são impressas; testado contra a trilha*
+- [x] **6.3** (3) Retenção: job diário apaga arquivos vencidos, aviso 7 dias antes, `apagado_em`, evento. O protocolo permanece. — *feito: `RetentionService`; também limpa envios abandonados; recalcula ao mudar a retenção*
+- [x] **6.4** (1,5) Cancelamento: 30 dias para exportar e depois exclusão total (por enquanto acionada por flag; a ligação com a assinatura vem na semana 7). — *feito: confirma com senha; função `excluir_escritorio_definitivo` apaga banco (inclusive a trilha) e armazenamento; reativação*
+- [x] **6.5** (3) Configurações do escritório: logo (pelo `FileStorage`), fuso, horários de lembrete, retenção, usuários. — *feito: tela Configurações; inclui nome do remetente e "responder para"*
+- [x] **6.6** (1,5) Página do cliente com nome e logo do escritório e aviso de retenção ("seus arquivos são apagados em N dias"). — *feito: logo carregado depois da página; nota de retenção na boas-vindas e no resumo*
+- [x] **6.7** (3) Telas: baixar ZIP e protocolo, configurações.
+- [x] **6.8** (1) Teste de memória: ZIP de 300 MB sem estourar a JVM. — *feito: `ZipMemoryIntegrationTest` (pico da geração antiga < 120 MB)*
 
 **Pronto quando:** ZIP de 300 MB sai sem estourar memória; arquivo vencido é apagado do disco e do banco; o PDF do protocolo bate com a linha do tempo.
 

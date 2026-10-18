@@ -264,7 +264,8 @@ class FileInspectorTest {
 
         private final Map<String, byte[]> objects = new HashMap<>();
 
-        void put(String key, byte[] content) {
+        @Override
+        public void put(String key, byte[] content) {
             objects.put(key, content);
         }
 

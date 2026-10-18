@@ -46,7 +46,11 @@ import { Track } from './track';
         @case ('ok') {
           @if (session.view(); as view) {
             <header class="topbar" [attr.inert]="session.sheetOpen() ? '' : null">
-              <span [class]="'avatar avatar--sm avatar--t' + tone(view.escritorioNome)" aria-hidden="true">{{ initials(view.escritorioNome) }}</span>
+              @if (view.escritorioTemLogo) {
+                <img class="topbar__logo" [src]="'/api/public/r/' + session.token + '/logo'" alt="" width="36" height="36" loading="lazy" decoding="async" />
+              } @else {
+                <span [class]="'avatar avatar--sm avatar--t' + tone(view.escritorioNome)" aria-hidden="true">{{ initials(view.escritorioNome) }}</span>
+              }
               <div class="topbar__text">
                 <span class="topbar__name">{{ view.escritorioNome }}</span>
                 <span class="topbar__sub"><app-icon name="lock" [size]="13" />Link seguro para envio</span>

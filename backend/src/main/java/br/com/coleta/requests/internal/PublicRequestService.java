@@ -38,6 +38,7 @@ class PublicRequestService {
     private static final BigDecimal MAX_VALUE = new BigDecimal("999999999999.99");
 
     private final RequestStore store;
+    private final RetentionStore retentionStore;
     private final RequestSupport support;
     private final FileStorage storage;
     private final FileInspector inspector;
@@ -45,10 +46,11 @@ class PublicRequestService {
     private final Clock clock;
     private final long maxFileBytes;
 
-    PublicRequestService(RequestStore store, RequestSupport support, FileStorage storage, FileInspector inspector,
-                         PlatformTransactionManager txManager, Clock clock,
+    PublicRequestService(RequestStore store, RetentionStore retentionStore, RequestSupport support, FileStorage storage,
+                         FileInspector inspector, PlatformTransactionManager txManager, Clock clock,
                          @Value("${coleta.storage.max-file-bytes:26214400}") long maxFileBytes) {
         this.store = store;
+        this.retentionStore = retentionStore;
         this.support = support;
         this.storage = storage;
         this.inspector = inspector;
@@ -65,6 +67,23 @@ class PublicRequestService {
     PublicRequestView view(String token) {
         Resolved r = resolve(token);
         return inOffice(r.office(), () -> tx.execute(status -> support.publicView(r.office(), r.requestId(), maxFileBytes)));
+    }
+
+    record Logo(byte[] bytes, String contentType) {
+    }
+
+    /** O logo do escritorio, para a pagina do cliente. A credencial e o token do link, como no resto da pagina. */
+    Logo logo(String token) {
+        Resolved r = resolve(token);
+        String[] info = inOffice(r.office(), () -> tx.execute(status -> store.logoInfo(r.office())));
+        if (info == null) {
+            throw ApiException.notFound("SEM_LOGO", "Este escritório não tem logo.");
+        }
+        try (java.io.InputStream in = storage.open(info[0])) {
+            return new Logo(in.readAllBytes(), info[1]);
+        } catch (java.io.IOException | RuntimeException e) {
+            throw ApiException.notFound("SEM_LOGO", "Este escritório não tem logo.");
+        }
     }
 
     // ------------------------------------------------------------------------- envio
@@ -280,6 +299,10 @@ class PublicRequestService {
                 .orElseThrow(PublicRequestService::invalidLink);
         if (request.status().equals("CONCLUIDA")) {
             throw ApiException.conflict("SOLICITACAO_ENCERRADA", "O escritório já concluiu esta solicitação.");
+        }
+        if (retentionStore.lifecycle(r.office(), r.requestId()).arquivosApagadosEm() != null) {
+            throw ApiException.conflict("ARQUIVOS_APAGADOS", "Os arquivos desta solicitação já foram apagados pelo prazo de "
+                    + "retenção. Peça um novo pedido ao escritório.");
         }
     }
 

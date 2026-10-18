@@ -400,6 +400,9 @@ export interface Solicitacao {
   eventos: EventoSolicitacao[];
   lembretesPausados: boolean;
   lembretes: Lembrete[];
+  /** Quando os arquivos serão apagados pela retenção (nulo se já foram) e quando foram. */
+  apagarEm: string | null;
+  arquivosApagadosEm: string | null;
 }
 
 export type StatusLembrete = 'PENDENTE' | 'ENVIADO' | 'CANCELADO' | 'PULADO' | 'FALHOU';
@@ -633,5 +636,63 @@ export class NoticePreferencesApi {
 
   save(body: PreferenciasAvisos): Promise<PreferenciasAvisos> {
     return call(this.http.put<PreferenciasAvisos>('/api/conta/notificacoes', body));
+  }
+}
+
+// ------------------------------------------------------------ configurações do escritório
+
+export interface ConfiguracoesEscritorio {
+  nome: string;
+  fuso: string;
+  diasRetencao: number;
+  /** Janela de horas (no fuso do escritório) em que os lembretes podem sair: início inclusive, fim exclusive. */
+  lembreteInicio: number;
+  lembreteFim: number;
+  remetenteNome: string | null;
+  responderPara: string | null;
+  temLogo: boolean;
+  canceladoEm: string | null;
+  exclusaoEm: string | null;
+}
+
+export interface ConfiguracoesEntrada {
+  nome: string;
+  fuso: string;
+  diasRetencao: number;
+  lembreteInicio: number;
+  lembreteFim: number;
+  remetenteNome: string | null;
+  responderPara: string | null;
+}
+
+@Injectable({ providedIn: 'root' })
+export class OfficeApi {
+  private readonly http = inject(HttpClient);
+
+  get(): Promise<ConfiguracoesEscritorio> {
+    return call(this.http.get<ConfiguracoesEscritorio>('/api/escritorio'));
+  }
+
+  update(body: ConfiguracoesEntrada): Promise<ConfiguracoesEscritorio> {
+    return call(this.http.put<ConfiguracoesEscritorio>('/api/escritorio', body));
+  }
+
+  uploadLogo(arquivo: File): Promise<ConfiguracoesEscritorio> {
+    const dados = new FormData();
+    dados.append('arquivo', arquivo, arquivo.name);
+    return call(this.http.post<ConfiguracoesEscritorio>('/api/escritorio/logo', dados));
+  }
+
+  removeLogo(): Promise<ConfiguracoesEscritorio> {
+    return call(this.http.delete<ConfiguracoesEscritorio>('/api/escritorio/logo'));
+  }
+
+  /** Pede o cancelamento (30 dias para exportar e depois exclusão total); confirma com a senha. */
+  cancel(senha: string): Promise<ConfiguracoesEscritorio> {
+    return call(this.http.post<ConfiguracoesEscritorio>('/api/escritorio/cancelamento', { senha }));
+  }
+
+  reactivate(): Promise<ConfiguracoesEscritorio> {
+    return call(this.http.post<ConfiguracoesEscritorio>('/api/escritorio/reativacao', {}));
   }
 }

@@ -28,7 +28,8 @@
     "seguranca": "Segurança",
     "grupoOperacao": "Operação",
     "grupoConta": "Conta",
-    "recorrencias": "Recorrências"
+    "recorrencias": "Recorrências",
+    "configuracoes": "Configurações"
   },
   "titulos": {
     "entrar": "Entrar · Coleta",
@@ -49,7 +50,8 @@
     "solicitacoes": "Solicitações · Coleta",
     "solicitacaoNova": "Nova solicitação · Coleta",
     "solicitacao": "Solicitação · Coleta",
-    "recorrencias": "Recorrências · Coleta"
+    "recorrencias": "Recorrências · Coleta",
+    "configuracoes": "Configurações · Coleta"
   },
   "auth": {
     "login": {
@@ -467,7 +469,11 @@
       "LEMBRETES_PAUSADOS": "Lembretes automáticos pausados",
       "LEMBRETES_RETOMADOS": "Lembretes automáticos retomados",
       "EMAIL_DEVOLVIDO": "O e-mail do cliente devolveu",
-      "RECLAMACAO_RECEBIDA": "O cliente marcou como spam"
+      "RECLAMACAO_RECEBIDA": "O cliente marcou como spam",
+      "ZIP_BAIXADO": "ZIP dos arquivos baixado",
+      "PROTOCOLO_BAIXADO": "Protocolo em PDF baixado",
+      "AVISO_RETENCAO_ENVIADO": "Aviso de exclusão dos arquivos enviado",
+      "ARQUIVOS_APAGADOS": "Arquivos apagados pela retenção"
     },
     "andamento": "Andamento",
     "itensTotal": "{{feitos}} de {{total}} itens no total (obrigatórios e opcionais).",
@@ -586,7 +592,11 @@
         "SEM_SOLICITACAO": "solicitação não encontrada"
       }
     },
-    "mostrarLink": "Ver e copiar o link"
+    "mostrarLink": "Ver e copiar o link",
+    "baixarZip": "Baixar ZIP",
+    "protocolo": "Protocolo (PDF)",
+    "arquivosApagados": "Os arquivos desta solicitação foram apagados em {{ data }} pelo prazo de retenção. O protocolo e o histórico continuam disponíveis.",
+    "arquivosSeraoApagados": "Os arquivos serão apagados em {{ data }} pelo prazo de retenção. Baixe o ZIP antes, se precisar."
   },
   "hoje": {
     "bomDia": "Bom dia, {{nome}}.",
@@ -661,5 +671,48 @@
     "erroPrazo": "Use um prazo de 1 a 90 dias.",
     "erroModelo": "Escolha o modelo.",
     "dicaExplicacao": "O primeiro aviso de cada solicitação sai logo que ela é criada, seguindo os lembretes do modelo."
+  },
+  "config": {
+    "titulo": "Configurações",
+    "subtitulo": "Dados do escritório, horário dos lembretes, retenção dos arquivos, logo e cancelamento.",
+    "subtituloLeitura": "Veja como o escritório está configurado. Só administradores podem alterar.",
+    "escritorio": "Escritório",
+    "nome": "Nome do escritório",
+    "fuso": "Fuso horário",
+    "fusoDica": "Define o dia e a hora dos lembretes e dos resumos.",
+    "emails": "Lembretes e e-mails",
+    "lembreteInicio": "Lembretes a partir de",
+    "lembreteFim": "Lembretes até",
+    "lembreteDica": "Os lembretes só saem em dia útil, dentro deste horário (fim exclusive). O envio padrão é às 9h, ou na primeira hora da janela.",
+    "remetente": "Nome do remetente",
+    "remetenteDica": "Como o nome aparece nos e-mails ao cliente. Em branco, vale o nome do escritório.",
+    "responderPara": "Respostas vão para",
+    "responderParaDica": "Em branco, vão para o e-mail de quem criou a solicitação.",
+    "arquivos": "Arquivos dos clientes",
+    "retencao": "Guardar os arquivos por (dias)",
+    "retencaoDica": "Contados da conclusão da solicitação (ou do prazo, enquanto não conclui), de 7 a 3650 dias. Depois disso os arquivos são apagados; o protocolo e o histórico permanecem. Os administradores recebem um aviso 7 dias antes.",
+    "salvo": "Configurações salvas.",
+    "erroJanela": "A hora final dos lembretes precisa ser depois da inicial.",
+    "logo": "Logo",
+    "logoDica": "Aparece na página que o cliente abre e no protocolo em PDF. PNG ou JPG, até 512 KB.",
+    "logoAlt": "Logo do escritório",
+    "enviarLogo": "Enviar logo",
+    "trocarLogo": "Trocar logo",
+    "removerLogo": "Remover logo",
+    "logoSalvo": "Logo salvo.",
+    "logoRemovido": "Logo removido.",
+    "equipe": "Equipe",
+    "equipeDica": "Convide colegas e veja quem tem acesso ao painel.",
+    "gerenciarEquipe": "Gerenciar equipe",
+    "cancelarTitulo": "Cancelar o escritório",
+    "cancelarTexto": "Depois do cancelamento você tem 30 dias para exportar tudo (ZIP e protocolo de cada solicitação). Nesse período não dá para criar solicitações nem os lembretes saem. Passados os 30 dias, todos os dados do escritório são apagados de forma definitiva.",
+    "cancelar": "Cancelar o escritório",
+    "cancelarConfirmacao": "Os dados serão apagados de forma definitiva depois de 30 dias. Você pode desfazer o pedido até lá. Confirme com a sua senha.",
+    "senha": "Sua senha",
+    "confirmarCancelamento": "Cancelar o escritório",
+    "canceladoTitulo": "Cancelamento pedido",
+    "canceladoTexto": "Exporte o que precisar até {{ data }}. Depois dessa data, todos os dados do escritório serão apagados de forma definitiva.",
+    "reativar": "Reativar o escritório",
+    "reativado": "Escritório reativado."
   }
 }

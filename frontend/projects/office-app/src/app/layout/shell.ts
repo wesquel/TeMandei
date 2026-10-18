@@ -32,6 +32,8 @@ import { iniciais } from '../shared/formato';
             <a class="an-nav" routerLink="/equipe" routerLinkActive ariaCurrentWhenActive="page" #ativo_equipe="routerLinkActive">
               <app-icon name="group" [fill]="ativo_equipe.isActive" /><span>{{ 'nav.equipe' | transloco }}</span></a>
           }
+          <a class="an-nav" routerLink="/configuracoes" routerLinkActive ariaCurrentWhenActive="page" #ativo_configuracoes="routerLinkActive">
+            <app-icon name="settings" [fill]="ativo_configuracoes.isActive" /><span>{{ 'nav.configuracoes' | transloco }}</span></a>
           <a class="an-nav" routerLink="/seguranca" routerLinkActive ariaCurrentWhenActive="page" #ativo_seguranca="routerLinkActive">
             <app-icon name="verified_user" [fill]="ativo_seguranca.isActive" /><span>{{ 'nav.seguranca' | transloco }}</span></a>
         </nav>

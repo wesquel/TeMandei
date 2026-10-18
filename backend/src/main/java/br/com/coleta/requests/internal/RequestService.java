@@ -69,6 +69,7 @@ class RequestService {
     private final NoticeTexts notices;
     private final LinkTokens tokens;
     private final ReminderStore reminderStore;
+    private final RetentionStore retentionStore;
     private final BusinessCalendar calendar;
     private final TransactionTemplate tx;
     private final Clock clock;
@@ -76,11 +77,13 @@ class RequestService {
 
     RequestService(RequestStore store, RequestSupport support, ClientDirectory clients, TemplateCatalog templates,
                    ActiveClients activeClients, FileStorage storage, PublicUrls urls, EmailSender emailSender,
-                   NoticeTexts notices, LinkTokens tokens, ReminderStore reminderStore, BusinessCalendar calendar,
+                   NoticeTexts notices, LinkTokens tokens, ReminderStore reminderStore, RetentionStore retentionStore,
+                   BusinessCalendar calendar,
                    PlatformTransactionManager txManager, Clock clock, JsonMapper json) {
         this.notices = notices;
         this.tokens = tokens;
         this.reminderStore = reminderStore;
+        this.retentionStore = retentionStore;
         this.calendar = calendar;
         this.store = store;
         this.support = support;
@@ -106,6 +109,10 @@ class RequestService {
     RequestWithLink createFor(UUID office, UUID userId, String actor, CreateRequestInput input) {
         EscritorioId officeId = EscritorioId.of(office);
         return inOffice(office, () -> tx.execute(status -> {
+            if (retentionStore.cancellation(office).isPresent()) {
+                throw ApiException.conflict("ESCRITORIO_CANCELADO", "O cancelamento deste escritório foi pedido: dá para "
+                        + "exportar os dados, mas não criar novas solicitações. Reative o escritório em Configurações.");
+            }
             ClientDirectory.Client client = clients.find(officeId, input.clienteId()).orElseThrow(
                     () -> ApiException.notFound("CLIENTE_NAO_ENCONTRADO", "Cliente não encontrado."));
             if (client.arquivado()) {
@@ -156,6 +163,7 @@ class RequestService {
             support.event(office, id, "CRIADA", actor, null,
                     Map.of("clienteId", client.id().toString(), "modeloId", template.id().toString(),
                             "opcionaisDisponiveis", notRequested));
+            retentionStore.applyRetention(office, id);
             planReminders(office, id, template.sequenciaLembretes(), zone, deadline,
                     !Boolean.FALSE.equals(input.lembretesAutomaticos()));
             // Decisao 5: criar uma solicitacao torna o cliente ativo no mes (no fuso do escritorio).
@@ -169,7 +177,9 @@ class RequestService {
                                LocalDate deadline, boolean automatic) {
         List<ReminderPlanner.Step> steps = sequence.stream()
                 .map(s -> new ReminderPlanner.Step(s.ref(), s.dias(), s.alertaContador())).toList();
-        for (ReminderPlanner.Planned planned : ReminderPlanner.plan(steps, clock.instant(), zone, deadline, calendar)) {
+        ReminderStore.Window window = reminderStore.officeWindow(office);
+        for (ReminderPlanner.Planned planned : ReminderPlanner.plan(steps, clock.instant(), zone, deadline, calendar,
+                window.start(), window.end())) {
             reminderStore.insertReminder(office, requestId, planned);
         }
         if (!automatic) {
@@ -325,8 +335,9 @@ class RequestService {
                 throw ApiException.conflict("ITENS_SEM_REVISAO", "Para concluir, a solicitação precisa estar completa e "
                         + "todos os itens obrigatórios aceitos. Revise os itens enviados.");
             }
-            store.concludeRequest(office, id); // o link continua valendo: o cliente ve "pedido concluido"
+            store.concludeRequest(office, id, clock.instant()); // o link continua valendo: o cliente ve "pedido concluido"
             reminderStore.cancelPending(office, id, "CONCLUIDA");
+            retentionStore.applyRetention(office, id); // a retencao passa a contar da conclusao
             support.event(office, id, "CONCLUIDA", actorOf(user), ip, Map.of());
             return support.officeView(office, id);
         }));

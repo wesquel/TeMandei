@@ -145,6 +145,25 @@ class LocalFileStorage implements FileStorage {
     }
 
     @Override
+    public void put(String key, byte[] content) {
+        Path target = pathOf(key);
+        Path temp = target.resolveSibling(target.getFileName() + ".part-" + UUID.randomUUID());
+        try {
+            Files.createDirectories(target.getParent());
+            Files.write(temp, content, StandardOpenOption.CREATE_NEW);
+            Files.move(temp, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                    java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+        } catch (IOException e) {
+            try {
+                Files.deleteIfExists(temp);
+            } catch (IOException ignored) {
+                // melhor esforco
+            }
+            throw new IllegalStateException("Falha ao gravar o arquivo " + key, e);
+        }
+    }
+
+    @Override
     public void delete(String key) {
         try {
             Files.deleteIfExists(pathOf(key));

@@ -1,5 +1,6 @@
 package br.com.coleta.requests.internal;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -126,6 +127,26 @@ class NoticeTexts {
         return new EmailMessage(to, text("office.alert.subject", clientName, shorten(requestTitle, SUBJECT_TITLE_MAX)),
                 text("office.alert.body", userName, clientName, requestTitle, deadline.format(DATE), officeLink), null,
                 Map.of());
+    }
+
+    /** Aviso aos administradores: os arquivos desta solicitacao serao apagados em breve (o protocolo permanece). */
+    EmailMessage retentionWarning(String to, String userName, String clientName, String requestTitle, Instant deleteAt,
+                                  int retentionDays, String requestLink) {
+        String date = DATE.format(deleteAt.atZone(java.time.ZoneId.of("America/Sao_Paulo")));
+        return new EmailMessage(to, text("retention.warning.subject", shorten(requestTitle, SUBJECT_TITLE_MAX), date),
+                text("retention.warning.body", userName, retentionDays, clientName, requestTitle, date, requestLink), null,
+                Map.of());
+    }
+
+    /** Cancelamento do escritorio: pedido recebido ou, a 7 dias do fim, o ultimo lembrete para exportar. */
+    EmailMessage cancellation(String to, String userName, String officeName, Instant deleteAt, String settingsLink,
+                              boolean finalWarning) {
+        String date = DATE.format(deleteAt.atZone(java.time.ZoneId.of("America/Sao_Paulo")));
+        return finalWarning
+                ? new EmailMessage(to, text("cancel.warning.subject"), text("cancel.warning.body", userName, officeName, date,
+                        settingsLink), null, Map.of())
+                : new EmailMessage(to, text("cancel.requested.subject", date), text("cancel.requested.body", userName,
+                        officeName, date, settingsLink), null, Map.of());
     }
 
     private void appendLines(StringBuilder body, List<Line> lines) {

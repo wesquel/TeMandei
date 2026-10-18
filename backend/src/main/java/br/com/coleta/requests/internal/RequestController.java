@@ -24,9 +24,11 @@ import org.springframework.web.bind.annotation.RestController;
 class RequestController {
 
     private final RequestService service;
+    private final RequestExport export;
 
-    RequestController(RequestService service) {
+    RequestController(RequestService service, RequestExport export) {
         this.service = service;
+        this.export = export;
     }
 
     @PostMapping("/solicitacoes")
@@ -135,6 +137,37 @@ class RequestController {
     RequestView conclude(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID id,
                          HttpServletRequest request) {
         return service.conclude(user, id, request.getRemoteAddr());
+    }
+
+    // ---------------------------------------------------------------------- exportacao
+
+    /** Todos os arquivos da solicitacao num ZIP (pasta do cliente/mes e nomes padronizados), em streaming. */
+    @GetMapping("/solicitacoes/{id}/zip")
+    void zip(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID id, HttpServletRequest request,
+             jakarta.servlet.http.HttpServletResponse response) throws java.io.IOException {
+        RequestExport.ZipPlan plan = export.planZip(user, id, request.getRemoteAddr());
+        response.setContentType("application/zip");
+        response.setHeader("Content-Disposition", attachment(plan.downloadName()));
+        response.setHeader("X-Content-Type-Options", "nosniff");
+        response.setHeader("Cache-Control", "no-store");
+        export.streamZip(plan, response.getOutputStream());
+    }
+
+    /** O protocolo em PDF: o que foi pedido, quando, lembretes, o que chegou e a linha do tempo. */
+    @GetMapping("/solicitacoes/{id}/protocolo.pdf")
+    ResponseEntity<byte[]> protocol(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID id,
+                                    HttpServletRequest request) {
+        RequestExport.Protocol protocol = export.protocol(user, id, request.getRemoteAddr());
+        return ResponseEntity.ok().contentType(org.springframework.http.MediaType.APPLICATION_PDF)
+                .header("Content-Disposition", attachment(protocol.downloadName()))
+                .header("X-Content-Type-Options", "nosniff").header("Cache-Control", "no-store").body(protocol.pdf());
+    }
+
+    private static String attachment(String fileName) {
+        String ascii = java.text.Normalizer.normalize(fileName, java.text.Normalizer.Form.NFD).replaceAll("\\p{M}", "")
+                .replaceAll("[^A-Za-z0-9._ -]", "_");
+        return "attachment; filename=\"" + ascii + "\"; filename*=UTF-8''"
+                + java.net.URLEncoder.encode(fileName, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20");
     }
 
     // ------------------------------------------------------------------ arquivos e auditoria

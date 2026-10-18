@@ -260,3 +260,9 @@ a.an-stat:hover { border-color: var(--border-strong); background: var(--surface-
 .recurrence { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .recurrence__text { display: grid; gap: var(--space-1); min-width: 0; }
 .recurrence__title { font-weight: 500; overflow-wrap: anywhere; }
+
+/* Configurações do escritório e botões de exportação da solicitação */
+.logo-preview { max-width: 160px; max-height: 80px; width: auto; height: auto; object-fit: contain; padding: var(--space-2); background: #fff; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.danger-zone { border-color: var(--danger); }
+.header-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); }
+@media (max-width: 700px) { .header-actions { justify-content: flex-start; } }

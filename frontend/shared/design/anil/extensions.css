@@ -250,6 +250,9 @@ app-track::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0
 .story__eyebrow { font: 500 11px/16px var(--font-sans); letter-spacing: .08em; text-transform: uppercase; color: var(--primary-text); margin-bottom: calc(var(--space-2) * -1); }
 app-story h1, app-summary h1 { font: 500 26px/34px var(--font-sans); letter-spacing: -0.01em; text-wrap: balance; }
 .story__text { color: var(--text-muted); font-size: 15px; line-height: 24px; }
+.story__note { display: flex; align-items: center; gap: var(--space-2); color: var(--text-muted); font-size: 13px; line-height: 20px; }
+.story__note .icon { flex: none; }
+.topbar__logo { flex: none; width: 36px; height: 36px; border-radius: var(--radius-sm); object-fit: contain; background: #fff; }
 .story__text strong { color: var(--text); font-weight: 500; }
 .story__skip { align-self: flex-start; }
 .summary__head { display: flex; flex-direction: column; gap: var(--space-2); }

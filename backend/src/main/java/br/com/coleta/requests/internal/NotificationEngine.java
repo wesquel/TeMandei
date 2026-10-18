@@ -61,6 +61,8 @@ class NotificationEngine {
     private final EmailSender sender;
     private final PublicUrls urls;
     private final RecurrenceService recurrence;
+    private final RetentionService retention;
+    private final RetentionStore retentionStore;
     private final TransactionTemplate tx;
     private final Clock clock;
     private final int weeklyLimit;
@@ -68,8 +70,8 @@ class NotificationEngine {
 
     NotificationEngine(ReminderStore store, RequestStore requests, RequestSupport support, ClientDirectory clients,
                        OfficeUsers officeUsers, NoticeTexts texts, LinkTokens tokens, BusinessCalendar calendar,
-                       EmailSender sender, PublicUrls urls, RecurrenceService recurrence,
-                       PlatformTransactionManager txManager, Clock clock,
+                       EmailSender sender, PublicUrls urls, RecurrenceService recurrence, RetentionService retention,
+                       RetentionStore retentionStore, PlatformTransactionManager txManager, Clock clock,
                        @Value("${coleta.reminders.weekly-limit:5}") int weeklyLimit,
                        @Value("${coleta.reminders.max-attempts:3}") int maxAttempts) {
         this.store = store;
@@ -83,6 +85,8 @@ class NotificationEngine {
         this.sender = sender;
         this.urls = urls;
         this.recurrence = recurrence;
+        this.retention = retention;
+        this.retentionStore = retentionStore;
         this.tx = new TransactionTemplate(txManager);
         this.clock = clock;
         this.weeklyLimit = weeklyLimit;
@@ -92,21 +96,28 @@ class NotificationEngine {
     /** Uma passada completa. Falha em um escritorio nao impede os outros. */
     void runOnce() {
         Instant now = clock.instant();
-        for (UUID office : store.officesWithWork(now)) {
+        java.util.Set<UUID> offices = new java.util.LinkedHashSet<>(store.officesWithWork(now));
+        offices.addAll(retentionStore.officesWithRetentionWork(now));
+        for (UUID office : offices) {
             try {
                 processOffice(office);
             } catch (RuntimeException e) {
                 LOG.error("Falha ao processar as notificacoes do escritorio {}", office, e);
             }
         }
+        retention.purgeDue();
     }
 
     void processOffice(UUID office) {
         TenantContext.runAs(EscritorioId.of(office), () -> {
-            sendDueReminders(office);
-            queueDailySummary(office);
+            // escritorio cancelado so exporta: nada de lembretes, resumo ou recorrencia
+            if (!retention.isCancelled(office)) {
+                sendDueReminders(office);
+                queueDailySummary(office);
+                recurrence.run(office);
+            }
+            retention.run(office);
             sendQueue(office);
-            recurrence.run(office);
         });
     }
 
@@ -157,14 +168,15 @@ class NotificationEngine {
         }
 
         ZoneId zone = requests.officeZone(office);
+        ReminderStore.Window window = store.officeWindow(office);
         ZonedDateTime local = now.atZone(zone);
         LocalDate day = local.toLocalDate();
         boolean businessDay = calendar.isBusinessDay(day);
         int hour = local.getHour();
-        if (!businessDay || hour < BusinessCalendar.WINDOW_START_HOUR || hour >= BusinessCalendar.WINDOW_END_HOUR) {
-            LocalDate next = businessDay && hour < BusinessCalendar.WINDOW_START_HOUR ? day : calendar.onOrAfter(day.plusDays(1));
-            store.rescheduleReminder(office, reminder.id(), ReminderPlanner.nineAm(next, zone), reminder.tentativas(),
-                    "FORA_DA_JANELA");
+        if (!businessDay || hour < window.start() || hour >= window.end()) {
+            LocalDate next = businessDay && hour < window.start() ? day : calendar.onOrAfter(day.plusDays(1));
+            store.rescheduleReminder(office, reminder.id(), ReminderPlanner.sendAt(next, zone, window.sendHour()),
+                    reminder.tentativas(), "FORA_DA_JANELA");
             return;
         }
 
@@ -190,7 +202,8 @@ class NotificationEngine {
             if (reminder.programadoPara().isBefore(now.minus(WEEK))) {
                 store.finishReminder(office, reminder.id(), "PULADO", "LIMITE_SEMANAL", now);
             } else {
-                store.rescheduleReminder(office, reminder.id(), ReminderPlanner.nineAm(calendar.onOrAfter(day.plusDays(1)), zone),
+                store.rescheduleReminder(office, reminder.id(),
+                        ReminderPlanner.sendAt(calendar.onOrAfter(day.plusDays(1)), zone, window.sendHour()),
                         reminder.tentativas(), "LIMITE_SEMANAL");
             }
             return;
@@ -274,7 +287,7 @@ class NotificationEngine {
         tx.executeWithoutResult(status -> {
             ZoneId zone = requests.officeZone(office);
             ZonedDateTime local = clock.instant().atZone(zone);
-            if (local.getHour() < BusinessCalendar.WINDOW_START_HOUR) {
+            if (local.getHour() < store.officeWindow(office).start()) {
                 return;
             }
             LocalDate day = local.toLocalDate();
@@ -342,6 +355,22 @@ class NotificationEngine {
                         : texts.completed(user.email(), user.nome(), request.clienteNome(), request.titulo(), requestLink(request.id()))
                                 .withSender(officeName + " (Coleta)", null);
             }
+            case "AVISO_RETENCAO": {
+                RetentionStore.Due due = shipment.solicitacaoId() == null ? null : requestDue(office, shipment.solicitacaoId());
+                return due == null ? null
+                        : texts.retentionWarning(user.email(), user.nome(), due.clienteNome(), due.titulo(), due.apagarEm(),
+                                retentionDays(office), requestLink(due.id())).withSender(officeName + " (Coleta)", null);
+            }
+            case "AVISO_CANCELAMENTO": {
+                RetentionStore.Cancellation cancellation = retentionStore.cancellation(office).orElse(null);
+                if (cancellation == null) {
+                    return null; // o escritorio foi reativado: o aviso perdeu o sentido
+                }
+                String settings = urls.officeUrl().replaceAll("/$", "") + "/configuracoes";
+                boolean finalWarning = cancellation.exclusaoEm().isBefore(clock.instant().plus(java.time.Duration.ofDays(8)));
+                return texts.cancellation(user.email(), user.nome(), officeName, cancellation.exclusaoEm(), settings, finalWarning)
+                        .withSender(officeName + " (Coleta)", null);
+            }
             case "ALERTA_CONTADOR": {
                 RequestStore.RequestRow request = requests.findRequest(office, shipment.solicitacaoId()).orElse(null);
                 return request == null ? null
@@ -351,6 +380,16 @@ class NotificationEngine {
             default:
                 return null;
         }
+    }
+
+    private RetentionStore.Due requestDue(UUID office, UUID requestId) {
+        return requests.findRequest(office, requestId)
+                .map(r -> new RetentionStore.Due(r.id(), r.titulo(), r.clienteNome(), requests.retentionDate(office, requestId), null))
+                .orElse(null);
+    }
+
+    private int retentionDays(UUID office) {
+        return requests.retentionDays(office);
     }
 
     private String requestLink(UUID requestId) {

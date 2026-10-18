@@ -2,7 +2,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { Icon } from '@design/icon';
 import { PublicItem } from './api';
-import { daysUntil, formatDate, plural } from './format';
+import { daysUntil, formatDate, plural, retentionNote } from './format';
 import { Session, isProvided } from './session';
 import { greeting, itemIcon, itemSub, itemTone } from './status';
 
@@ -29,6 +29,7 @@ import { greeting, itemIcon, itemSub, itemTone } from './status';
           <app-icon [name]="due.icon" [size]="18" />{{ due.text }}
         </p>
       }
+      <p class="story__note"><app-icon name="lock" [size]="14" />{{ retention() }}</p>
 
       <div
         class="an-progress"
@@ -204,6 +205,11 @@ export class Summary {
     return sent === 0
       ? `${view.escritorioNome} precisa de algumas informações de ${view.clienteNome}. É um item de cada vez e leva poucos minutos.`
       : `Obrigado pelo que já enviou! Falta pouco para ${view.escritorioNome} ter tudo.`;
+  });
+
+  protected readonly retention = computed(() => {
+    const view = this.session.view();
+    return view ? retentionNote(view) : '';
   });
 
   protected readonly deadline = computed(() => {

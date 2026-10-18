@@ -61,7 +61,7 @@ class RecurrenceService {
         EscritorioId officeId = EscritorioId.of(office);
         ZoneId zone = tx.execute(status -> requestStore.officeZone(office));
         ZonedDateTime local = clock.instant().atZone(zone);
-        if (local.getHour() < BusinessCalendar.WINDOW_START_HOUR) {
+        if (local.getHour() < store.officeWindow(office).start()) {
             return;
         }
         LocalDate today = local.toLocalDate();

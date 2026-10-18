@@ -125,6 +125,19 @@ public final class ApiClient {
         }
     }
 
+    /** GET que devolve o corpo como fluxo, para ler respostas grandes (ZIP) sem carregar tudo na memoria do teste. */
+    public HttpResponse<java.io.InputStream> getStream(String path) {
+        try {
+            return http.send(HttpRequest.newBuilder(URI.create(baseUrl + path)).GET().build(),
+                    HttpResponse.BodyHandlers.ofInputStream());
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
+        }
+    }
+
     public String cookie(String name) {
         return cookies.getCookieStore().getCookies().stream()
                 .filter(c -> c.getName().equals(name)).map(HttpCookie::getValue).findFirst().orElse(null);

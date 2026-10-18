@@ -1,6 +1,13 @@
 const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 const plain = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
+/** Quanto tempo o escritório guarda o que a pessoa enviar (e quando apaga), dito com todas as letras. */
+export function retentionNote(view: { arquivosApagados: boolean; apagarEm: string | null; retencaoDias: number }): string {
+  if (view.arquivosApagados) return 'Os arquivos deste pedido já foram apagados pelo prazo de retenção do escritório.';
+  if (view.apagarEm) return `Os arquivos que você enviar ficam guardados até ${formatDate(view.apagarEm.slice(0, 10))} e depois são apagados.`;
+  return `Os arquivos que você enviar são apagados ${view.retencaoDias} dias depois da conclusão do pedido.`;
+}
+
 export function formatMoney(value: number): string {
   return money.format(value);
 }

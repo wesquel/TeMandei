@@ -169,6 +169,21 @@ public interface FileStorageContract {
     }
 
     @Test
+    default void putCreatesOrReplacesASmallObjectFromInsideTheServer() throws IOException {
+        String key = StorageKeys.newKey();
+        storage().put(key, SAMPLE);
+        try (InputStream in = storage().open(key)) {
+            assertThat(in.readAllBytes()).isEqualTo(SAMPLE);
+        }
+        byte[] other = "outro conteúdo".getBytes(StandardCharsets.UTF_8);
+        storage().put(key, other);
+        try (InputStream in = storage().open(key)) {
+            assertThat(in.readAllBytes()).isEqualTo(other);
+        }
+        storage().delete(key);
+    }
+
+    @Test
     default void replaceFailsForAnObjectThatDoesNotExist() {
         assertThatThrownBy(() -> storage().replace(StorageKeys.newKey(), SAMPLE)).isInstanceOf(RuntimeException.class);
     }

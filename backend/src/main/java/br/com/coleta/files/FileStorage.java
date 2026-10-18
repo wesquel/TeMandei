@@ -35,6 +35,12 @@ public interface FileStorage {
      */
     void replace(String key, byte[] content);
 
+    /**
+     * Grava um objeto pequeno que ja esta na memoria do servidor (por exemplo, o logo do escritorio), criando-o ou
+     * trocando o que existe. Arquivos dos clientes nunca passam por aqui: eles sobem por URL assinada.
+     */
+    void put(String key, byte[] content);
+
     void delete(String key);
 
     record SignedUrl(URI url, Instant expiresAt, Map<String, String> requiredHeaders) {

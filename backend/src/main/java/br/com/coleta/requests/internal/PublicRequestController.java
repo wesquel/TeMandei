@@ -35,6 +35,16 @@ class PublicRequestController {
         return service.view(token);
     }
 
+    /** O logo do escritorio, carregado so depois da pagina (nao pesa na primeira tela). Imagem ja recodificada pelo servidor. */
+    @GetMapping("/logo")
+    ResponseEntity<byte[]> logo(@PathVariable String token) {
+        PublicRequestService.Logo logo = service.logo(token);
+        return ResponseEntity.ok().contentType(org.springframework.http.MediaType.parseMediaType(logo.contentType()))
+                .header("X-Content-Type-Options", "nosniff")
+                .header("Cache-Control", "private, max-age=300")
+                .body(logo.bytes());
+    }
+
     @PostMapping("/itens/{itemId}/envios")
     ResponseEntity<UploadStarted> startUpload(@PathVariable String token, @PathVariable UUID itemId,
                                               @Valid @RequestBody StartUploadInput body, HttpServletRequest request) {

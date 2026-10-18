@@ -78,11 +78,29 @@ interface Aviso {
               }
               <span [class]="'an-badge an-badge-dotted ' + classeSolicitacao()">{{ 'solicitacoes.status.' + s.status | transloco }}</span>
             </span>
-            <button class="an-btn an-btn-md an-btn-secondary" type="button" (click)="abrirHistorico()">
-              <app-icon name="history" [size]="18" />{{ 'solicitacao.historico' | transloco }}
-            </button>
+            <div class="header-actions">
+              <a class="an-btn an-btn-md an-btn-secondary" [href]="'/api/solicitacoes/' + s.id + '/zip'" download>
+                <app-icon name="download" [size]="18" />{{ 'solicitacao.baixarZip' | transloco }}
+              </a>
+              <a class="an-btn an-btn-md an-btn-secondary" [href]="'/api/solicitacoes/' + s.id + '/protocolo.pdf'" download>
+                <app-icon name="description" [size]="18" />{{ 'solicitacao.protocolo' | transloco }}
+              </a>
+              <button class="an-btn an-btn-md an-btn-secondary" type="button" (click)="abrirHistorico()">
+                <app-icon name="history" [size]="18" />{{ 'solicitacao.historico' | transloco }}
+              </button>
+            </div>
           </div>
         </header>
+
+        @if (s.arquivosApagadosEm) {
+          <p class="an-alert an-alert-info" role="status">
+            {{ 'solicitacao.arquivosApagados' | transloco: { data: (s.arquivosApagadosEm | date: 'dd/MM/yyyy') } }}
+          </p>
+        } @else if (s.apagarEm) {
+          <p class="an-alert an-alert-info" role="status">
+            {{ 'solicitacao.arquivosSeraoApagados' | transloco: { data: (s.apagarEm | date: 'dd/MM/yyyy') } }}
+          </p>
+        }
 
         @if (encerrada()) {
           <div class="done-banner done-banner--info" role="status">

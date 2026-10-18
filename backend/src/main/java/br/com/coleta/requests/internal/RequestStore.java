@@ -99,6 +99,46 @@ class RequestStore {
                 .query(String.class).optional().orElse("");
     }
 
+    /** Arquivo para o protocolo: tambem os que a retencao ja apagou (ficam o nome, o tamanho e o hash). */
+    record ProtocolFile(UUID itemId, String nome, String tipo, long tamanho, String sha256, Instant concluidoEm,
+                        Instant apagadoEm, UUID duplicadoDe) {
+    }
+
+    List<ProtocolFile> protocolFiles(UUID office, UUID requestId) {
+        return jdbc.sql("""
+                        select item_id, nome_original, tipo, tamanho, sha256, concluido_em, apagado_em, duplicado_de from arquivo
+                        where solicitacao_id = :s and escritorio_id = :e and concluido_em is not null
+                        order by concluido_em, criado_em""")
+                .param("s", requestId).param("e", office)
+                .query((rs, n) -> new ProtocolFile(rs.getObject("item_id", UUID.class), rs.getString("nome_original"),
+                        rs.getString("tipo"), rs.getLong("tamanho"), rs.getString("sha256"),
+                        instant(rs.getObject("concluido_em", OffsetDateTime.class)),
+                        instant(rs.getObject("apagado_em", OffsetDateTime.class)), rs.getObject("duplicado_de", UUID.class)))
+                .list();
+    }
+
+    /** {chave, tipo} do logo, ou nulo se o escritorio nao tem. */
+    String[] logoInfo(UUID office) {
+        return jdbc.sql("select logo_chave, logo_tipo from escritorio where id = :e and logo_chave is not null").param("e", office)
+                .query((rs, n) -> new String[] {rs.getString(1), rs.getString(2)}).optional().orElse(null);
+    }
+
+    String logoKey(UUID office) {
+        return jdbc.sql("select logo_chave from escritorio where id = :e").param("e", office).query(String.class).optional()
+                .orElse(null);
+    }
+
+    int retentionDays(UUID office) {
+        return jdbc.sql("select dias_retencao from escritorio where id = :id").param("id", office)
+                .query(Integer.class).optional().orElse(90);
+    }
+
+    Instant retentionDate(UUID office, UUID requestId) {
+        return jdbc.sql("select apagar_em from solicitacao where id = :s and escritorio_id = :e")
+                .param("s", requestId).param("e", office)
+                .query((rs, n) -> instant(rs.getObject(1, OffsetDateTime.class))).optional().orElse(null);
+    }
+
     ZoneId officeZone(UUID office) {
         String zone = jdbc.sql("select fuso from escritorio where id = :id").param("id", office)
                 .query(String.class).optional().orElse("America/Sao_Paulo");
@@ -267,11 +307,11 @@ class RequestStore {
                 .param("id", itemId).param("e", office).update();
     }
 
-    void concludeRequest(UUID office, UUID id) {
+    void concludeRequest(UUID office, UUID id, Instant now) {
         jdbc.sql("""
-                        update solicitacao set status = 'CONCLUIDA', concluida_em = now(), atualizado_em = now()
+                        update solicitacao set status = 'CONCLUIDA', concluida_em = :agora, atualizado_em = now()
                         where id = :id and escritorio_id = :e""")
-                .param("id", id).param("e", office).update();
+                .param("agora", OffsetDateTime.ofInstant(now, ZoneOffset.UTC)).param("id", id).param("e", office).update();
     }
 
     Optional<FileRow> findFileInRequest(UUID office, UUID requestId, UUID fileId) {

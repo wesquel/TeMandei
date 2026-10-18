@@ -147,6 +147,18 @@ class AuthService {
      * Desativa o 2FA. Exige a senha E um segundo fator valido (codigo do aplicativo ou de recuperacao),
      * para que uma sessao esquecida aberta nao consiga enfraquecer a conta.
      */
+    /** Confirma a senha de quem esta logado antes de uma acao grave (por exemplo, cancelar o escritorio). Conta nos bloqueios. */
+    void requirePassword(AuthenticatedUser principal, String password) {
+        Instant now = clock.instant();
+        UserRecord user = loadUser(principal);
+        if (user.lockedAt(now)) {
+            throw new AccountLockedException(Duration.between(now, user.bloqueadoAte()));
+        }
+        if (!hasher.matches(password, user.senhaHash())) {
+            throw failedAttempt(user, now, new IncorrectPasswordException());
+        }
+    }
+
     void disableTwoFactor(AuthenticatedUser principal, String password, String code) {
         Instant now = clock.instant();
         UserRecord user = loadUser(principal);

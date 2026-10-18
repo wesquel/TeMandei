@@ -36,6 +36,7 @@ export interface PublicItem {
 
 export interface PublicRequest {
   escritorioNome: string;
+  escritorioTemLogo: boolean;
   titulo: string;
   prazo: string;
   status: 'ABERTA' | 'PARCIAL' | 'COMPLETA' | 'CONCLUIDA';
@@ -44,6 +45,10 @@ export interface PublicRequest {
   progresso: { obrigatoriosConcluidos: number; obrigatoriosTotal: number; itensConcluidos: number; itensTotal: number };
   itens: PublicItem[];
   limites: { tamanhoMaximoBytes: number; extensoes: string[]; arquivosPorItem: number };
+  /** Retenção do escritório: dias, data em que os arquivos deste pedido serão apagados e se já foram. */
+  retencaoDias: number;
+  apagarEm: string | null;
+  arquivosApagados: boolean;
 }
 
 export interface AnswerBody {

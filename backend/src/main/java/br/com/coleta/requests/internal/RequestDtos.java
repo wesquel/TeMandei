@@ -79,7 +79,9 @@ record EventView(String tipo, String ator, Instant criadoEm, String atorNome, Ma
 record RequestView(UUID id, String titulo, LocalDate prazo, String status, boolean atrasada, UUID clienteId, String clienteNome,
                    UUID contatoId, String contatoNome, Instant criadoEm, Instant completaEm, boolean linkAtivo,
                    Instant linkExpiraEm, Progress progresso, List<ItemView> itens, List<EventView> eventos,
-                   boolean lembretesPausados, List<ReminderView> lembretes) {
+                   boolean lembretesPausados, List<ReminderView> lembretes,
+                   /** Quando os arquivos serao apagados pela retencao (nulo se ja foram) e quando foram. */
+                   Instant apagarEm, Instant arquivosApagadosEm) {
 }
 
 /** Um passo da sequencia de lembretes: quando sai (ou saiu) e em que pe esta. */
@@ -119,8 +121,11 @@ record PublicItemView(UUID id, int ordem, String titulo, String instrucao, Strin
 record UploadLimits(long tamanhoMaximoBytes, List<String> extensoes, int arquivosPorItem) {
 }
 
-record PublicRequestView(String escritorioNome, String titulo, LocalDate prazo, String status, String clienteNome,
-                         String contatoNome, Progress progresso, List<PublicItemView> itens, UploadLimits limites) {
+record PublicRequestView(String escritorioNome, boolean escritorioTemLogo, String titulo, LocalDate prazo, String status,
+                         String clienteNome, String contatoNome, Progress progresso, List<PublicItemView> itens,
+                         UploadLimits limites,
+                         /** Dias de retencao do escritorio e a data em que os arquivos desta solicitacao serao apagados. */
+                         int retencaoDias, Instant apagarEm, boolean arquivosApagados) {
 }
 
 record UploadTarget(String url, String metodo, Map<String, String> cabecalhos, Instant expiraEm) {

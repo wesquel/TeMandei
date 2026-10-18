@@ -17,6 +17,9 @@ public interface OfficeUsers {
     /** Quem quer o resumo diario das 8h. */
     List<UserContact> forDailySummary(EscritorioId escritorioId);
 
+    /** Administradores: recebem o que nao pode ser silenciado (apagar arquivos, cancelamento). */
+    List<UserContact> admins(EscritorioId escritorioId);
+
     Optional<UserContact> find(EscritorioId escritorioId, UUID userId);
 
     record UserContact(UUID id, String nome, String email) {

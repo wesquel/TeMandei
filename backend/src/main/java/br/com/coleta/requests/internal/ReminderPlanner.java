@@ -33,6 +33,17 @@ final class ReminderPlanner {
     }
 
     static List<Planned> plan(List<Step> steps, Instant now, ZoneId zone, LocalDate deadline, BusinessCalendar calendar) {
+        return plan(steps, now, zone, deadline, calendar, BusinessCalendar.WINDOW_START_HOUR, BusinessCalendar.WINDOW_END_HOUR);
+    }
+
+    /** O horario de envio e as 9h, ajustado para dentro da janela do escritorio (inicio inclusive, fim exclusive). */
+    static int sendHour(int windowStart, int windowEnd) {
+        return Math.max(windowStart, Math.min(SEND_HOUR, windowEnd - 1));
+    }
+
+    static List<Planned> plan(List<Step> steps, Instant now, ZoneId zone, LocalDate deadline, BusinessCalendar calendar,
+                              int windowStart, int windowEnd) {
+        int sendHour = sendHour(windowStart, windowEnd);
         ZonedDateTime local = now.atZone(zone);
         LocalDate today = local.toLocalDate();
         Set<LocalDate> usedDays = new HashSet<>();
@@ -45,19 +56,19 @@ final class ReminderPlanner {
             boolean beforeDeadline = step.ref().equals("PRAZO") && step.dias() < 0;
             LocalDate day = beforeDeadline ? calendar.onOrBefore(base) : calendar.onOrAfter(base);
 
-            Instant at = nineAm(day, zone);
+            Instant at = sendAt(day, zone, sendHour);
             String skip = null;
             if (day.isBefore(today)) {
                 skip = "JA_PASSOU";
             } else if (day.equals(today)) {
                 int hour = local.getHour();
-                if (hour >= BusinessCalendar.WINDOW_START_HOUR && hour < BusinessCalendar.WINDOW_END_HOUR) {
+                if (hour >= windowStart && hour < windowEnd) {
                     at = now;
-                } else if (hour >= BusinessCalendar.WINDOW_END_HOUR) {
+                } else if (hour >= windowEnd) {
                     if (initial) {
-                        // o primeiro aviso nao se perde por ter criado a solicitacao depois das 20h: sai no proximo dia util
+                        // o primeiro aviso nao se perde por ter criado a solicitacao depois do horario: sai no proximo dia util
                         day = calendar.onOrAfter(today.plusDays(1));
-                        at = nineAm(day, zone);
+                        at = sendAt(day, zone, sendHour);
                     } else {
                         skip = "JA_PASSOU";
                     }
@@ -72,7 +83,7 @@ final class ReminderPlanner {
         return out;
     }
 
-    static Instant nineAm(LocalDate day, ZoneId zone) {
-        return day.atTime(LocalTime.of(SEND_HOUR, 0)).atZone(zone).toInstant();
+    static Instant sendAt(LocalDate day, ZoneId zone, int hour) {
+        return day.atTime(LocalTime.of(hour, 0)).atZone(zone).toInstant();
     }
 }

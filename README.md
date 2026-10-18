@@ -28,12 +28,14 @@ docs/adr/    Decisões de arquitetura
 
 JDK 25 (`JAVA_HOME`), Maven 3.9+, Node 24+, Docker Desktop **ligado**, `make`.
 
-## Testar localmente (estado da semana 5)
+## Testar localmente (estado da semana 6)
 
 Até a semana 3 o sistema entrega: **cadastro, login com sessão, 2FA opcional e isolamento entre escritórios (RLS)**
 (semana 1); **equipe por convite, clientes com contatos, importação de planilha CSV e modelos de solicitação**
 (semana 2); e **solicitações com link para o cliente final, envio de arquivos por URL assinada e a página do cliente
-no celular** (semana 3); e **validação dos arquivos pelo conteúdo, aceitar e pedir correção, concluir, download auditado e o painel "Hoje"** (semana 4); e **lembretes automáticos por e-mail, avisos ao escritório, resumo das 8h, e-mail que devolve e recorrência mensal** (semana 5).
+no celular** (semana 3); e **validação dos arquivos pelo conteúdo, aceitar e pedir correção, concluir, download auditado e o painel "Hoje"** (semana 4); e **lembretes automáticos por e-mail, avisos ao escritório, resumo das 8h, e-mail que devolve e recorrência mensal** (semana 5);
+e **ZIP e protocolo em PDF, retenção dos arquivos, configurações do escritório (logo, horário dos lembretes) e cancelamento com
+exclusão total** (semana 6).
 
 ### 1. Subir tudo
 
@@ -162,6 +164,22 @@ Com `make demo` feito (ou uma solicitação sua):
 Para ver a sequência andando sem esperar dias, rode o teste com relógio acelerado:
 `mvn -f backend/pom.xml test -Dtest=ReminderFlowIntegrationTest`.
 
+### 2f. Percorrer exportação, retenção e configurações (semana 6)
+
+1. **Exportar:** na tela da solicitação, **Baixar ZIP** (pasta `Cliente / AAAA-MM Título`, arquivos como `01 Extrato.pdf`, mais
+   `00 Respostas.txt`) e **Protocolo (PDF)** (pedido, itens e o que chegou, lembretes e linha do tempo). Os dois ficam no histórico.
+2. **Configurações** (menu): nome, fuso, **horário dos lembretes**, nome do remetente e "respostas vão para", **retenção** (7 a
+   3650 dias) e **logo** (PNG/JPG até 512 KB). O logo aparece na página do cliente e no protocolo. Mudar a retenção recalcula a data
+   em que os arquivos de cada solicitação serão apagados (aviso azul no topo da solicitação).
+3. **Retenção:** 7 dias antes de apagar, os administradores recebem um e-mail; no dia, os arquivos saem do disco e do banco, mas o
+   protocolo, o histórico e as respostas permanecem. Para ver sem esperar: `mvn -f backend/pom.xml test -Dtest=LifecycleIntegrationTest`
+   (relógio acelerado).
+4. **Cancelar o escritório** (Configurações, só administrador, pede a senha): 30 dias para exportar; nesse período não dá para criar
+   solicitações e os lembretes param. **Reativar** desfaz. Depois dos 30 dias o job apaga tudo, inclusive a trilha de eventos e os
+   arquivos (ADR 0023).
+5. **ZIP grande:** `mvn -f backend/pom.xml test -Dtest=ZipMemoryIntegrationTest` gera 300 MB e confere que o servidor não os
+   carrega na memória.
+
 ### 2d. Ver a landing page
 
 ```
@@ -195,11 +213,11 @@ para o Angular. Em Network, nenhuma requisição vai a domínio externo (as font
 ### 4. Testes automáticos
 
 ```
-make check      # backend (240 testes: arquitetura, TOTP, RLS, clientes, modelos, solicitações, armazenamento e
+make check      # backend (258 testes: arquitetura, TOTP, RLS, clientes, modelos, solicitações, armazenamento e
                 # limite de requisições; sobe um Postgres em contêiner, então precisa do Docker) + build de produção
                 # dos dois frontends
-make e2e        # cinco fluxos no navegador (conta e 2FA, painel, solicitações com a página do cliente e revisão, lembretes e
-                # recorrências, landing); precisa de
+make e2e        # seis fluxos no navegador (conta e 2FA, painel, solicitações com a página do cliente e revisão, lembretes e
+                # recorrências, ZIP/retenção/configurações, landing); precisa de
                 # make up, make backend e make fronts
 make measure    # mede a página do cliente (build de produção, 4G/3G lento, CPU 4x); falha se passar do orçamento
 make secrets    # procura segredos no histórico e nos arquivos (gitleaks via Docker)
@@ -229,4 +247,4 @@ que exigem `EscritorioId` (ou `@SystemScope`). Cada regra tem um teste que prova
 
 ## Estado atual
 
-Semanas 0 a 5 concluídas. Veja o que falta em [TAREFAS_POR_SEMANA.md](TAREFAS_POR_SEMANA.md).
+Semanas 0 a 6 concluídas. Veja o que falta em [TAREFAS_POR_SEMANA.md](TAREFAS_POR_SEMANA.md).
