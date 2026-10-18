@@ -40,7 +40,9 @@ for (const [family, weights] of fontFaces) {
   }
 }
 css += readFileSync(join(design, 'anil', 'components.css'), 'utf8') + '\n';
-css += readFileSync(join(design, 'anil', 'extensions.css'), 'utf8');
+css += readFileSync(join(design, 'anil', 'extensions.css'), 'utf8') + '\n';
+// a landing usa partes do que antes era um arquivo só (alertas, marca, etiquetas): carrega o do painel também
+css += readFileSync(join(design, 'anil', 'office.css'), 'utf8');
 writeFileSync(join(dist, 'assets', 'design.css'), css);
 cpSync(join(design, 'anil', 'theme-init.js'), join(dist, 'theme-init.js'));
 

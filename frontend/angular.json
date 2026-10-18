@@ -66,6 +66,7 @@
               "node_modules/@fontsource/roboto-mono/latin-500.css",
               "shared/design/anil/components.css",
               "shared/design/anil/extensions.css",
+              "shared/design/anil/office.css",
               "projects/office-app/src/styles.scss"
             ],
             "allowedCommonJsDependencies": [
