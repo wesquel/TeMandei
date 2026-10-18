@@ -148,16 +148,16 @@ Detalhamento de `PLANO_DESENVOLVIMENTO.md`, com as 9 decisões fechadas. As hora
 
 ## Semana 7 — Cobrança simulada e painel do operador (≈ 25,5 h)
 
-- [ ] **7.1** (1,5) Migrações `assinatura` e `plano` (limites por plano em tabela).
-- [ ] **7.2** (4) `FakeGateway`: criar assinatura, trial de 14 dias, pagamento aprovado, falha, atraso, cancelamento.
-- [ ] **7.3** (3) Webhooks assinados com idempotência pelo `id` do evento e tolerância a campos novos. Receber, gravar, responder 200 e processar de forma assíncrona.
-- [ ] **7.4** (3,5) Simulações do comportamento real do Asaas: entrega "pelo menos uma vez", eventos fora de ordem (`OVERDUE` antes de `CONFIRMED`), fila pausada após falhas seguidas, job de **reconciliação**.
-- [ ] **7.5** (1) Eventos simulados de nota fiscal (`INVOICE_AUTHORIZED` e `INVOICE_ERROR`).
-- [ ] **7.6** (2) Estados `trial/ativa/atrasada/cancelada`, bloqueio por inadimplência (atrasada volta a ativa ao pagar), gatilho do cancelamento (6.4).
-- [ ] **7.7** (3) Limites por plano: clientes ativos (decisão 5), usuários e armazenamento; avisos a 80% e 100%, tolerância de 10%, bloqueio só para clientes novos no mês.
-- [ ] **7.8** (3) Telas: assinatura, uso ("112 de 150"), troca de plano e tela de simulação do `FakeGateway`.
-- [ ] **7.9** (3) Painel do operador com o papel de sistema: escritórios, assinaturas, uso, erros e funil, **sem acesso a conteúdo**.
-- [ ] **7.10** (1,5) Páginas legais do app (rascunho até o advogado): Termos, Privacidade, DPA, suboperadores, retenção e segurança, **sem prometer antivírus**.
+- [x] **7.1** (1,5) Migrações `assinatura` e `plano` (limites por plano em tabela). — *feito: V13 (também `assinatura_evento`, `uso_aviso`, `evento_gateway` e as tabelas do simulador)*
+- [x] **7.2** (4) `FakeGateway`: criar assinatura, trial de 14 dias, pagamento aprovado, falha, atraso, cancelamento. — *feito: `FakeGateway` + `FakeGatewayControl`; trial como primeira cobrança vencendo em 14 dias*
+- [x] **7.3** (3) Webhooks assinados com idempotência pelo `id` do evento e tolerância a campos novos. Receber, gravar, responder 200 e processar de forma assíncrona. — *feito: HMAC com janela de 5 min; caixa de entrada `evento_gateway`; job processa um evento por transação*
+- [x] **7.4** (3,5) Simulações do comportamento real do Asaas: entrega "pelo menos uma vez", eventos fora de ordem (`OVERDUE` antes de `CONFIRMED`), fila pausada após falhas seguidas, job de **reconciliação**. — *feito: `SubscriptionRules` decide pelo instante do evento (todas as 720 ordens testadas); fila pausa após 5 falhas; reconciliação recupera o estado*
+- [x] **7.5** (1) Eventos simulados de nota fiscal (`INVOICE_AUTHORIZED` e `INVOICE_ERROR`). — *feito: gravados no histórico, sem mudar o estado*
+- [x] **7.6** (2) Estados `trial/ativa/atrasada/cancelada`, bloqueio por inadimplência (atrasada volta a ativa ao pagar), gatilho do cancelamento (6.4). — *feito: atrasada/cancelada só leem e exportam; cancelar no gateway inicia os 30 dias e cancelar o escritório cancela a assinatura*
+- [x] **7.7** (3) Limites por plano: clientes ativos (decisão 5), usuários e armazenamento; avisos a 80% e 100%, tolerância de 10%, bloqueio só para clientes novos no mês. — *feito: `UsageService`/`PlanGuard`; também vale para usuários (com convites pendentes) e armazenamento*
+- [x] **7.8** (3) Telas: assinatura, uso ("112 de 150"), troca de plano e tela de simulação do `FakeGateway`.
+- [x] **7.9** (3) Painel do operador com o papel de sistema: escritórios, assinaturas, uso, erros e funil, **sem acesso a conteúdo**. — *feito: 4 consultas + tela `/operador`; teste com valores sentinela prova que não vaza conteúdo*
+- [x] **7.10** (1,5) Páginas legais do app (rascunho até o advogado): Termos, Privacidade, DPA, suboperadores, retenção e segurança, **sem prometer antivírus**. — *feito: seis documentos públicos em `/legal/...`, marcados como rascunho*
 
 **Pronto quando:** simular assinar, falhar pagamento, atrasar, pagar e cancelar altera o acesso corretamente; repetir ou embaralhar os webhooks não corrompe o estado.
 **[corte]** Painel do operador reduzido a 3 consultas (7.9).

@@ -1,0 +1,107 @@
+package br.com.coleta.billing.internal;
+
+import java.time.Instant;
+import java.util.Map;
+
+import br.com.coleta.billing.PaymentGateway.EventTypes;
+import br.com.coleta.billing.PaymentGateway.SubscriptionState;
+
+/**
+ * Regras de estado da assinatura, sem banco: dado o estado atual e um evento do gateway, diz o que fazer. O gateway entrega "pelo
+ * menos uma vez" e sem ordem garantida (um {@code PAYMENT_OVERDUE} pode chegar depois do {@code PAYMENT_CONFIRMED} que o desfez),
+ * entao o que vale e o INSTANTE em que o evento ocorreu, nao a ordem de chegada:
+ * <ul>
+ *   <li>evento mais antigo que o que definiu o estado atual e ignorado (fora de ordem);</li>
+ *   <li>empate de instante: pagamento confirmado vence atraso;</li>
+ *   <li>cancelada e definitivo: nada reabre a assinatura;</li>
+ *   <li>cancelamento pelo gateway vale mesmo chegando atrasado (nao ha como "desfazer" um cancelamento).</li>
+ * </ul>
+ * Com isso, qualquer ordem de chegada dos mesmos eventos termina no mesmo estado (propriedade testada).
+ */
+final class SubscriptionRules {
+
+    static final String TRIAL = "TRIAL";
+    static final String ACTIVE = "ATIVA";
+    static final String LATE = "ATRASADA";
+    static final String CANCELED = "CANCELADA";
+
+    private static final Map<String, Integer> TIE_RANK = Map.of(
+            EventTypes.PAYMENT_OVERDUE, 1, EventTypes.PAYMENT_REFUSED, 1,
+            EventTypes.PAYMENT_CONFIRMED, 2, EventTypes.PAYMENT_RECEIVED, 2);
+
+    private SubscriptionRules() {
+    }
+
+    /** Resultado: o novo estado (nulo = nao muda) e o que registrar no historico. */
+    record Decision(String newStatus, String result, boolean advances) {
+
+        Decision(String newStatus, String result) {
+            this(newStatus, result, false);
+        }
+
+        boolean changes() {
+            return newStatus != null;
+        }
+
+        /** Grava o instante/tipo do evento mesmo sem mudar o estado (o evento mais novo tem que vencer os mais velhos que chegarem depois). */
+        boolean updatesClock() {
+            return newStatus != null || advances;
+        }
+    }
+
+    /**
+     * @param status      estado atual (TRIAL, ATIVA, ATRASADA, CANCELADA)
+     * @param stateAt     instante do evento que definiu o estado atual
+     * @param stateEvent  tipo desse evento (para desempatar); pode ser nulo
+     */
+    static Decision decide(String status, Instant stateAt, String stateEvent, String type, Instant occurredAt) {
+        switch (type) {
+            case EventTypes.INVOICE_AUTHORIZED:
+                return new Decision(null, "NOTA_EMITIDA");
+            case EventTypes.INVOICE_ERROR:
+                return new Decision(null, "ERRO_NOTA");
+            case EventTypes.SUBSCRIPTION_DELETED:
+                return CANCELED.equals(status) ? new Decision(null, "JA_CANCELADA") : new Decision(CANCELED, CANCELED);
+            case EventTypes.PAYMENT_CONFIRMED:
+            case EventTypes.PAYMENT_RECEIVED:
+                return move(status, stateAt, stateEvent, type, occurredAt, ACTIVE);
+            case EventTypes.PAYMENT_OVERDUE:
+            case EventTypes.PAYMENT_REFUSED:
+                return move(status, stateAt, stateEvent, type, occurredAt, LATE);
+            default:
+                return new Decision(null, "IGNORADO_TIPO_DESCONHECIDO");
+        }
+    }
+
+    private static Decision move(String status, Instant stateAt, String stateEvent, String type, Instant occurredAt, String target) {
+        if (CANCELED.equals(status)) {
+            return new Decision(null, "IGNORADO_CANCELADA");
+        }
+        if (stateAt != null) {
+            int order = occurredAt.compareTo(stateAt);
+            if (order < 0) {
+                return new Decision(null, "IGNORADO_FORA_DE_ORDEM");
+            }
+            if (order == 0 && stateEvent != null
+                    && TIE_RANK.getOrDefault(type, 0) <= TIE_RANK.getOrDefault(stateEvent, 0)) {
+                return new Decision(null, "IGNORADO_FORA_DE_ORDEM");
+            }
+        }
+        return target.equals(status) ? new Decision(null, "JA_" + target, true) : new Decision(target, target);
+    }
+
+    /** Estado do dominio a partir do que o gateway informa na consulta (reconciliacao). */
+    static String fromGateway(SubscriptionState state) {
+        return switch (state) {
+            case TRIAL -> TRIAL;
+            case ACTIVE -> ACTIVE;
+            case PAST_DUE -> LATE;
+            case CANCELED -> CANCELED;
+        };
+    }
+
+    /** Pode criar coisas novas? Trial e ativa podem; atrasada e cancelada so leem e exportam. */
+    static boolean writable(String status) {
+        return TRIAL.equals(status) || ACTIVE.equals(status);
+    }
+}

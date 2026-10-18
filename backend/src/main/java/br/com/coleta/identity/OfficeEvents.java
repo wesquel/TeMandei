@@ -15,6 +15,10 @@ public final class OfficeEvents {
     public record RetentionChanged(UUID officeId) {
     }
 
+    /** Escritorio recem-criado: a cobranca abre o trial de 14 dias. */
+    public record OfficeCreated(UUID officeId) {
+    }
+
     /** O administrador pediu o cancelamento: os administradores recebem o aviso dos 30 dias para exportar. */
     public record CancellationRequested(UUID officeId) {
     }

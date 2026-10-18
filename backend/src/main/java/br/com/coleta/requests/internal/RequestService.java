@@ -69,6 +69,7 @@ class RequestService {
     private final NoticeTexts notices;
     private final LinkTokens tokens;
     private final ReminderStore reminderStore;
+    private final br.com.coleta.billing.PlanGuard planGuard;
     private final RetentionStore retentionStore;
     private final BusinessCalendar calendar;
     private final TransactionTemplate tx;
@@ -78,11 +79,12 @@ class RequestService {
     RequestService(RequestStore store, RequestSupport support, ClientDirectory clients, TemplateCatalog templates,
                    ActiveClients activeClients, FileStorage storage, PublicUrls urls, EmailSender emailSender,
                    NoticeTexts notices, LinkTokens tokens, ReminderStore reminderStore, RetentionStore retentionStore,
-                   BusinessCalendar calendar,
+                   br.com.coleta.billing.PlanGuard planGuard, BusinessCalendar calendar,
                    PlatformTransactionManager txManager, Clock clock, JsonMapper json) {
         this.notices = notices;
         this.tokens = tokens;
         this.reminderStore = reminderStore;
+        this.planGuard = planGuard;
         this.retentionStore = retentionStore;
         this.calendar = calendar;
         this.store = store;
@@ -128,6 +130,8 @@ class RequestService {
 
             ZoneId zone = store.officeZone(office);
             LocalDate today = LocalDate.now(clock.withZone(zone));
+            // assinatura em dia e cota de clientes ativos do mes (so cliente novo no mes pode ser barrado)
+            planGuard.checkNewRequest(officeId, client.id(), YearMonth.from(today));
             LocalDate deadline = input.prazo() != null ? input.prazo() : today.plusDays(template.prazoPadraoDias());
             if (deadline.isBefore(today)) {
                 throw ApiException.badRequest("PRAZO_PASSADO", "O prazo não pode ser uma data que já passou.");

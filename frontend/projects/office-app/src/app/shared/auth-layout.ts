@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { Icon } from '@design/icon';
 import { TranslocoPipe } from '@jsverse/transloco';
 
@@ -19,7 +20,7 @@ export class AuthBrand {}
 /** Três promessas do produto, embaixo do cartão de entrada. */
 @Component({
   selector: 'app-auth-points',
-  imports: [Icon, TranslocoPipe],
+  imports: [Icon, RouterLink, TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="auth-points">
@@ -36,6 +37,10 @@ export class AuthBrand {}
         <span>{{ 'auth.marca.cobrar' | transloco }}</span>
       </div>
     </div>
+    <p class="auth-legal">
+      <a routerLink="/legal/termos">{{ 'legal.termos.titulo' | transloco }}</a>
+      <a routerLink="/legal/privacidade">{{ 'legal.privacidade.titulo' | transloco }}</a>
+    </p>
   `,
 })
 export class AuthPoints {}

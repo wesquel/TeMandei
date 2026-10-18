@@ -29,6 +29,18 @@ export const routes: Routes = [
     title: 'titulos.convite',
   },
 
+  // ----- sem login: documentos legais e painel do operador (que tem token proprio)
+  {
+    path: 'legal/:doc',
+    loadComponent: () => import('./pages/legal-page').then((m) => m.LegalPage),
+    title: 'titulos.legal',
+  },
+  {
+    path: 'operador',
+    loadComponent: () => import('./pages/operator-page').then((m) => m.OperatorPage),
+    title: 'titulos.operador',
+  },
+
   // ----- painel do contador (login completo), com o menu lateral
   {
     path: '',
@@ -81,6 +93,17 @@ export const routes: Routes = [
         path: 'modelos',
         loadComponent: () => import('./pages/templates-list-page').then((m) => m.TemplatesListPage),
         title: 'titulos.modelos',
+      },
+      {
+        path: 'assinatura',
+        loadComponent: () => import('./pages/subscription-page').then((m) => m.SubscriptionPage),
+        title: 'titulos.assinatura',
+      },
+      {
+        path: 'simulacao',
+        canActivate: [requireAdmin],
+        loadComponent: () => import('./pages/simulation-page').then((m) => m.SimulationPage),
+        title: 'titulos.simulacao',
       },
       {
         path: 'configuracoes',

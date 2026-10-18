@@ -54,9 +54,12 @@ class InviteService {
     private final PublicUrls urls;
     private final TransactionTemplate tx;
     private final Clock clock;
+    private final org.springframework.beans.factory.ObjectProvider<br.com.coleta.identity.InvitePolicy> policy;
 
     InviteService(InviteStore invites, UserStore users, PasswordHasher hasher, EmailSender emailSender,
-                  MessageSource messages, PublicUrls urls, PlatformTransactionManager txManager, Clock clock) {
+                  MessageSource messages, PublicUrls urls, PlatformTransactionManager txManager, Clock clock,
+                  org.springframework.beans.factory.ObjectProvider<br.com.coleta.identity.InvitePolicy> policy) {
+        this.policy = policy;
         this.invites = invites;
         this.users = users;
         this.hasher = hasher;
@@ -85,6 +88,10 @@ class InviteService {
     }
 
     Created invite(AuthenticatedUser admin, String email, Papel papel) {
+        // o plano limita os usuarios (inclusive convites pendentes); sem modulo de cobranca, nao ha o que perguntar
+        policy.ifAvailable(p -> TenantContext.runAs(br.com.coleta.shared.tenant.EscritorioId.of(admin.escritorioId()),
+                () -> tx.executeWithoutResult(status -> p.checkCanInvite(br.com.coleta.shared.tenant.EscritorioId.of(admin.escritorioId()),
+                        email.trim().toLowerCase(Locale.ROOT)))));
         String normalized = email.trim().toLowerCase(Locale.ROOT);
         Instant now = clock.instant();
         Instant expiresAt = now.plus(VALIDITY);

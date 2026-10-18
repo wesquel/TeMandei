@@ -14,12 +14,20 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 public final class SystemJdbc {
 
     private final JdbcClient client;
+    private final org.springframework.transaction.support.TransactionTemplate transaction;
 
     SystemJdbc(DataSource dataSource) {
         this.client = JdbcClient.create(dataSource);
+        this.transaction = new org.springframework.transaction.support.TransactionTemplate(
+                new org.springframework.jdbc.datasource.DataSourceTransactionManager(dataSource));
     }
 
     public JdbcClient client() {
         return client;
+    }
+
+    /** Transacao do papel de sistema (independente das transacoes por escritorio da aplicacao). */
+    public <T> T inTransaction(java.util.function.Supplier<T> action) {
+        return transaction.execute(status -> action.get());
     }
 }

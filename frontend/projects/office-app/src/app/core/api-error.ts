@@ -17,6 +17,9 @@ export function toApiError(error: unknown): ApiError {
     if (error.status === 0) {
       return { status: 0, code: 'SEM_CONEXAO', detail: 'Não foi possível conectar ao servidor. Verifique sua conexão.', campos: {} };
     }
+    if (error.status === 401) {
+      return { status: 401, code: 'NAO_AUTORIZADO', detail: 'Acesso não autorizado.', campos: {} };
+    }
     if (error.status === 403) {
       return { status: 403, code: 'PROIBIDO', detail: 'Sua sessão expirou. Entre novamente.', campos: {} };
     }

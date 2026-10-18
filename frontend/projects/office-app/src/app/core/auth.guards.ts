@@ -22,7 +22,7 @@ export const sessionExpiredInterceptor: HttpInterceptorFn = (request, next) => {
   const router = inject(Router);
   return next(request).pipe(
     catchError((error: unknown) => {
-      const isAuthCall = request.url.startsWith('/api/auth/');
+      const isAuthCall = request.url.startsWith('/api/auth/') || request.url.startsWith('/api/operador/');
       // senha errada numa confirmação (por exemplo, cancelar o escritório) também volta 401, mas a sessão continua valendo
       const wrongPassword = error instanceof HttpErrorResponse && (error.error as { code?: string } | null)?.code === 'SENHA_INCORRETA';
       if (error instanceof HttpErrorResponse && error.status === 401 && !isAuthCall && !wrongPassword && auth.status() !== 'ANONIMO') {

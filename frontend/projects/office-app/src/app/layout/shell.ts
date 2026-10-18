@@ -32,10 +32,14 @@ import { iniciais } from '../shared/formato';
             <a class="an-nav" routerLink="/equipe" routerLinkActive ariaCurrentWhenActive="page" #ativo_equipe="routerLinkActive">
               <app-icon name="group" [fill]="ativo_equipe.isActive" /><span>{{ 'nav.equipe' | transloco }}</span></a>
           }
+          <a class="an-nav" routerLink="/assinatura" routerLinkActive ariaCurrentWhenActive="page" #ativo_assinatura="routerLinkActive">
+            <app-icon name="credit_card" [fill]="ativo_assinatura.isActive" /><span>{{ 'nav.assinatura' | transloco }}</span></a>
           <a class="an-nav" routerLink="/configuracoes" routerLinkActive ariaCurrentWhenActive="page" #ativo_configuracoes="routerLinkActive">
             <app-icon name="settings" [fill]="ativo_configuracoes.isActive" /><span>{{ 'nav.configuracoes' | transloco }}</span></a>
           <a class="an-nav" routerLink="/seguranca" routerLinkActive ariaCurrentWhenActive="page" #ativo_seguranca="routerLinkActive">
             <app-icon name="verified_user" [fill]="ativo_seguranca.isActive" /><span>{{ 'nav.seguranca' | transloco }}</span></a>
+          <a class="an-nav" routerLink="/legal/termos" target="_blank" rel="noopener">
+            <app-icon name="gavel" /><span>{{ 'nav.legal' | transloco }}</span></a>
         </nav>
         <div class="user-card">
           <span class="avatar avatar--sm" aria-hidden="true">{{ iniciais(auth.usuario()?.nome) }}</span>

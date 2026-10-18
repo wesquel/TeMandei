@@ -24,6 +24,10 @@ public abstract class PostgresTestBase {
     /** Chave AES-256 so para testes (32 bytes em base64). */
     public static final String TEST_ENCRYPTION_KEY = "dGVzdC1rZXktb25seS1mb3ItdW5pdC10ZXN0cy0zMkI=";
 
+    /** Segredo da assinatura dos webhooks do gateway de pagamento e token do painel do operador, so para testes. */
+    public static final String TEST_WEBHOOK_SECRET = "segredo-de-teste-do-webhook-do-gateway";
+    public static final String TEST_OPERATOR_TOKEN = "token-de-teste-do-operador-0123456789";
+
     /** Segredo que deriva o token dos links dos clientes, so para testes. */
     public static final String TEST_LINK_SECRET = "segredo-de-teste-dos-links-0123456789-abcdef";
 
@@ -63,6 +67,9 @@ public abstract class PostgresTestBase {
         registry.add("coleta.identity.totp-encryption-key", () -> TEST_ENCRYPTION_KEY);
         registry.add("coleta.storage.signing-key", () -> TEST_SIGNING_KEY);
         registry.add("coleta.requests.link-secret", () -> TEST_LINK_SECRET);
+        registry.add("coleta.billing.webhook-secret", () -> TEST_WEBHOOK_SECRET);
+        registry.add("coleta.billing.fake.enabled", () -> "true");
+        registry.add("coleta.operator.token", () -> TEST_OPERATOR_TOKEN);
         // Papel do sistema (ignora o RLS): so os jobs usam, para descobrir quais escritorios tem trabalho.
         registry.add("coleta.system-db.url", PostgresTestBase::jdbcUrl);
         registry.add("coleta.system-db.username", () -> "coleta_system");

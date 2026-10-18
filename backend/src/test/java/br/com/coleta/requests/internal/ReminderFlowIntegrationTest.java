@@ -385,6 +385,21 @@ class ReminderFlowIntegrationTest extends PostgresTestBase {
         assertThat(deferred).isEqualTo(1);
     }
 
+    @Test
+    void aLateSubscriptionStopsTheRemindersButNotThePendingOnesFromComingBackWhenItIsPaid() {
+        Scenario s = scenario();
+        execute("update assinatura set status = 'ATRASADA' where escritorio_id = ?", s.officeId());
+
+        run(s);
+        assertThat(mailTo(s.clientEmail())).as("nenhum lembrete sai com a assinatura atrasada").isEmpty();
+        assertThat(states(s)).startsWith("1:PENDENTE");
+
+        // pagou: o proximo passo vencido sai
+        execute("update assinatura set status = 'ATIVA' where escritorio_id = ?", s.officeId());
+        run(s);
+        assertThat(mailTo(s.clientEmail())).hasSize(1);
+    }
+
     // ------------------------------------------------------------------------------- resumo diario
 
     @Test

@@ -41,6 +41,13 @@ public final class ApiClient {
         return send(HttpRequest.newBuilder(URI.create(baseUrl + path)).GET());
     }
 
+    /** GET com cabecalhos a escolha (por exemplo o token do operador). */
+    public Response getWithHeaders(String path, Map<String, String> headers) {
+        HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(baseUrl + path)).GET();
+        headers.forEach(request::header);
+        return send(request);
+    }
+
     public Response post(String path, Object body) {
         ensureCsrfCookie();
         return post(path, body, cookie("XSRF-TOKEN"));

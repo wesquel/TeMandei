@@ -62,6 +62,7 @@ class NotificationEngine {
     private final PublicUrls urls;
     private final RecurrenceService recurrence;
     private final RetentionService retention;
+    private final br.com.coleta.billing.PlanGuard planGuard;
     private final RetentionStore retentionStore;
     private final TransactionTemplate tx;
     private final Clock clock;
@@ -71,7 +72,7 @@ class NotificationEngine {
     NotificationEngine(ReminderStore store, RequestStore requests, RequestSupport support, ClientDirectory clients,
                        OfficeUsers officeUsers, NoticeTexts texts, LinkTokens tokens, BusinessCalendar calendar,
                        EmailSender sender, PublicUrls urls, RecurrenceService recurrence, RetentionService retention,
-                       RetentionStore retentionStore, PlatformTransactionManager txManager, Clock clock,
+                       br.com.coleta.billing.PlanGuard planGuard, RetentionStore retentionStore, PlatformTransactionManager txManager, Clock clock,
                        @Value("${coleta.reminders.weekly-limit:5}") int weeklyLimit,
                        @Value("${coleta.reminders.max-attempts:3}") int maxAttempts) {
         this.store = store;
@@ -86,6 +87,7 @@ class NotificationEngine {
         this.urls = urls;
         this.recurrence = recurrence;
         this.retention = retention;
+        this.planGuard = planGuard;
         this.retentionStore = retentionStore;
         this.tx = new TransactionTemplate(txManager);
         this.clock = clock;
@@ -110,8 +112,9 @@ class NotificationEngine {
 
     void processOffice(UUID office) {
         TenantContext.runAs(EscritorioId.of(office), () -> {
-            // escritorio cancelado so exporta: nada de lembretes, resumo ou recorrencia
-            if (!retention.isCancelled(office)) {
+            // escritorio cancelado, ou com a assinatura atrasada/cancelada, so le e exporta: nada de lembretes, resumo ou recorrencia
+            boolean writable = Boolean.TRUE.equals(tx.execute(status -> planGuard.isWritable(EscritorioId.of(office))));
+            if (!retention.isCancelled(office) && writable) {
                 sendDueReminders(office);
                 queueDailySummary(office);
                 recurrence.run(office);

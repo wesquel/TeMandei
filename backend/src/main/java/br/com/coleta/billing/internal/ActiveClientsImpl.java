@@ -13,9 +13,11 @@ import org.springframework.stereotype.Component;
 class ActiveClientsImpl implements ActiveClients {
 
     private final JdbcClient jdbc;
+    private final UsageService usage;
 
-    ActiveClientsImpl(JdbcClient jdbc) {
+    ActiveClientsImpl(JdbcClient jdbc, UsageService usage) {
         this.jdbc = jdbc;
+        this.usage = usage;
     }
 
     @Override
@@ -25,6 +27,7 @@ class ActiveClientsImpl implements ActiveClients {
                         values (:e, :mes, :c) on conflict do nothing""")
                 .param("e", escritorioId.value()).param("mes", month.toString()).param("c", clientId)
                 .update();
+        usage.afterActiveClient(escritorioId, month); // avisos de 80% e 100% da cota do mes
     }
 
     @Override

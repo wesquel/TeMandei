@@ -12,6 +12,12 @@ spring:
   mail:
     host: localhost
     port: 1025            # Mailpit (docker-compose); em producao vira o Amazon SES
+    properties:
+      # Dominio do Message-ID. Sem isto o Jakarta Mail descobre o nome da maquina por consulta reversa de DNS a CADA e-mail, o que
+      # em algumas redes leva ~20 s por mensagem. Em producao use o dominio de envio verificado.
+      mail.host: coleta.local
+      # Nome que a aplicacao se apresenta ao servidor SMTP (EHLO): tambem evita a consulta reversa de DNS (outros ~10 s por e-mail)
+      mail.smtp.localhost: coleta.local
   messages:
     basename: messages
     encoding: UTF-8
@@ -42,6 +48,10 @@ coleta:
   # git (trocar invalida todos os links). Obrigatorio.
   # system-db.url / username / password: papel coleta_system (so os jobs usam, para descobrir quais escritorios tem trabalho);
   # sem isso o agendador de lembretes nao roda. Em producao vem do ambiente.
+  # billing.webhook-secret: segredo da assinatura dos webhooks do gateway de pagamento (minimo 16 caracteres); vem do ambiente
+  # billing.gateway: fake (padrao na Fase A) ou, na Fase B, asaas
+  # billing.fake.enabled: liga a tela de simulacao do gateway (/api/simulacao/gateway); NUNCA em producao
+  # operator.token: token do painel do operador (/api/operador); vazio = painel desligado
   scheduler:
     enabled: true             # lembretes, avisos ao escritorio e recorrencia; a trava entre instancias e o ShedLock
     poll-interval: PT30S

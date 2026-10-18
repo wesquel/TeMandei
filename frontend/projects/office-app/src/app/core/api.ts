@@ -696,3 +696,170 @@ export class OfficeApi {
     return call(this.http.post<ConfiguracoesEscritorio>('/api/escritorio/reativacao', {}));
   }
 }
+
+// ------------------------------------------------------------ assinatura, simulador e painel do operador
+
+export type StatusAssinatura = 'TRIAL' | 'ATIVA' | 'ATRASADA' | 'CANCELADA';
+
+export interface Plano {
+  codigo: string;
+  nome: string;
+  precoCentavos: number;
+  clientesAtivos: number;
+  usuarios: number;
+  armazenamentoMb: number;
+}
+
+/** Um medidor de uso: `nivel` é OK, AVISO (80%+), NO_LIMITE (100%+) ou ACIMA (passou da tolerância de 10%). */
+export interface Medidor {
+  usado: number;
+  limite: number;
+  percentual: number;
+  nivel: 'OK' | 'AVISO' | 'NO_LIMITE' | 'ACIMA';
+}
+
+export interface Assinatura {
+  status: StatusAssinatura;
+  /** Trial ou ativa: pode criar solicitações; atrasada e cancelada só leem e exportam. */
+  liberada: boolean;
+  plano: Plano;
+  trialAte: string | null;
+  diasDeTrial: number | null;
+  proximoVencimento: string | null;
+  uso: { clientes: Medidor; usuarios: Medidor; armazenamento: Medidor; competencia: string };
+  planos: Plano[];
+  eventos: { tipo: string; ocorridoEm: string; resultado: string }[];
+  temGateway: boolean;
+}
+
+@Injectable({ providedIn: 'root' })
+export class BillingApi {
+  private readonly http = inject(HttpClient);
+
+  get(): Promise<Assinatura> {
+    return call(this.http.get<Assinatura>('/api/assinatura'));
+  }
+
+  changePlan(plano: string): Promise<Assinatura> {
+    return call(this.http.post<Assinatura>('/api/assinatura/plano', { plano }));
+  }
+
+  /** Assina de novo depois de cancelada (fica aguardando o pagamento). */
+  resubscribe(plano: string): Promise<Assinatura> {
+    return call(this.http.post<Assinatura>('/api/assinatura/reativar', { plano }));
+  }
+}
+
+export interface EventoDoGateway {
+  eventId: string;
+  type: string;
+  subscriptionId: string;
+  occurredAt: string;
+  deliveries: number;
+  status: 'PENDENTE' | 'ENTREGUE';
+}
+
+export interface EstadoDoSimulador {
+  assinaturaGateway: string;
+  estadoNoGateway: string;
+  estadoNaAplicacao: StatusAssinatura;
+  comportamento: { duplicateNext: boolean; shuffle: boolean; failNext: number; consecutiveFailures: number; paused: boolean };
+  fila: number;
+  eventos: EventoDoGateway[];
+  webhookUrl: string;
+}
+
+/** Simulador do gateway de pagamento (só existe em desenvolvimento). */
+@Injectable({ providedIn: 'root' })
+export class SimulationApi {
+  private readonly http = inject(HttpClient);
+
+  state(): Promise<EstadoDoSimulador> {
+    return call(this.http.get<EstadoDoSimulador>('/api/simulacao/gateway'));
+  }
+
+  emit(tipo: string): Promise<EstadoDoSimulador> {
+    return call(this.http.post<EstadoDoSimulador>('/api/simulacao/gateway/eventos', { tipo }));
+  }
+
+  deliver(): Promise<EstadoDoSimulador> {
+    return call(this.http.post<EstadoDoSimulador>('/api/simulacao/gateway/entregar', {}));
+  }
+
+  behavior(duplicarProximo: boolean, embaralhar: boolean, falharProximos: number): Promise<EstadoDoSimulador> {
+    return call(this.http.post<EstadoDoSimulador>('/api/simulacao/gateway/comportamento', { duplicarProximo, embaralhar, falharProximos }));
+  }
+
+  resume(): Promise<EstadoDoSimulador> {
+    return call(this.http.post<EstadoDoSimulador>('/api/simulacao/gateway/retomar', {}));
+  }
+
+  reconcile(): Promise<EstadoDoSimulador> {
+    return call(this.http.post<EstadoDoSimulador>('/api/simulacao/gateway/reconciliar', {}));
+  }
+}
+
+export interface ResumoOperador {
+  escritorios: number;
+  cancelados: number;
+  porAssinatura: Record<string, number>;
+  porPlano: Record<string, number>;
+  trialsVencendoEm3Dias: number;
+  mrrCentavos: number;
+  armazenamentoTotalBytes: number;
+}
+
+export interface EscritorioOperador {
+  id: string;
+  nome: string;
+  criadoEm: string;
+  plano: string;
+  assinatura: string;
+  cancelado: boolean;
+  usuarios: number;
+  clientesAtivosNoMes: number;
+  armazenamentoBytes: number;
+  solicitacoes: number;
+  ultimaAtividade: string | null;
+}
+
+export interface ErrosOperador {
+  eventosDoGatewayComErro: number;
+  webhooksNaFila: number;
+  idadeDoMaisAntigoSegundos: number | null;
+  envios7DiasComFalha: number;
+  lembretesComFalha: number;
+  recentes: { origem: string; tipo: string; detalhe: string; quando: string }[];
+}
+
+export interface FunilOperador {
+  listaDeEspera: number;
+  cadastros: number;
+  comCliente: number;
+  comSolicitacao: number;
+  comClienteQueCompletou: number;
+  comSolicitacaoConcluida: number;
+  pagantes: number;
+}
+
+/** Painel de quem opera o serviço: token próprio (não é usuário de escritório) e só números, nunca conteúdo. */
+@Injectable({ providedIn: 'root' })
+export class OperatorApi {
+  private readonly http = inject(HttpClient);
+
+  summary(token: string): Promise<ResumoOperador> {
+    return call(this.http.get<ResumoOperador>('/api/operador/resumo', { headers: { 'X-Operator-Token': token } }));
+  }
+
+  offices(token: string): Promise<EscritorioOperador[]> {
+    return call(this.http.get<EscritorioOperador[]>('/api/operador/escritorios', { headers: { 'X-Operator-Token': token } }));
+  }
+
+  errors(token: string): Promise<ErrosOperador> {
+    return call(this.http.get<ErrosOperador>('/api/operador/erros', { headers: { 'X-Operator-Token': token } }));
+  }
+
+  funnel(token: string): Promise<FunilOperador> {
+    return call(this.http.get<FunilOperador>('/api/operador/funil', { headers: { 'X-Operator-Token': token } }));
+  }
+}

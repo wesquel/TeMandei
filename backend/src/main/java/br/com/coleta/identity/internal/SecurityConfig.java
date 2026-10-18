@@ -53,7 +53,7 @@ class SecurityConfig {
                         .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler())
                         // Rotas sem sessao: o cliente final nao tem cookie; a credencial e o token do link ou a
                         // assinatura da URL, e nada aqui usa o usuario logado (nao ha o que forjar).
-                        .ignoringRequestMatchers("/api/public/**", "/api/storage/**", "/api/webhooks/**"))
+                        .ignoringRequestMatchers("/api/public/**", "/api/storage/**", "/api/webhooks/**", "/api/operador/**"))
                 .securityContext(context -> context.securityContextRepository(repository))
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
@@ -77,6 +77,13 @@ class SecurityConfig {
                         .requestMatchers("/api/public/**", "/api/storage/**").permitAll()
                         // retornos do provedor de e-mail: a credencial e o segredo compartilhado, conferido pelo controlador
                         .requestMatchers(HttpMethod.POST, "/api/webhooks/email").permitAll()
+                        // webhook do gateway de pagamento: a credencial e a assinatura do corpo, conferida pelo gateway da cobranca
+                        .requestMatchers(HttpMethod.POST, "/api/webhooks/gateway").permitAll()
+                        // painel do operador: nao e usuario de escritorio; a credencial e o token do operador, conferido pelo controlador
+                        .requestMatchers("/api/operador/**").permitAll()
+                        // assinatura: todos consultam, so administradores trocam de plano ou assinam de novo; o simulador e so de administrador
+                        .requestMatchers(HttpMethod.GET, "/api/assinatura").hasAnyRole("ADMIN", "COLAB")
+                        .requestMatchers("/api/assinatura/**", "/api/simulacao/**").hasRole("ADMIN")
                         .requestMatchers("/api/auth/me", "/api/auth/logout").authenticated()
                         .requestMatchers("/api/auth/2fa/verify").hasAuthority(AuthStage.AUTHORITY_VERIFY)
                         // status, setup, confirm e disable caem na regra abaixo: exigem login completo

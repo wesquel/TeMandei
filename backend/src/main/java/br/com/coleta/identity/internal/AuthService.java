@@ -32,9 +32,11 @@ class AuthService {
     private final TransactionTemplate tx;
     private final Clock clock;
     private final IdentityProperties properties;
+    private final org.springframework.context.ApplicationEventPublisher events;
 
     AuthService(UserStore store, PasswordHasher hasher, SecretCipher cipher, PlatformTransactionManager txManager,
-                Clock clock, IdentityProperties properties) {
+                Clock clock, IdentityProperties properties, org.springframework.context.ApplicationEventPublisher events) {
+        this.events = events;
         this.store = store;
         this.hasher = hasher;
         this.cipher = cipher;
@@ -67,7 +69,7 @@ class AuthService {
         UUID userId = UUID.randomUUID();
         try {
             // Enxerga so a linha com este e-mail (para detectar duplicidade) e grava no escritorio novo.
-            return inScope(new TenantContext.Scope(officeId, normalizedEmail), () -> tx.execute(status -> {
+            Outcome outcome = inScope(new TenantContext.Scope(officeId, normalizedEmail), () -> tx.execute(status -> {
                 if (store.findByEmail(normalizedEmail).isPresent()) {
                     throw new EmailAlreadyRegisteredException();
                 }
@@ -76,6 +78,8 @@ class AuthService {
                 return new Outcome(new AuthenticatedUser(userId, officeId, name.trim(), normalizedEmail, Papel.ADMIN),
                         AuthStage.FULL);
             }));
+            events.publishEvent(new br.com.coleta.identity.OfficeEvents.OfficeCreated(officeId)); // a cobranca abre o trial
+            return outcome;
         } catch (DuplicateKeyException e) {
             throw new EmailAlreadyRegisteredException();
         }

@@ -29,7 +29,9 @@
     "grupoOperacao": "Operação",
     "grupoConta": "Conta",
     "recorrencias": "Recorrências",
-    "configuracoes": "Configurações"
+    "configuracoes": "Configurações",
+    "assinatura": "Assinatura",
+    "legal": "Termos e privacidade"
   },
   "titulos": {
     "entrar": "Entrar · Coleta",
@@ -51,7 +53,11 @@
     "solicitacaoNova": "Nova solicitação · Coleta",
     "solicitacao": "Solicitação · Coleta",
     "recorrencias": "Recorrências · Coleta",
-    "configuracoes": "Configurações · Coleta"
+    "configuracoes": "Configurações · Coleta",
+    "assinatura": "Assinatura · Coleta",
+    "simulacao": "Simulador de cobrança · Coleta",
+    "operador": "Operador · Coleta",
+    "legal": "Termos e privacidade · Coleta"
   },
   "auth": {
     "login": {
@@ -714,5 +720,369 @@
     "canceladoTexto": "Exporte o que precisar até {{ data }}. Depois dessa data, todos os dados do escritório serão apagados de forma definitiva.",
     "reativar": "Reativar o escritório",
     "reativado": "Escritório reativado."
+  },
+  "assinatura": {
+    "titulo": "Assinatura",
+    "subtitulo": "Seu plano, o quanto você já usou e como trocar.",
+    "simulador": "Simulador de cobrança",
+    "situacao": "Situação",
+    "status": {
+      "TRIAL": "Teste grátis",
+      "ATIVA": "Ativa",
+      "ATRASADA": "Em atraso",
+      "CANCELADA": "Cancelada"
+    },
+    "trialTitulo": "Teste grátis: faltam {{ n }} dia(s).",
+    "trialTexto": "Sem cartão. O teste vai até {{ data }}; depois dele a cobrança do plano começa e, se o pagamento não for confirmado, o acesso fica só para consulta e exportação.",
+    "atrasadaTitulo": "Pagamento em atraso.",
+    "atrasadaTexto": "Você ainda consulta e exporta tudo, mas não cria solicitações e os lembretes aos clientes ficam parados. Quando o pagamento for confirmado, o acesso volta na hora.",
+    "canceladaTitulo": "Assinatura cancelada.",
+    "canceladaTexto": "Você tem 30 dias para exportar os dados; depois eles são apagados. Para voltar a usar, assine de novo abaixo.",
+    "planoAtual": "Plano {{ plano }}",
+    "porMes": " por mês",
+    "proximoVencimento": "Próximo vencimento: {{ data }}.",
+    "uso": "Uso do plano",
+    "usoMes": "Clientes ativos em {{ mes }}",
+    "usoDica": "Cliente ativo é o que teve solicitação no mês. Passando de 100% você ainda tem uma folga de 10%; depois dela, só não dá para incluir clientes novos no mês (quem já contou continua liberado).",
+    "recurso": {
+      "clientes": "Clientes ativos no mês",
+      "usuarios": "Usuários (com convites pendentes)",
+      "armazenamento": "Armazenamento"
+    },
+    "valorUso": "{{ usado }} de {{ limite }}",
+    "valorArmazenamento": "{{ usado }} de {{ limite }}",
+    "nivel": {
+      "AVISO": "Passou de 80% do limite.",
+      "NO_LIMITE": "Chegou ao limite do plano.",
+      "ACIMA": "Passou da folga de 10%: não dá para incluir mais."
+    },
+    "planos": "Planos",
+    "assinarDeNovo": "Assine de novo",
+    "limiteClientes": "Até {{ n }} clientes ativos por mês",
+    "limiteUsuarios": "Até {{ n }} usuários",
+    "limiteArmazenamento": "{{ n }} GB de armazenamento",
+    "atual": "Plano atual",
+    "escolher": "Escolher este plano",
+    "assinar": "Assinar este plano",
+    "soAdmin": "Só administradores trocam de plano.",
+    "planoTrocado": "Plano trocado para {{ plano }}.",
+    "assinadoDeNovo": "Assinatura criada. Assim que o pagamento for confirmado o acesso completo volta.",
+    "historico": "Histórico da assinatura",
+    "historicoVazio": "Ainda não aconteceu nada com a assinatura.",
+    "conferidoComGateway": "conferido com o gateway",
+    "evento": {
+      "PAYMENT_CONFIRMED": "Pagamento confirmado",
+      "PAYMENT_RECEIVED": "Pagamento recebido",
+      "PAYMENT_OVERDUE": "Pagamento em atraso",
+      "PAYMENT_REFUSED": "Pagamento recusado",
+      "SUBSCRIPTION_DELETED": "Assinatura cancelada",
+      "INVOICE_AUTHORIZED": "Nota fiscal emitida",
+      "INVOICE_ERROR": "Erro na nota fiscal",
+      "RECONCILIACAO": "Conferência com o gateway"
+    },
+    "resultado": {
+      "ATIVA": "ficou ativa",
+      "ATRASADA": "ficou em atraso",
+      "CANCELADA": "foi cancelada",
+      "JA_ATIVA": "já estava ativa",
+      "JA_ATRASADA": "já estava em atraso",
+      "JA_CANCELADA": "já estava cancelada",
+      "IGNORADO_FORA_DE_ORDEM": "chegou fora de ordem e foi ignorado",
+      "IGNORADO_CANCELADA": "ignorado: a assinatura já foi cancelada",
+      "IGNORADO_TIPO_DESCONHECIDO": "tipo de evento desconhecido, ignorado",
+      "NOTA_EMITIDA": "nota registrada",
+      "ERRO_NOTA": "erro registrado"
+    },
+    "cancelarTitulo": "Cancelar a assinatura",
+    "cancelarTexto": "O cancelamento é feito em Configurações e cancela também o escritório: você tem 30 dias para exportar tudo e depois os dados são apagados.",
+    "irParaConfiguracoes": "Ir para Configurações"
+  },
+  "simulacao": {
+    "titulo": "Simulador de cobrança",
+    "subtitulo": "Gateway de pagamento de mentira, só para desenvolvimento: gere pagamentos, falhas e atrasos e veja o acesso mudar.",
+    "voltar": "Voltar para a assinatura",
+    "desligado": "O simulador está desligado neste ambiente.",
+    "estado": "Estado",
+    "assinaturaNoGateway": "Assinatura no gateway",
+    "estadoNoGateway": "Estado no gateway",
+    "estadoNaAplicacao": "Estado no Coleta",
+    "fila": "Eventos na fila do gateway",
+    "filaPausada": "A fila do gateway está pausada por falhas seguidas. Nada é entregue até retomar; a reconciliação ainda corrige o estado.",
+    "eventos": "Gerar um evento",
+    "eventosDica": "O evento entra na fila do gateway. Use \"Entregar webhooks agora\" para ele chegar à aplicação.",
+    "evento": {
+      "pagar": "Pagamento confirmado",
+      "recusar": "Pagamento recusado",
+      "atrasar": "Pagamento em atraso",
+      "cancelar": "Cancelar no gateway",
+      "notaOk": "Nota fiscal autorizada",
+      "notaErro": "Nota fiscal com erro"
+    },
+    "entrega": "Entrega dos webhooks",
+    "duplicar": "Entregar o próximo evento duas vezes",
+    "embaralhar": "Entregar do mais novo para o mais antigo",
+    "falhar": "Falhar as próximas entregas",
+    "falharDica": "A aplicação \"não responde\" nas próximas N entregas. Depois de falhas seguidas a fila pausa, como no gateway real.",
+    "aplicar": "Aplicar comportamento",
+    "entregar": "Entregar webhooks agora",
+    "retomar": "Retomar a fila",
+    "reconciliar": "Reconciliar agora",
+    "colEvento": "Evento",
+    "colOcorreu": "Ocorreu",
+    "colEntregas": "Entregas",
+    "colSituacao": "Situação",
+    "entregue": "Entregue",
+    "pendente": "Pendente"
+  },
+  "operador": {
+    "titulo": "Painel do operador",
+    "subtitulo": "Escritórios, assinaturas, uso, erros e funil. Só números: nada de clientes finais, solicitações ou arquivos.",
+    "token": "Token do operador",
+    "tokenDica": "Fica só nesta aba do navegador.",
+    "entrar": "Entrar",
+    "atualizar": "Atualizar",
+    "tokenInvalido": "Token inválido.",
+    "desligado": "O painel do operador está desligado neste ambiente.",
+    "escritorios": "Escritórios",
+    "pagantes": "Pagantes",
+    "emTrial": "Em teste grátis",
+    "atrasadas": "Em atraso",
+    "cancelados": "Cancelados",
+    "receitaMensal": "Receita mensal",
+    "trialsVencendo": "Testes acabando em 3 dias",
+    "armazenamento": "Armazenamento total",
+    "funil": "Funil",
+    "etapa": {
+      "listaDeEspera": "Lista de espera",
+      "cadastros": "Cadastros",
+      "comCliente": "Com cliente cadastrado",
+      "comSolicitacao": "Com solicitação criada",
+      "comClienteQueCompletou": "Com cliente que completou",
+      "comSolicitacaoConcluida": "Com solicitação concluída",
+      "pagantes": "Pagantes"
+    },
+    "erros": "Erros",
+    "errosGateway": "Eventos do gateway com erro",
+    "webhooksNaFila": "Webhooks esperando processamento",
+    "maisAntigo": "o mais antigo há {{ s }} s",
+    "enviosComFalha": "E-mails com falha (7 dias)",
+    "lembretesComFalha": "Lembretes com falha",
+    "semErros": "Nenhum erro recente.",
+    "cancelado": "Cancelado",
+    "col": {
+      "escritorio": "Escritório",
+      "plano": "Plano",
+      "assinatura": "Assinatura",
+      "usuarios": "Usuários",
+      "clientes": "Clientes ativos",
+      "armazenamento": "Armazenamento",
+      "solicitacoes": "Solicitações",
+      "atividade": "Última atividade"
+    }
+  },
+  "legal": {
+    "rascunho": "RASCUNHO: este texto ainda não foi revisado por advogado e não vale como contrato até ser revisado. Os trechos entre colchetes serão preenchidos.",
+    "indice": "Documentos legais",
+    "atualizado": "Rascunho de outubro de 2026.",
+    "termos": {
+      "titulo": "Termos de uso",
+      "resumo": "As regras para usar o Coleta, o serviço que pede, cobra e organiza documentos dos clientes do seu escritório.",
+      "secoes": {
+        "s1": {
+          "titulo": "1. O serviço",
+          "texto": "O Coleta é um serviço para escritórios de contabilidade pedirem documentos aos seus clientes por um link, acompanharem o que chegou, enviarem lembretes e guardarem o histórico. Quem usa o serviço é o escritório (a \"conta\"); os clientes do escritório apenas respondem pelo link, sem criar conta."
+        },
+        "s2": {
+          "titulo": "2. Conta e acesso",
+          "texto": "Você é responsável pelos acessos da sua conta e por quem você convida. Use uma senha forte e, se puder, ative a verificação em duas etapas em Segurança. Avise-nos se achar que alguém acessou a conta sem autorização."
+        },
+        "s3": {
+          "titulo": "3. Planos, teste grátis e pagamento",
+          "texto": "O cadastro começa com 14 dias de teste grátis, sem cartão. Depois, a assinatura de um plano é cobrada todo mês por meio de um gateway de pagamento. Cada plano tem limites de clientes ativos no mês, de usuários e de armazenamento, que você vê na tela Assinatura; avisamos ao chegar a 80% e a 100% e damos uma folga de 10% antes de impedir a inclusão de clientes novos no mês.\n\nSe o pagamento atrasar, a conta fica só para consulta e exportação (não cria solicitações e os lembretes ficam parados) até o pagamento ser confirmado. Os clientes do escritório continuam podendo enviar o que já foi pedido."
+        },
+        "s4": {
+          "titulo": "4. Cancelamento",
+          "texto": "Você pode cancelar a qualquer momento em Configurações. Depois do cancelamento você tem 30 dias para exportar tudo (ZIP dos arquivos e protocolo em PDF de cada solicitação). Passado esse prazo, todos os dados do escritório são apagados de forma definitiva, inclusive o histórico."
+        },
+        "s5": {
+          "titulo": "5. Seus dados e os dados dos seus clientes",
+          "texto": "Os arquivos e as informações que você e seus clientes enviam continuam sendo seus. Você é responsável por ter base legal para pedir esses dados aos seus clientes e por usar o serviço de acordo com a lei. A Política de Privacidade e o Acordo de Tratamento de Dados explicam como tratamos os dados em nome do escritório."
+        },
+        "s6": {
+          "titulo": "6. Arquivos e segurança",
+          "texto": "Os arquivos recebidos têm o tipo conferido pelo conteúdo e passam por verificações estruturais (por exemplo, PDF com script ou planilha com macro são recusados). O Coleta NÃO usa antivírus. Por isso, abra os arquivos recebidos em computadores protegidos e mantenha o seu próprio antivírus atualizado."
+        },
+        "s7": {
+          "titulo": "7. Uso aceitável",
+          "texto": "Não use o serviço para enviar spam, para pedir dados de quem não tem relação com o escritório, para atacar ou sobrecarregar o sistema ou para tentar acessar dados de outras contas."
+        },
+        "s8": {
+          "titulo": "8. Disponibilidade",
+          "texto": "Trabalhamos para manter o serviço no ar, mas não prometemos disponibilidade ininterrupta nem damos garantia de nível de serviço nesta fase. [Detalhar após a validação com os primeiros escritórios.]"
+        },
+        "s9": {
+          "titulo": "9. Mudanças e contato",
+          "texto": "Podemos atualizar estes termos; avisaremos por e-mail antes de mudanças relevantes. Dúvidas: [e-mail de contato]. Foro: [comarca a definir]."
+        }
+      }
+    },
+    "privacidade": {
+      "titulo": "Política de privacidade",
+      "resumo": "Quais dados tratamos, para quê, por quanto tempo e quais são os seus direitos.",
+      "secoes": {
+        "s1": {
+          "titulo": "1. Quem é quem",
+          "texto": "Para os dados dos clientes e funcionários do escritório que passam pelo Coleta, o escritório é o controlador (decide quais dados pedir e para quê) e o Coleta atua como operador (trata os dados em nome e conforme as instruções do escritório). Para os dados da própria conta do escritório (cadastro, cobrança), o Coleta é o controlador."
+        },
+        "s2": {
+          "titulo": "2. Dados que tratamos",
+          "texto": "Conta: nome, e-mail, senha (guardada só como resumo criptográfico), escritório, plano e histórico de cobrança.\n\nSolicitações: nome e contatos (e-mail, telefone) dos clientes do escritório, os itens pedidos, as respostas, os arquivos enviados e o histórico de eventos (quem fez o quê e quando).\n\nTécnicos: endereço IP e registros de acesso, usados para segurança e para limitar abusos. Não usamos rastreadores nem cookies de publicidade."
+        },
+        "s3": {
+          "titulo": "3. Para que usamos",
+          "texto": "Para prestar o serviço (pedir, receber e organizar documentos, enviar lembretes por e-mail, gerar o ZIP e o protocolo), cobrar a assinatura, manter a segurança e cumprir obrigações legais. Não vendemos dados e não os usamos para publicidade."
+        },
+        "s4": {
+          "titulo": "4. Com quem compartilhamos",
+          "texto": "Apenas com os suboperadores listados na página de suboperadores (hospedagem, envio de e-mail e pagamentos), na medida necessária para o serviço. Dados de arquivos e respostas dos clientes finais nunca são mostrados à equipe do Coleta no painel de operação."
+        },
+        "s5": {
+          "titulo": "5. Por quanto tempo",
+          "texto": "Os arquivos dos clientes são apagados depois do prazo de retenção que o escritório escolhe (de 7 a 3650 dias), contado da conclusão da solicitação; o protocolo e o histórico permanecem enquanto a conta existir. Ao cancelar a conta, os dados são apagados após 30 dias. Veja a página de retenção."
+        },
+        "s6": {
+          "titulo": "6. Direitos dos titulares",
+          "texto": "Quem é cliente de um escritório deve pedir ao escritório o acesso, a correção ou a exclusão de seus dados; o Coleta ajuda o escritório a atender. Quem pediu para não receber mais mensagens é respeitado: o escritório marca o contato e os lembretes param. Para dados da conta do escritório, fale conosco."
+        },
+        "s7": {
+          "titulo": "7. Segurança",
+          "texto": "Veja a página de segurança. Se houver um incidente que afete dados pessoais, avisaremos o escritório sem demora injustificada. [Prazo a definir com o advogado.]"
+        },
+        "s8": {
+          "titulo": "8. Contato",
+          "texto": "Encarregado pelo tratamento de dados: [nome e e-mail a definir]."
+        }
+      }
+    },
+    "dpa": {
+      "titulo": "Acordo de tratamento de dados (DPA)",
+      "resumo": "O que o Coleta faz e não faz com os dados pessoais que o escritório trata no serviço.",
+      "secoes": {
+        "s1": {
+          "titulo": "1. Objeto",
+          "texto": "Este acordo regula o tratamento, pelo Coleta (operador), dos dados pessoais que o escritório (controlador) coloca no serviço: contatos dos clientes, respostas e arquivos enviados e histórico das solicitações."
+        },
+        "s2": {
+          "titulo": "2. Instruções do escritório",
+          "texto": "O Coleta trata os dados apenas para prestar o serviço contratado e conforme as instruções do escritório dadas pelo uso do sistema (criar solicitações, definir retenção, exportar, cancelar). Não usa os dados para outras finalidades."
+        },
+        "s3": {
+          "titulo": "3. Confidencialidade",
+          "texto": "As pessoas com acesso a dados do serviço estão sujeitas a dever de confidencialidade. O painel de operação mostra apenas números e metadados e não dá acesso a clientes finais, títulos de solicitação, respostas ou arquivos."
+        },
+        "s4": {
+          "titulo": "4. Medidas de segurança",
+          "texto": "Isolamento dos dados de cada escritório no banco de dados (cada consulta só enxerga as linhas do próprio escritório), senhas guardadas com algoritmo próprio para senhas, verificação em duas etapas opcional, links de cliente imprevisíveis que podem ser revogados, envio e download de arquivos por endereços assinados e de curta duração, verificação estrutural dos arquivos, histórico de eventos que não aceita alteração e limitação de tentativas."
+        },
+        "s5": {
+          "titulo": "5. Suboperadores",
+          "texto": "O escritório autoriza os suboperadores da página própria. Avisaremos antes de incluir ou trocar um suboperador, para que o escritório possa se opor."
+        },
+        "s6": {
+          "titulo": "6. Direitos dos titulares e incidentes",
+          "texto": "O Coleta ajuda o escritório a responder a pedidos dos titulares (por exemplo, exportando ou apagando dados). Em caso de incidente de segurança com dados pessoais, o Coleta avisa o escritório sem demora injustificada. [Prazo a definir.]"
+        },
+        "s7": {
+          "titulo": "7. Devolução e eliminação",
+          "texto": "A qualquer momento o escritório exporta os arquivos e o protocolo de cada solicitação. Ao término do contrato, há 30 dias para exportar; depois disso os dados são eliminados de forma definitiva, inclusive o histórico."
+        },
+        "s8": {
+          "titulo": "8. Auditoria",
+          "texto": "O escritório pode pedir informações para verificar o cumprimento deste acordo. [Formato e frequência a definir.]"
+        }
+      }
+    },
+    "suboperadores": {
+      "titulo": "Suboperadores",
+      "resumo": "As empresas que ajudam o Coleta a prestar o serviço e o que cada uma faz.",
+      "secoes": {
+        "s1": {
+          "titulo": "Hospedagem e armazenamento",
+          "texto": "Servidores, banco de dados e armazenamento de arquivos: [provedor de nuvem e região a definir; no desenvolvimento tudo roda localmente]."
+        },
+        "s2": {
+          "titulo": "Envio de e-mail",
+          "texto": "Lembretes aos clientes, avisos ao escritório e convites: [provedor de envio de e-mail a definir]. Recebe o endereço de destino, o assunto e o texto das mensagens."
+        },
+        "s3": {
+          "titulo": "Pagamentos",
+          "texto": "Cobrança da assinatura do escritório: [gateway de pagamento a definir]. Recebe os dados de cobrança do escritório; o Coleta não guarda dados de cartão."
+        },
+        "s4": {
+          "titulo": "O que NÃO usamos",
+          "texto": "Não há serviço de antivírus de terceiros, nem ferramentas de análise ou publicidade que acompanhem os clientes na página de envio, nem serviços de inteligência artificial lendo os arquivos."
+        },
+        "s5": {
+          "titulo": "Mudanças",
+          "texto": "Avisamos o escritório por e-mail antes de incluir ou trocar um suboperador."
+        }
+      }
+    },
+    "retencao": {
+      "titulo": "Retenção e exclusão de dados",
+      "resumo": "Por quanto tempo guardamos os arquivos e o que acontece depois.",
+      "secoes": {
+        "s1": {
+          "titulo": "Arquivos dos clientes",
+          "texto": "O escritório escolhe por quantos dias os arquivos ficam guardados, de 7 a 3650 (padrão: 90). A contagem começa na conclusão da solicitação; enquanto ela não é concluída, conta a partir do prazo."
+        },
+        "s2": {
+          "titulo": "Aviso e exclusão",
+          "texto": "Sete dias antes, os administradores recebem um e-mail. No dia, os arquivos são apagados do armazenamento e marcados como apagados no banco de dados."
+        },
+        "s3": {
+          "titulo": "O que permanece",
+          "texto": "O protocolo da solicitação, o histórico de eventos, o nome, o tamanho e a impressão digital (hash) dos arquivos apagados e as respostas em texto continuam disponíveis para o escritório enquanto a conta existir. Respostas de itens marcados como sensíveis não saem no protocolo em PDF."
+        },
+        "s4": {
+          "titulo": "Cancelamento da conta",
+          "texto": "Depois do cancelamento, o escritório tem 30 dias para exportar. Passado esse prazo, todos os dados da conta são apagados de forma definitiva, inclusive o histórico de eventos."
+        },
+        "s5": {
+          "titulo": "Envios incompletos",
+          "texto": "Envios que o cliente começou e não terminou são apagados depois de um dia."
+        }
+      }
+    },
+    "seguranca": {
+      "titulo": "Segurança da informação",
+      "resumo": "O que fazemos para proteger os dados, e o que ainda não fazemos.",
+      "secoes": {
+        "s1": {
+          "titulo": "Acesso",
+          "texto": "Senhas guardadas com algoritmo próprio para senhas; verificação em duas etapas opcional (aplicativo autenticador e códigos de recuperação); bloqueio temporário depois de várias tentativas erradas; sessão com tempo máximo; convites de usuário que expiram."
+        },
+        "s2": {
+          "titulo": "Isolamento entre escritórios",
+          "texto": "Cada consulta ao banco de dados só enxerga as linhas do escritório da pessoa logada; sem esse contexto, o banco devolve nada. Testes automáticos conferem esse isolamento."
+        },
+        "s3": {
+          "titulo": "Links e arquivos",
+          "texto": "O link do cliente é imprevisível, tem prazo, pode ser revogado e só o resumo dele (hash) fica no banco de dados. Os arquivos sobem e descem por endereços assinados e de curta duração, com nomes aleatórios no armazenamento. Imagens são recodificadas (o que remove dados de localização) e PDFs com script, planilhas com macro e arquivos com formato falso são recusados."
+        },
+        "s4": {
+          "titulo": "Antivírus",
+          "texto": "O Coleta NÃO faz varredura de vírus nos arquivos. Abra os arquivos recebidos em computadores protegidos e mantenha o seu antivírus atualizado. Avisamos isso no serviço e nos termos."
+        },
+        "s5": {
+          "titulo": "Histórico",
+          "texto": "Quem abriu, baixou ou visualizou cada arquivo e cada decisão ficam registrados em um histórico que o sistema não permite alterar."
+        },
+        "s6": {
+          "titulo": "Cópias de segurança e incidentes",
+          "texto": "[Política de cópias de segurança, plano de resposta a incidentes e canal para relatar vulnerabilidades: a definir.]"
+        }
+      }
+    }
   }
 }

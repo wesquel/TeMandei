@@ -28,14 +28,15 @@ docs/adr/    Decisões de arquitetura
 
 JDK 25 (`JAVA_HOME`), Maven 3.9+, Node 24+, Docker Desktop **ligado**, `make`.
 
-## Testar localmente (estado da semana 6)
+## Testar localmente (estado da semana 7)
 
 Até a semana 3 o sistema entrega: **cadastro, login com sessão, 2FA opcional e isolamento entre escritórios (RLS)**
 (semana 1); **equipe por convite, clientes com contatos, importação de planilha CSV e modelos de solicitação**
 (semana 2); e **solicitações com link para o cliente final, envio de arquivos por URL assinada e a página do cliente
 no celular** (semana 3); e **validação dos arquivos pelo conteúdo, aceitar e pedir correção, concluir, download auditado e o painel "Hoje"** (semana 4); e **lembretes automáticos por e-mail, avisos ao escritório, resumo das 8h, e-mail que devolve e recorrência mensal** (semana 5);
 e **ZIP e protocolo em PDF, retenção dos arquivos, configurações do escritório (logo, horário dos lembretes) e cancelamento com
-exclusão total** (semana 6).
+exclusão total** (semana 6); e **assinatura com teste grátis, limites por plano, gateway de pagamento simulado, painel do operador e páginas
+legais** (semana 7).
 
 ### 1. Subir tudo
 
@@ -180,6 +181,24 @@ Para ver a sequência andando sem esperar dias, rode o teste com relógio aceler
 5. **ZIP grande:** `mvn -f backend/pom.xml test -Dtest=ZipMemoryIntegrationTest` gera 300 MB e confere que o servidor não os
    carrega na memória.
 
+### 2g. Percorrer assinatura, simulador e painel do operador (semana 7)
+
+1. **Assinatura** (menu): todo escritório novo começa em **teste grátis de 14 dias, sem cartão**, no plano Essencial. A tela mostra o
+   plano, o **uso** ("1 de 2 usuários", "0 de 50 clientes", armazenamento), os três planos para trocar e o histórico. Aviso por e-mail
+   a 80% e a 100% do limite; 10% de folga e depois só se barra **cliente novo no mês**, mais um usuário ou mais armazenamento.
+2. **Simulador de cobrança** (botão na tela de Assinatura, só em desenvolvimento): gera **pagamento confirmado, recusado, em atraso,
+   cancelamento e nota fiscal** e entrega os webhooks assinados na aplicação. Com a assinatura **em atraso** você só consulta e
+   exporta (criar solicitação volta 409 e os lembretes param); **pagou, volta na hora**. Cancelar no gateway inicia os 30 dias para
+   exportar; **Assinar de novo** (tela de Assinatura) desfaz.
+3. **Defeitos do gateway real**, na mesma tela: entregar o próximo evento **duas vezes**, do **mais novo para o mais antigo**, **falhar**
+   as próximas entregas (depois de 5 seguidas a fila **pausa**) e **Reconciliar agora**, que consulta o gateway e corrige o estado
+   sem webhook. Nada disso corrompe a assinatura: vale o instante em que o evento ocorreu, não a ordem de chegada.
+4. **Painel do operador:** `http://localhost:4200/operador` (token de desenvolvimento em `application-local.yml`,
+   `coleta.operator.token`): escritórios, assinaturas, uso, erros e funil. Só números; nunca clientes finais, solicitações ou arquivos.
+5. **Páginas legais** (públicas, sem login): `/legal/termos`, `/legal/privacidade`, `/legal/dpa`, `/legal/suboperadores`,
+   `/legal/retencao` e `/legal/seguranca`. São **rascunhos** até o advogado revisar, e dizem que não há antivírus.
+6. Por baixo: `mvn -f backend/pom.xml test -Dtest='BillingIntegrationTest,SubscriptionRulesTest,OperatorIntegrationTest'`.
+
 ### 2d. Ver a landing page
 
 ```
@@ -213,11 +232,11 @@ para o Angular. Em Network, nenhuma requisição vai a domínio externo (as font
 ### 4. Testes automáticos
 
 ```
-make check      # backend (258 testes: arquitetura, TOTP, RLS, clientes, modelos, solicitações, armazenamento e
+make check      # backend (286 testes: arquitetura, TOTP, RLS, clientes, modelos, solicitações, armazenamento e
                 # limite de requisições; sobe um Postgres em contêiner, então precisa do Docker) + build de produção
                 # dos dois frontends
-make e2e        # seis fluxos no navegador (conta e 2FA, painel, solicitações com a página do cliente e revisão, lembretes e
-                # recorrências, ZIP/retenção/configurações, landing); precisa de
+make e2e        # sete fluxos no navegador (conta e 2FA, painel, solicitações com a página do cliente e revisão, lembretes e
+                # recorrências, ZIP/retenção/configurações, assinatura/simulador/operador/legal, landing); precisa de
                 # make up, make backend e make fronts
 make measure    # mede a página do cliente (build de produção, 4G/3G lento, CPU 4x); falha se passar do orçamento
 make secrets    # procura segredos no histórico e nos arquivos (gitleaks via Docker)
@@ -247,4 +266,4 @@ que exigem `EscritorioId` (ou `@SystemScope`). Cada regra tem um teste que prova
 
 ## Estado atual
 
-Semanas 0 a 6 concluídas. Veja o que falta em [TAREFAS_POR_SEMANA.md](TAREFAS_POR_SEMANA.md).
+Semanas 0 a 7 concluídas. Veja o que falta em [TAREFAS_POR_SEMANA.md](TAREFAS_POR_SEMANA.md).

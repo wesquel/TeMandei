@@ -17,6 +17,13 @@ coleta:
     url: jdbc:postgresql://localhost:5432/coleta
     username: coleta_system
     password: system_dev
+  billing:
+    webhook-secret: segredo-local-do-webhook-do-gateway-0123456789
+    fake:
+      enabled: true        # tela de simulacao do gateway (so desenvolvimento)
+      auto-deliver: true   # o job entrega sozinho a fila do gateway de mentira
+  operator:
+    token: operador-local-so-para-desenvolvimento
   requests:
     # SEGREDO SOMENTE PARA DESENVOLVIMENTO LOCAL (minimo 32 caracteres): deriva o token dos links dos clientes.
     link-secret: segredo-local-so-para-desenvolvimento-dos-links-0123456789

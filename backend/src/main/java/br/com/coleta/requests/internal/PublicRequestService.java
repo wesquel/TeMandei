@@ -39,6 +39,7 @@ class PublicRequestService {
 
     private final RequestStore store;
     private final RetentionStore retentionStore;
+    private final br.com.coleta.billing.PlanGuard planGuard;
     private final RequestSupport support;
     private final FileStorage storage;
     private final FileInspector inspector;
@@ -46,11 +47,13 @@ class PublicRequestService {
     private final Clock clock;
     private final long maxFileBytes;
 
-    PublicRequestService(RequestStore store, RetentionStore retentionStore, RequestSupport support, FileStorage storage,
-                         FileInspector inspector, PlatformTransactionManager txManager, Clock clock,
+    PublicRequestService(RequestStore store, RetentionStore retentionStore, br.com.coleta.billing.PlanGuard planGuard,
+                         RequestSupport support, FileStorage storage, FileInspector inspector,
+                         PlatformTransactionManager txManager, Clock clock,
                          @Value("${coleta.storage.max-file-bytes:26214400}") long maxFileBytes) {
         this.store = store;
         this.retentionStore = retentionStore;
+        this.planGuard = planGuard;
         this.support = support;
         this.storage = storage;
         this.inspector = inspector;
@@ -113,6 +116,8 @@ class PublicRequestService {
                 throw ApiException.payloadTooLarge("LIMITE_DA_SOLICITACAO",
                         "Você atingiu o limite de tamanho total desta solicitação.");
             }
+            // cota de armazenamento do plano (o cliente final nao e punido por assinatura atrasada: so pelo espaco)
+            planGuard.checkCanStore(br.com.coleta.shared.tenant.EscritorioId.of(r.office()), input.tamanho());
             UUID fileId = UUID.randomUUID();
             String key = StorageKeys.newKey();
             store.insertFile(r.office(), r.requestId(), itemId, fileId, key, name, contentType, input.tamanho());
