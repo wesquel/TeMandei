@@ -120,6 +120,21 @@ await admin.getByRole('button', { name: 'Salvar', exact: true }).click();
 await admin.getByText('Cliente criado. Agora adicione um contato.').waitFor();
 check('cliente criado leva para a edição com aviso', true);
 
+// etiquetas: o mesmo campo lista as que já existem, filtra ao digitar e deixa criar uma nova (sem salvar, para não mexer no resto do fluxo)
+await admin.getByRole('button', { name: 'Remover: Simples' }).click();
+await admin.getByLabel('Etiquetas', { exact: true }).click();
+const lista = admin.getByRole('listbox', { name: 'Opções existentes' });
+await lista.getByRole('option', { name: 'Simples' }).waitFor();
+check('ao focar, o campo de etiquetas lista as já existentes que ainda não foram usadas neste cliente',
+  (await lista.getByRole('option').count()) === 1 && (await lista.getByRole('option', { name: 'Varejo' }).count()) === 0);
+await admin.getByLabel('Etiquetas', { exact: true }).fill('Novidade');
+await lista.getByRole('option', { name: 'Criar "Novidade"' }).waitFor();
+check('digitar algo novo oferece criar a etiqueta, sem sugerir o que não combina', (await lista.getByRole('option').count()) === 1);
+await admin.getByLabel('Etiquetas', { exact: true }).fill('simp');
+await lista.getByRole('option', { name: 'Simples' }).click();
+check('escolher na lista adiciona a etiqueta, ignorando acento e maiúscula',
+  (await admin.locator('app-chips-input .chip').allInnerTexts()).map((t) => t.replace('×', '').trim()).join('|') === 'Varejo|Simples');
+
 // campos lado a lado alinham pelo topo, com ou sem dica (a dica fica abaixo do campo)
 const top = async (target) => (await (typeof target === 'string' ? admin.locator(target) : target).first().boundingBox()).y;
 const alinhados = async (a, b) => Math.abs((await top(a)) - (await top(b))) < 1;

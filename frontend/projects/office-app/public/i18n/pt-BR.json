@@ -17,7 +17,9 @@
     "restaurar": "Restaurar",
     "mostrando": "Mostrando {{de}}–{{ate}} de {{total}}",
     "fechar": "Fechar",
-    "nenhumResultado": "Nenhum resultado."
+    "nenhumResultado": "Nenhum resultado.",
+    "opcoesExistentes": "Opções existentes",
+    "criarNova": "Criar \"{{nome}}\""
   },
   "nav": {
     "principal": "Navegação principal",

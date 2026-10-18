@@ -45,7 +45,7 @@ import { ContactForm } from '../shared/contact-form';
           <div class="an-field">
             <label class="an-field-label" for="etiquetas">{{ 'clientes.etiquetas' | transloco }}</label>
             <span class="an-field-hint">{{ 'clientes.etiquetasDica' | transloco }}</span>
-            <app-chips-input inputId="etiquetas" [(value)]="etiquetas" [placeholder]="'clientes.etiquetasPlaceholder' | transloco" />
+            <app-chips-input inputId="etiquetas" [(value)]="etiquetas" [sugestoes]="sugestoes()" [placeholder]="'clientes.etiquetasPlaceholder' | transloco" />
           </div>
           <div class="actions">
             <button class="an-btn an-btn-md an-btn-primary" type="submit" [disabled]="enviando()">
@@ -91,6 +91,7 @@ export class ClientFormPage implements OnInit {
     nome: ['', [Validators.required, Validators.maxLength(160)]],
   });
   protected readonly etiquetas = signal<string[]>([]);
+  protected readonly sugestoes = signal<string[]>([]);
   protected readonly cliente = signal<Cliente | null>(null);
   protected readonly carregando = signal(true);
   protected readonly enviando = signal(false);
@@ -99,6 +100,8 @@ export class ClientFormPage implements OnInit {
 
   async ngOnInit(): Promise<void> {
     const id = this.route.snapshot.paramMap.get('id');
+    // As etiquetas existentes só alimentam a lista; o campo funciona sem elas.
+    this.api.tags().then((tags) => this.sugestoes.set(tags), () => undefined);
     if (id) {
       try {
         this.adotar(await this.api.get(id));
