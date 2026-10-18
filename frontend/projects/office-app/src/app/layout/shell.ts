@@ -14,7 +14,7 @@ import { iniciais } from '../shared/formato';
   template: `
     <div class="app-shell">
       <aside class="an-sidebar">
-        <a class="brand" routerLink="/hoje" aria-label="Coleta"><span class="brand__mark" aria-hidden="true"></span>Coleta</a>
+        <a class="brand" routerLink="/hoje" aria-label="Coleta"><img class="brand__mark" src="icon.svg" alt="" width="28" height="28" />Coleta</a>
         <nav class="stack-sm" [attr.aria-label]="'nav.principal' | transloco">
           <span class="an-sidebar-group">{{ 'nav.grupoOperacao' | transloco }}</span>
           <a class="an-nav" routerLink="/hoje" routerLinkActive ariaCurrentWhenActive="page" #ativo_inicio="routerLinkActive">
