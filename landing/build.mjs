@@ -70,5 +70,7 @@ writeFileSync(join(dist, 'index.html'), html);
 for (const file of ['landing.css', 'landing.js']) {
   cpSync(join(src, file), join(dist, file));
 }
-cpSync(join(root, 'frontend', 'projects', 'client-page', 'public', 'favicon.ico'), join(dist, 'favicon.ico'));
+for (const icon of ['favicon.ico', 'icon.svg', 'favicon-32.png', 'apple-touch-icon.png']) {
+  cpSync(join(root, 'frontend', 'projects', 'client-page', 'public', icon), join(dist, icon));
+}
 console.log('landing/dist pronta');
