@@ -1,0 +1,22 @@
+# Perfil opcional: envia e-mail por um servidor SMTP de verdade (em vez do Mailpit). Uso:
+#   SPRING_PROFILES_ACTIVE=local,smtp-real
+# Host, porta, usuario e SENHA ficam em backend/application-secrets.yml, que esta no .gitignore e NUNCA vai para o git.
+# Enquanto nao existe o e-mail oficial do produto, usa-se uma caixa emprestada; por isso TODO e-mail e redirecionado para
+# a propria caixa (redirect-to), e nada chega a um cliente de verdade. Para enviar de verdade, esvazie redirect-to ao ter
+# um dominio proprio verificado (SPF, DKIM, DMARC) e troque o remetente abaixo.
+spring:
+  config:
+    import: "optional:file:./application-secrets.yml"
+  mail:
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+      mail.smtp.starttls.required: true
+      mail.smtp.connectiontimeout: 10000
+      mail.smtp.timeout: 15000
+      mail.smtp.writetimeout: 15000
+
+coleta:
+  mail:
+    from: "Coleta <${spring.mail.username}>"   # a caixa autenticada; servidores recusam outro remetente
+    redirect-to: ${spring.mail.username}

@@ -83,6 +83,11 @@ export const routes: Routes = [
         title: 'titulos.modelos',
       },
       {
+        path: 'recorrencias',
+        loadComponent: () => import('./pages/recurrences-page').then((m) => m.RecurrencesPage),
+        title: 'titulos.recorrencias',
+      },
+      {
         path: 'modelos/novo',
         loadComponent: () => import('./pages/template-edit-page').then((m) => m.TemplateEditPage),
         title: 'titulos.modeloNovo',

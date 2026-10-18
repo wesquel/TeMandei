@@ -1,9 +1,12 @@
 package br.com.coleta.identity.internal;
 
+import java.time.Clock;
+
 import br.com.coleta.identity.AuthenticatedUser;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -21,10 +24,12 @@ import org.springframework.stereotype.Component;
 class SessionAuth {
 
     private final SecurityContextRepository repository;
+    private final Clock clock;
     private final SecurityContextHolderStrategy strategy = SecurityContextHolder.getContextHolderStrategy();
 
-    SessionAuth(SecurityContextRepository repository) {
+    SessionAuth(SecurityContextRepository repository, Clock clock) {
         this.repository = repository;
+        this.clock = clock;
     }
 
     void establish(HttpServletRequest request, HttpServletResponse response, AuthenticatedUser user, AuthStage stage) {
@@ -37,6 +42,12 @@ class SessionAuth {
         context.setAuthentication(authentication);
         strategy.setContext(context);
         repository.saveContext(context, request, response);
+        // O inicio da sessao vem do mesmo relogio que o filtro do tempo maximo usa (nao do relogio da JVM), para os dois
+        // concordarem quando um teste controla o tempo.
+        HttpSession session = request.getSession(false);
+        if (session != null && session.getAttribute(AbsoluteSessionTimeoutFilter.STARTED_AT) == null) {
+            session.setAttribute(AbsoluteSessionTimeoutFilter.STARTED_AT, clock.instant().toString());
+        }
     }
 
     void terminate(HttpServletRequest request) {

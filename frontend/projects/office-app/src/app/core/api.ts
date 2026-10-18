@@ -24,6 +24,8 @@ export interface Contato {
   canalPreferido: Canal;
   principal: boolean;
   recusouMensagens: boolean;
+  /** O e-mail devolveu (bounce): os lembretes automáticos pulam este contato até o endereço ser corrigido. */
+  emailInvalido: boolean;
 }
 
 export interface ContatoEntrada {
@@ -396,6 +398,20 @@ export interface Solicitacao {
   progresso: ProgressoSolicitacao;
   itens: ItemSolicitacao[];
   eventos: EventoSolicitacao[];
+  lembretesPausados: boolean;
+  lembretes: Lembrete[];
+}
+
+export type StatusLembrete = 'PENDENTE' | 'ENVIADO' | 'CANCELADO' | 'PULADO' | 'FALHOU';
+
+/** Um passo da sequência de lembretes automáticos: quando sai (ou saiu) e em que pé está. */
+export interface Lembrete {
+  ordem: number;
+  referencia: 'INICIO' | 'PRAZO';
+  dias: number;
+  programadoPara: string;
+  status: StatusLembrete;
+  motivo: string | null;
 }
 
 /** O link só aparece ao criar ou renovar: o servidor guarda apenas o hash do token. */
@@ -428,6 +444,8 @@ export interface NovaSolicitacao {
   prazo?: string | null;
   /** Ids dos itens OPCIONAIS do modelo que entram no pedido; omitido = todos. Os outros ficam disponíveis para solicitar depois. */
   opcionaisIncluidos?: string[];
+  /** Lembretes automáticos por e-mail seguindo a sequência do modelo; omitido = ligados. */
+  lembretesAutomaticos?: boolean;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -457,6 +475,11 @@ export class RequestsApi {
 
   create(body: NovaSolicitacao): Promise<SolicitacaoComLink> {
     return call(this.http.post<SolicitacaoComLink>('/api/solicitacoes', body));
+  }
+
+  /** O link atual do cliente, sem invalidar nada (409 `LINK_NAO_RECUPERAVEL` se for de uma versão antiga). */
+  currentLink(id: string): Promise<SolicitacaoComLink> {
+    return call(this.http.get<SolicitacaoComLink>(`/api/solicitacoes/${id}/link`));
   }
 
   renewLink(id: string): Promise<SolicitacaoComLink> {
@@ -492,6 +515,11 @@ export class RequestsApi {
   /** Avisa o cliente por e-mail do que falta (um item ou tudo). */
   notifyClient(id: string, aviso: Aviso): Promise<AvisoEnviado> {
     return call(this.http.post<AvisoEnviado>(`/api/solicitacoes/${id}/avisos`, aviso));
+  }
+
+  /** Pausa ou retoma os lembretes automáticos desta solicitação. */
+  pauseReminders(id: string, pausados: boolean): Promise<Solicitacao> {
+    return call(this.http.post<Solicitacao>(`/api/solicitacoes/${id}/lembretes/pausa`, { pausados }));
   }
 
   acceptAll(id: string): Promise<Solicitacao> {
@@ -542,4 +570,68 @@ export interface Hoje {
   contagem: { venceHoje: number; atrasadas: number; paraRevisar: number; emAndamento: number };
   precisaDeVoce: ItemHoje[];
   totalSolicitacoes: number;
+}
+
+// ------------------------------------------------------------ recorrência e avisos por e-mail
+
+export interface Recorrencia {
+  id: string;
+  nome: string | null;
+  modeloId: string;
+  modeloNome: string | null;
+  etiqueta: string | null;
+  diaDoMes: number;
+  prazoDias: number;
+  ativa: boolean;
+  /** Último mês (AAAA-MM) já gerado. */
+  ultimaCompetencia: string | null;
+}
+
+export interface RecorrenciaEntrada {
+  nome?: string | null;
+  modeloId: string;
+  etiqueta?: string | null;
+  diaDoMes: number;
+  prazoDias: number;
+  ativa?: boolean;
+}
+
+@Injectable({ providedIn: 'root' })
+export class RecurrencesApi {
+  private readonly http = inject(HttpClient);
+
+  list(): Promise<Recorrencia[]> {
+    return call(this.http.get<Recorrencia[]>('/api/recorrencias'));
+  }
+
+  create(body: RecorrenciaEntrada): Promise<Recorrencia> {
+    return call(this.http.post<Recorrencia>('/api/recorrencias', body));
+  }
+
+  update(id: string, body: RecorrenciaEntrada): Promise<Recorrencia> {
+    return call(this.http.put<Recorrencia>(`/api/recorrencias/${id}`, body));
+  }
+
+  remove(id: string): Promise<void> {
+    return call(this.http.delete<void>(`/api/recorrencias/${id}`));
+  }
+}
+
+/** O que o usuário quer receber por e-mail do sistema. */
+export interface PreferenciasAvisos {
+  avisarConclusao: boolean;
+  resumoDiario: boolean;
+}
+
+@Injectable({ providedIn: 'root' })
+export class NoticePreferencesApi {
+  private readonly http = inject(HttpClient);
+
+  get(): Promise<PreferenciasAvisos> {
+    return call(this.http.get<PreferenciasAvisos>('/api/conta/notificacoes'));
+  }
+
+  save(body: PreferenciasAvisos): Promise<PreferenciasAvisos> {
+    return call(this.http.put<PreferenciasAvisos>('/api/conta/notificacoes', body));
+  }
 }

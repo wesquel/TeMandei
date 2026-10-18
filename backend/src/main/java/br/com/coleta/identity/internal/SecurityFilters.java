@@ -60,6 +60,9 @@ final class CsrfCookieFilter extends OncePerRequestFilter {
 /** Encerra a sessao que passou do tempo maximo absoluto, mesmo que o usuario continue ativo. */
 final class AbsoluteSessionTimeoutFilter extends OncePerRequestFilter {
 
+    /** Atributo da sessao com o instante (ISO-8601, pelo {@link Clock} da aplicacao) em que o usuario entrou. */
+    static final String STARTED_AT = "coleta.session.startedAt";
+
     private final Clock clock;
     private final Duration maxAge;
 
@@ -73,7 +76,9 @@ final class AbsoluteSessionTimeoutFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
         HttpSession session = request.getSession(false);
         if (session != null) {
-            Instant created = Instant.ofEpochMilli(session.getCreationTime());
+            Object started = session.getAttribute(STARTED_AT);
+            Instant created = started instanceof String text ? Instant.parse(text)
+                    : Instant.ofEpochMilli(session.getCreationTime());
             if (Duration.between(created, clock.instant()).compareTo(maxAge) > 0) {
                 session.invalidate();
                 SecurityContextHolder.clearContext();

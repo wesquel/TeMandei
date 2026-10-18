@@ -3,6 +3,7 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { Router } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { ApiError } from '../core/api-error';
+import { NoticePreferencesApi, PreferenciasAvisos } from '../core/api';
 import { AuthService, TwoFactorStatus } from '../core/auth.service';
 import { PasswordInput } from '../shared/password-input';
 
@@ -66,6 +67,26 @@ import { PasswordInput } from '../shared/password-input';
           <p class="an-alert an-alert-danger" role="alert">{{ erro() }}</p>
         }
       </div>
+
+      @if (preferencias(); as p) {
+        <div class="an-card stack">
+          <h2>{{ 'seguranca.avisosTitulo' | transloco }}</h2>
+          <p class="text-muted">{{ 'seguranca.avisosDica' | transloco }}</p>
+          <label class="check--inline">
+            <input type="checkbox" [checked]="p.avisarConclusao" [disabled]="salvandoAvisos()"
+                   (change)="alterarAviso('avisarConclusao', $any($event.target).checked)" />
+            {{ 'seguranca.avisarConclusao' | transloco }}
+          </label>
+          <label class="check--inline">
+            <input type="checkbox" [checked]="p.resumoDiario" [disabled]="salvandoAvisos()"
+                   (change)="alterarAviso('resumoDiario', $any($event.target).checked)" />
+            {{ 'seguranca.resumoDiario' | transloco }}
+          </label>
+          @if (avisosSalvos()) {
+            <p class="an-alert an-alert-success" role="status">{{ 'seguranca.avisosSalvos' | transloco }}</p>
+          }
+        </div>
+      }
     </section>
   `,
 })
@@ -73,6 +94,7 @@ export class SecurityPage implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly i18n = inject(TranslocoService);
+  private readonly noticesApi = inject(NoticePreferencesApi);
 
   protected readonly form = inject(NonNullableFormBuilder).group({
     senha: ['', Validators.required],
@@ -83,9 +105,38 @@ export class SecurityPage implements OnInit {
   protected readonly erro = signal('');
   protected readonly aviso = signal('');
   protected readonly enviando = signal(false);
+  protected readonly preferencias = signal<PreferenciasAvisos | null>(null);
+  protected readonly salvandoAvisos = signal(false);
+  protected readonly avisosSalvos = signal(false);
 
   async ngOnInit(): Promise<void> {
-    await this.carregar();
+    await Promise.all([this.carregar(), this.carregarAvisos()]);
+  }
+
+  private async carregarAvisos(): Promise<void> {
+    try {
+      this.preferencias.set(await this.noticesApi.get());
+    } catch {
+      // sem as preferências a tela segue só com a segurança
+    }
+  }
+
+  protected async alterarAviso(campo: keyof PreferenciasAvisos, valor: boolean): Promise<void> {
+    const atual = this.preferencias();
+    if (!atual) {
+      return;
+    }
+    this.avisosSalvos.set(false);
+    this.salvandoAvisos.set(true);
+    try {
+      this.preferencias.set(await this.noticesApi.save({ ...atual, [campo]: valor }));
+      this.avisosSalvos.set(true);
+    } catch (error) {
+      this.erro.set((error as ApiError).detail);
+      this.preferencias.set({ ...atual });
+    } finally {
+      this.salvandoAvisos.set(false);
+    }
   }
 
   protected async ativar(): Promise<void> {

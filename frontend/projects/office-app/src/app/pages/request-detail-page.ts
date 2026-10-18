@@ -11,6 +11,7 @@ import {
   Contato,
   EventoSolicitacao,
   ItemSolicitacao,
+  Lembrete,
   RequestsApi,
   Solicitacao,
   SolicitacaoComLink,
@@ -18,7 +19,7 @@ import {
 import { formatarTamanho, nomeCurto, podeVisualizar, rotuloTipo } from '../shared/arquivo';
 import { Dialog } from '../shared/dialog';
 import { formatarTelefone } from '../shared/phone';
-import { classeStatusItem, classeStatusSolicitacao } from '../shared/status';
+import { classeStatusItem, classeStatusLembrete, classeStatusSolicitacao } from '../shared/status';
 
 type Janela = 'novoLink' | 'revogar' | 'historico' | 'avisar';
 
@@ -131,6 +132,11 @@ interface Aviso {
             }
             @if (!encerrada()) {
               <div class="actions">
+                @if (s.linkAtivo && !novoLink()) {
+                  <button class="an-btn an-btn-sm an-btn-secondary" type="button" [disabled]="ocupado()" (click)="mostrarLink()">
+                    <app-icon name="link" [size]="15" />{{ 'solicitacao.mostrarLink' | transloco }}
+                  </button>
+                }
                 <button class="an-btn an-btn-sm an-btn-secondary" type="button" [disabled]="ocupado()" (click)="dialogo.set('novoLink')">
                   <app-icon name="refresh" [size]="15" />{{ 'solicitacao.gerarNovoLink' | transloco }}
                 </button>
@@ -149,6 +155,40 @@ interface Aviso {
             }
           </div>
         </div>
+
+        @if (s.lembretes.length > 0 || s.lembretesPausados) {
+          <section class="an-card stack reminders" aria-labelledby="titulo-lembretes">
+            <div class="card-title">
+              <h2 id="titulo-lembretes">{{ 'solicitacao.lembretes.titulo' | transloco }}</h2>
+              <span [class]="'an-badge an-badge-dotted ' + (s.lembretesPausados ? 'an-badge-warning' : 'an-badge-success')">
+                {{ (s.lembretesPausados ? 'solicitacao.lembretes.pausados' : 'solicitacao.lembretes.ativos') | transloco }}
+              </span>
+            </div>
+            <p class="text-sm text-muted">{{ 'solicitacao.lembretes.explicacao' | transloco }}</p>
+            <ol class="reminders__list">
+              @for (l of s.lembretes; track l.ordem) {
+                <li class="reminders__row">
+                  <span class="reminders__when">{{ l.programadoPara | date: 'dd/MM HH:mm' }}</span>
+                  <span class="reminders__what">
+                    {{ rotuloPasso(l) }}
+                    @if (l.motivo) {
+                      <span class="text-muted">· {{ 'solicitacao.lembretes.motivo.' + l.motivo | transloco }}</span>
+                    }
+                  </span>
+                  <span [class]="'an-badge an-badge-dotted ' + classeLembrete(l)">{{ 'solicitacao.lembretes.status.' + l.status | transloco }}</span>
+                </li>
+              }
+            </ol>
+            @if (!encerrada()) {
+              <div class="actions">
+                <button class="an-btn an-btn-sm an-btn-secondary" type="button" [disabled]="ocupado()" (click)="pausarLembretes(!s.lembretesPausados)">
+                  <app-icon [name]="s.lembretesPausados ? 'play_arrow' : 'pause'" [size]="15" />
+                  {{ (s.lembretesPausados ? 'solicitacao.lembretes.retomar' : 'solicitacao.lembretes.pausar') | transloco }}
+                </button>
+              </div>
+            }
+          </section>
+        }
 
         <section class="an-card an-card-flush req-items" aria-labelledby="titulo-itens">
           <header class="req-items__head">
@@ -435,6 +475,9 @@ interface Aviso {
                   @if (c.recusouMensagens) {
                     <p class="an-alert an-alert-danger" role="alert">{{ 'solicitacao.aviso.recusou' | transloco }}</p>
                   }
+                  @if (c.emailInvalido) {
+                    <p class="an-alert an-alert-warning" role="alert">{{ 'contatos.emailInvalido' | transloco }}</p>
+                  }
                 }
                 <div class="an-field">
                   <label class="an-field-label" for="aviso-mensagem">{{ 'solicitacao.aviso.mensagem' | transloco }}</label>
@@ -585,7 +628,7 @@ export class RequestDetailPage implements OnInit {
 
   protected readonly podeEmail = computed(() => {
     const c = this.contato();
-    return !!c && !c.recusouMensagens && !!c.email;
+    return !!c && !c.recusouMensagens && !c.emailInvalido && !!c.email;
   });
   protected readonly podeWhatsapp = computed(() => {
     const c = this.contato();
@@ -747,6 +790,9 @@ export class RequestDetailPage implements OnInit {
         return 'timeline__dot--info';
       case 'LINK_RENOVADO':
       case 'LINK_REVOGADO':
+      case 'EMAIL_DEVOLVIDO':
+      case 'RECLAMACAO_RECEBIDA':
+      case 'LEMBRETES_PAUSADOS':
       case 'CORRECAO_PEDIDA':
       case 'ARQUIVO_REJEITADO':
       case 'ITEM_TORNADO_OBRIGATORIO':
@@ -771,6 +817,26 @@ export class RequestDetailPage implements OnInit {
     } catch {
       // segue com o que já estava na tela
     }
+  }
+
+  // ------------------------------------------------------------------------- lembretes
+
+  /** "Ao criar a solicitação", "2 dias depois de criar", "1 dia antes do prazo"... */
+  protected rotuloPasso(lembrete: Lembrete): string {
+    const n = Math.abs(lembrete.dias);
+    if (lembrete.referencia === 'INICIO') {
+      return this.i18n.translate(lembrete.dias === 0 ? 'solicitacao.lembretes.passoInicio0' : 'solicitacao.lembretes.passoInicio', { n });
+    }
+    if (lembrete.dias === 0) return this.i18n.translate('solicitacao.lembretes.passoNoPrazo');
+    return this.i18n.translate(lembrete.dias < 0 ? 'solicitacao.lembretes.passoAntes' : 'solicitacao.lembretes.passoDepois', { n });
+  }
+
+  protected classeLembrete(lembrete: Lembrete): string {
+    return classeStatusLembrete(lembrete.status);
+  }
+
+  protected pausarLembretes(pausar: boolean): Promise<void> {
+    return this.executar(async () => this.atualizar(await this.api.pauseReminders(this.solicitacao()!.id, pausar)));
   }
 
   // --------------------------------------------------------------------- conferência
@@ -874,6 +940,14 @@ export class RequestDetailPage implements OnInit {
     });
   }
 
+  /** Mostra (e deixa copiar) o link que o cliente já tem; nada é invalidado. */
+  protected mostrarLink(): Promise<void> {
+    return this.executar(async () => {
+      this.novoLink.set(await this.api.currentLink(this.solicitacao()!.id));
+      this.copiado.set(false);
+    });
+  }
+
   protected revogar(): Promise<void> {
     return this.executar(async () => {
       this.novoLink.set(null);
@@ -894,6 +968,15 @@ export class RequestDetailPage implements OnInit {
     this.aviso.set({ itemId: item?.id ?? null, intro, incluirLink: !!this.novoLink(), enviando: false, erro: '' });
     this.avisoCopiado.set(false);
     this.dialogo.set('avisar');
+    if (!this.novoLink() && s.linkAtivo) {
+      // o link que o cliente já tem vai na mensagem por padrão, sem trocar nada; só links de versão antiga ficam de fora
+      try {
+        this.novoLink.set(await this.api.currentLink(s.id));
+        this.mudarAviso({ incluirLink: true });
+      } catch {
+        // sem link refeito: a pessoa decide se gera um novo
+      }
+    }
     if (this.contato()?.id !== s.contatoId) {
       this.contato.set(null);
       try {
@@ -908,14 +991,23 @@ export class RequestDetailPage implements OnInit {
     this.mudarAviso({ incluirLink: !this.aviso()?.incluirLink });
   }
 
-  /** Se a mensagem leva o link e ainda não há um novo nesta tela, gera agora (o anterior deixa de funcionar). */
+  /** Se a mensagem leva o link e ele ainda não está na tela, busca o atual; só gera um novo se o atual for de versão antiga. */
   private async garantirLink(): Promise<void> {
-    if (this.aviso()?.incluirLink && !this.novoLink()) {
-      const resultado = await this.api.renewLink(this.solicitacao()!.id);
+    if (!this.aviso()?.incluirLink || this.novoLink()) {
+      return;
+    }
+    const id = this.solicitacao()!.id;
+    try {
+      this.novoLink.set(await this.api.currentLink(id));
+    } catch (error) {
+      if ((error as ApiError).code !== 'LINK_NAO_RECUPERAVEL') {
+        throw error;
+      }
+      const resultado = await this.api.renewLink(id);
       this.novoLink.set(resultado);
-      this.copiado.set(false);
       this.atualizar(resultado.solicitacao);
     }
+    this.copiado.set(false);
   }
 
   protected copiarAviso(): Promise<void> {
@@ -936,18 +1028,15 @@ export class RequestDetailPage implements OnInit {
 
   protected enviarEmail(): Promise<void> {
     return this.executarAviso(async () => {
+      await this.garantirLink();
       const a = this.aviso()!;
       const atual = this.novoLink();
       const resultado = await this.api.notifyClient(this.solicitacao()!.id, {
         itemId: a.itemId,
         link: a.incluirLink && atual ? atual.link : null,
-        novoLink: a.incluirLink && !atual,
+        novoLink: false,
       });
       this.atualizar(resultado.solicitacao);
-      if (resultado.link) {
-        this.novoLink.set({ solicitacao: resultado.solicitacao, link: resultado.link, linkExpiraEm: resultado.linkExpiraEm! });
-        this.copiado.set(false);
-      }
       this.sucesso.set(this.i18n.translate('solicitacao.avisoEnviadoMsg', { email: this.contato()?.email ?? '' }));
       this.aviso.set(null);
       this.dialogo.set(null);

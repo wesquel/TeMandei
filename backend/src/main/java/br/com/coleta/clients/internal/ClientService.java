@@ -177,7 +177,7 @@ class ClientService {
         ClientStore.ClientRow row = requireClient(office, id);
         List<ContactView> contacts = store.contacts(office, id).stream()
                 .map(c -> new ContactView(c.id(), c.nome(), c.email(), c.telefone(), c.canalPreferido(), c.principal(),
-                        c.recusouMensagens()))
+                        c.recusouMensagens(), c.emailInvalido()))
                 .toList();
         return new ClientView(row.id(), row.nome(), row.etiquetas(), row.arquivado(), contacts);
     }

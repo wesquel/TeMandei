@@ -36,6 +36,18 @@ coleta:
     client-url: http://localhost:4201
   mail:
     from: "Coleta <nao-responda@coleta.local>"
+    # redirect-to: quando preenchido, todo e-mail vai para este endereco (trava para testar com SMTP real)
+    # webhook-secret: segredo do retorno de bounce/reclamacao (POST /api/webhooks/email); vazio = rota desligada
+  # requests.link-secret: segredo que deriva o token dos links dos clientes (minimo 32 caracteres); vem do ambiente, nunca do
+  # git (trocar invalida todos os links). Obrigatorio.
+  # system-db.url / username / password: papel coleta_system (so os jobs usam, para descobrir quais escritorios tem trabalho);
+  # sem isso o agendador de lembretes nao roda. Em producao vem do ambiente.
+  scheduler:
+    enabled: true             # lembretes, avisos ao escritorio e recorrencia; a trava entre instancias e o ShedLock
+    poll-interval: PT30S
+  reminders:
+    weekly-limit: 5           # lembretes automaticos por contato em 7 dias, somando todas as solicitacoes
+    max-attempts: 3           # tentativas de envio antes de marcar o lembrete como falho
   storage:
     type: local               # na Fase B vira s3 (o armazenamento local e so da Fase A)
     max-file-bytes: 26214400  # 25 MB por arquivo

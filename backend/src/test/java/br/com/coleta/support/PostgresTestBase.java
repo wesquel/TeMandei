@@ -24,6 +24,9 @@ public abstract class PostgresTestBase {
     /** Chave AES-256 so para testes (32 bytes em base64). */
     public static final String TEST_ENCRYPTION_KEY = "dGVzdC1rZXktb25seS1mb3ItdW5pdC10ZXN0cy0zMkI=";
 
+    /** Segredo que deriva o token dos links dos clientes, so para testes. */
+    public static final String TEST_LINK_SECRET = "segredo-de-teste-dos-links-0123456789-abcdef";
+
     /** Segredo das URLs assinadas do armazenamento local, so para testes. */
     public static final String TEST_SIGNING_KEY = "chave-de-teste-das-urls-assinadas-0123456789";
     /** Pasta temporaria do armazenamento local, apagada no fim da execucao. */
@@ -44,6 +47,8 @@ public abstract class PostgresTestBase {
         // Os testes fazem dezenas de logins do mesmo IP; o limite de requisicoes tem teste proprio, que o religa com
         // @SpringBootTest(properties) (propriedade de sistema tem menos precedencia que as do teste).
         System.setProperty("coleta.rate-limit.enabled", "false");
+        // O agendador de lembretes fica desligado nos testes: eles chamam o motor direto, com relogio controlado.
+        System.setProperty("coleta.scheduler.enabled", "false");
         POSTGRES.start();
     }
 
@@ -57,6 +62,11 @@ public abstract class PostgresTestBase {
         registry.add("spring.flyway.password", () -> OWNER_PASSWORD);
         registry.add("coleta.identity.totp-encryption-key", () -> TEST_ENCRYPTION_KEY);
         registry.add("coleta.storage.signing-key", () -> TEST_SIGNING_KEY);
+        registry.add("coleta.requests.link-secret", () -> TEST_LINK_SECRET);
+        // Papel do sistema (ignora o RLS): so os jobs usam, para descobrir quais escritorios tem trabalho.
+        registry.add("coleta.system-db.url", PostgresTestBase::jdbcUrl);
+        registry.add("coleta.system-db.username", () -> "coleta_system");
+        registry.add("coleta.system-db.password", () -> SYSTEM_PASSWORD);
         registry.add("coleta.storage.local.root", () -> STORAGE_ROOT.toString());
     }
 

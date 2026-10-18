@@ -66,13 +66,22 @@ class RequestService {
     private final FileStorage storage;
     private final PublicUrls urls;
     private final EmailSender emailSender;
+    private final NoticeTexts notices;
+    private final LinkTokens tokens;
+    private final ReminderStore reminderStore;
+    private final BusinessCalendar calendar;
     private final TransactionTemplate tx;
     private final Clock clock;
     private final JsonMapper json;
 
     RequestService(RequestStore store, RequestSupport support, ClientDirectory clients, TemplateCatalog templates,
                    ActiveClients activeClients, FileStorage storage, PublicUrls urls, EmailSender emailSender,
+                   NoticeTexts notices, LinkTokens tokens, ReminderStore reminderStore, BusinessCalendar calendar,
                    PlatformTransactionManager txManager, Clock clock, JsonMapper json) {
+        this.notices = notices;
+        this.tokens = tokens;
+        this.reminderStore = reminderStore;
+        this.calendar = calendar;
         this.store = store;
         this.support = support;
         this.clients = clients;
@@ -87,7 +96,14 @@ class RequestService {
     }
 
     RequestWithLink create(AuthenticatedUser user, CreateRequestInput input) {
-        UUID office = user.escritorioId();
+        return createFor(user.escritorioId(), user.userId(), actorOf(user), input);
+    }
+
+    /**
+     * Cria a solicitacao em nome de um usuario ou, na recorrencia mensal, do sistema ({@code userId} nulo). Gera tambem os
+     * lembretes da sequencia do modelo.
+     */
+    RequestWithLink createFor(UUID office, UUID userId, String actor, CreateRequestInput input) {
         EscritorioId officeId = EscritorioId.of(office);
         return inOffice(office, () -> tx.execute(status -> {
             ClientDirectory.Client client = clients.find(officeId, input.clienteId()).orElseThrow(
@@ -114,7 +130,7 @@ class RequestService {
 
             UUID id = UUID.randomUUID();
             store.insertRequest(office, id, client.id(), contact.id(), template.id(), title, client.nome(),
-                    contact.nome(), deadline, json.writeValueAsString(template.sequenciaLembretes()), user.userId());
+                    contact.nome(), deadline, json.writeValueAsString(template.sequenciaLembretes()), userId);
             // Os obrigatorios sempre entram; dos opcionais, so os escolhidos (nulo = todos). O resto fica disponivel.
             Set<UUID> optionalIds = new HashSet<>();
             template.itens().stream().filter(i -> !i.obrigatorio()).forEach(i -> optionalIds.add(i.id()));
@@ -133,16 +149,88 @@ class RequestService {
                         json.writeValueAsString(item.opcoesNaoSeAplica()), item.tipo().name(), item.obrigatorio(), requested,
                         item.sensivel(), item.pedeArquivoSeSim());
             }
-            String token = newToken();
+            UUID linkId = UUID.randomUUID();
+            String token = tokens.tokenFor(linkId);
             Instant expiresAt = linkExpiry(deadline, zone, clock.instant());
-            store.insertLink(office, UUID.randomUUID(), id, hash(token), expiresAt);
-            support.event(office, id, "CRIADA", actorOf(user), null,
+            store.insertLink(office, linkId, id, LinkTokens.hash(token), expiresAt);
+            support.event(office, id, "CRIADA", actor, null,
                     Map.of("clienteId", client.id().toString(), "modeloId", template.id().toString(),
                             "opcionaisDisponiveis", notRequested));
+            planReminders(office, id, template.sequenciaLembretes(), zone, deadline,
+                    !Boolean.FALSE.equals(input.lembretesAutomaticos()));
             // Decisao 5: criar uma solicitacao torna o cliente ativo no mes (no fuso do escritorio).
             activeClients.register(officeId, client.id(), YearMonth.from(today));
             return new RequestWithLink(support.officeView(office, id), urls.requestLink(token), expiresAt);
         }));
+    }
+
+    /** Grava um lembrete por passo da sequencia; sem lembretes automaticos, a solicitacao nasce pausada. */
+    private void planReminders(UUID office, UUID requestId, List<TemplateCatalog.ReminderStep> sequence, ZoneId zone,
+                               LocalDate deadline, boolean automatic) {
+        List<ReminderPlanner.Step> steps = sequence.stream()
+                .map(s -> new ReminderPlanner.Step(s.ref(), s.dias(), s.alertaContador())).toList();
+        for (ReminderPlanner.Planned planned : ReminderPlanner.plan(steps, clock.instant(), zone, deadline, calendar)) {
+            reminderStore.insertReminder(office, requestId, planned);
+        }
+        if (!automatic) {
+            reminderStore.setPaused(office, requestId, true);
+        }
+    }
+
+    RequestView pauseReminders(AuthenticatedUser user, UUID id, boolean paused, String ip) {
+        UUID office = user.escritorioId();
+        return inOffice(office, () -> tx.execute(status -> {
+            require(office, id);
+            if (reminderStore.isPaused(office, id) != paused) {
+                reminderStore.setPaused(office, id, paused);
+                support.event(office, id, paused ? "LEMBRETES_PAUSADOS" : "LEMBRETES_RETOMADOS", actorOf(user), ip, Map.of());
+            }
+            return support.officeView(office, id);
+        }));
+    }
+
+    /**
+     * WhatsApp "um clique": mesmo texto do aviso por e-mail, mais o link {@code wa.me} do telefone do contato. Nada e enviado
+     * daqui; o contador abre o WhatsApp e aperta enviar.
+     */
+    WhatsAppLinkView whatsAppLink(AuthenticatedUser user, UUID id, UUID itemId, String link) {
+        UUID office = user.escritorioId();
+        return inOffice(office, () -> tx.execute(status -> {
+            RequestStore.RequestRow request = openForReview(office, id);
+            List<RequestStore.ItemRow> targets = noticeTargets(office, id, itemId);
+            ClientDirectory.Contact contact = Optional.ofNullable(request.contatoId())
+                    .flatMap(contactId -> clients.find(EscritorioId.of(office), request.clienteId())
+                            .flatMap(client -> client.contact(contactId)))
+                    .orElseThrow(() -> ApiException.conflict("CONTATO_NAO_ENCONTRADO",
+                            "O contato desta solicitação não existe mais. Adicione um contato ao cliente."));
+            if (contact.recusouMensagens()) {
+                throw ApiException.conflict("CONTATO_RECUSOU", "Este contato pediu para não receber mensagens.");
+            }
+            String digits = contact.telefone() == null ? "" : contact.telefone().replaceAll("\\D", "");
+            if (digits.isEmpty()) {
+                throw ApiException.conflict("CONTATO_SEM_TELEFONE", "Este contato não tem telefone. Use o e-mail.");
+            }
+            String activeLink = null;
+            if (link != null && !link.isBlank()) {
+                if (!store.isActiveToken(office, id, LinkTokens.hash(tokenOf(link)), clock.instant())) {
+                    throw ApiException.badRequest("LINK_INVALIDO", "Esse não é o link atual da solicitação.");
+                }
+                activeLink = link.trim();
+            }
+            List<NoticeTexts.Line> lines = noticeLines(targets);
+            String text = notices.manual(store.officeName(office), request.clienteNome(), request.contatoNome(), "-",
+                    request.titulo(), request.prazo(), lines, activeLink).textBody();
+            return new WhatsAppLinkView(contact.telefone(), text,
+                    "https://wa.me/" + digits + "?text=" + java.net.URLEncoder.encode(text, java.nio.charset.StandardCharsets.UTF_8)
+                            .replace("+", "%20"));
+        }));
+    }
+
+    private static List<NoticeTexts.Line> noticeLines(List<RequestStore.ItemRow> targets) {
+        return targets.stream()
+                .map(i -> new NoticeTexts.Line(i.titulo(), i.obrigatorio(),
+                        i.status().equals(ItemStatus.CORRECAO_PEDIDA.name()) ? i.motivoCorrecao() : null))
+                .toList();
     }
 
     RequestView get(AuthenticatedUser user, UUID id) {
@@ -238,6 +326,7 @@ class RequestService {
                         + "todos os itens obrigatórios aceitos. Revise os itens enviados.");
             }
             store.concludeRequest(office, id); // o link continua valendo: o cliente ve "pedido concluido"
+            reminderStore.cancelPending(office, id, "CONCLUIDA");
             support.event(office, id, "CONCLUIDA", actorOf(user), ip, Map.of());
             return support.officeView(office, id);
         }));
@@ -320,6 +409,26 @@ class RequestService {
         }));
     }
 
+    /**
+     * O link que o cliente ja tem, refeito pelo segredo do servidor, sem invalidar nada (ver {@link LinkTokens}). So links
+     * criados antes dessa regra nao podem ser refeitos; para esses o escritorio gera um novo.
+     */
+    RequestWithLink currentLink(AuthenticatedUser user, UUID id) {
+        UUID office = user.escritorioId();
+        return inOffice(office, () -> tx.execute(status -> {
+            require(office, id);
+            Instant now = clock.instant();
+            RequestStore.LinkRow link = store.activeLink(office, id, now).orElseThrow(() -> ApiException.conflict("LINK_INATIVO",
+                    "Esta solicitação não tem link ativo. Gere um novo link."));
+            String token = tokens.tokenFor(link.id());
+            if (!store.isActiveToken(office, id, LinkTokens.hash(token), now)) {
+                throw ApiException.conflict("LINK_NAO_RECUPERAVEL", "Este link é de uma versão antiga e não pode ser mostrado "
+                        + "de novo. Gere um novo link (o atual deixa de funcionar).");
+            }
+            return new RequestWithLink(support.officeView(office, id), urls.requestLink(token), link.expiraEm());
+        }));
+    }
+
     /** Gera um link novo e invalida os anteriores (por exemplo, se o link foi enviado a quem nao devia). */
     RequestWithLink renewLink(AuthenticatedUser user, UUID id) {
         UUID office = user.escritorioId();
@@ -338,9 +447,10 @@ class RequestService {
         ZoneId zone = store.officeZone(office);
         Instant now = clock.instant();
         store.revokeLinks(office, request.id(), now);
-        String token = newToken();
+        UUID linkId = UUID.randomUUID();
+        String token = tokens.tokenFor(linkId);
         Instant expiresAt = linkExpiry(request.prazo(), zone, now);
-        store.insertLink(office, UUID.randomUUID(), request.id(), hash(token), expiresAt);
+        store.insertLink(office, linkId, request.id(), LinkTokens.hash(token), expiresAt);
         support.event(office, request.id(), "LINK_RENOVADO", actor, null, Map.of());
         return new IssuedLink(urls.requestLink(token), expiresAt);
     }
@@ -408,6 +518,10 @@ class RequestService {
             if (contact.recusouMensagens()) {
                 throw ApiException.conflict("CONTATO_RECUSOU", "Este contato pediu para não receber mensagens.");
             }
+            if (contact.emailInvalido()) {
+                throw ApiException.conflict("CONTATO_EMAIL_INVALIDO",
+                        "O e-mail deste contato devolveu. Corrija o endereço no cadastro do cliente antes de enviar.");
+            }
             if (contact.email() == null || contact.email().isBlank()) {
                 throw ApiException.conflict("CONTATO_SEM_EMAIL",
                         "Este contato não tem e-mail. Copie a mensagem e envie pelo WhatsApp.");
@@ -424,20 +538,18 @@ class RequestService {
                 link = issued.url();
                 expiresAt = issued.expiresAt();
             } else if (input.link() != null && !input.link().isBlank()) {
-                if (!store.isActiveToken(office, id, hash(tokenOf(input.link())), clock.instant())) {
+                if (!store.isActiveToken(office, id, LinkTokens.hash(tokenOf(input.link())), clock.instant())) {
                     throw ApiException.badRequest("LINK_INVALIDO", "Esse não é o link atual da solicitação.");
                 }
                 link = input.link().trim();
             }
 
-            List<RequestNotices.Line> lines = targets.stream()
-                    .map(i -> new RequestNotices.Line(i.titulo(), i.obrigatorio(),
-                            i.status().equals(ItemStatus.CORRECAO_PEDIDA.name()) ? i.motivoCorrecao() : null))
-                    .toList();
-            EmailSender.EmailMessage message = RequestNotices.build(store.officeName(office), request.clienteNome(),
+            List<NoticeTexts.Line> lines = noticeLines(targets);
+            EmailSender.EmailMessage message = notices.manual(store.officeName(office), request.clienteNome(),
                     request.contatoNome(), contact.email(), request.titulo(), request.prazo(), lines, link);
+            String providerId;
             try {
-                emailSender.send(message);
+                providerId = emailSender.send(message.withSender(store.officeName(office), user.email()));
             } catch (RuntimeException e) {
                 throw ApiException.conflict("EMAIL_NAO_ENVIADO", "Não conseguimos enviar o e-mail agora. Tente de novo em "
                         + "instantes ou copie a mensagem e envie pelo WhatsApp.");
@@ -448,6 +560,8 @@ class RequestService {
                 details.put("itemId", targets.get(0).id().toString());
                 details.put("titulo", targets.get(0).titulo());
             }
+            reminderStore.recordSent(office, id, null, "AVISO_MANUAL", contact.id(), user.userId(), contact.email(),
+                    providerId, clock.instant());
             support.event(office, id, "AVISO_ENVIADO", actorOf(user), ip, details);
             return new RequestWithLink(support.officeView(office, id), link, expiresAt);
         }));
@@ -524,18 +638,7 @@ class RequestService {
         return TenantContext.callWith(TenantContext.Scope.ofEscritorio(office), action);
     }
 
-    static String newToken() {
-        byte[] bytes = new byte[32];
-        RANDOM.nextBytes(bytes);
-        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
-    }
-
     static String hash(String token) {
-        try {
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
-                    .digest(token.getBytes(StandardCharsets.UTF_8)));
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
+        return LinkTokens.hash(token);
     }
 }

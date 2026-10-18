@@ -21,7 +21,9 @@ record CreateRequestInput(
         @Size(max = 200, message = "O título é longo demais.") String titulo,
         LocalDate prazo,
         /** Itens OPCIONAIS do modelo que entram no pedido ao cliente; nulo = todos. Os demais ficam disponiveis para solicitar depois. */
-        List<UUID> opcionaisIncluidos) {
+        List<UUID> opcionaisIncluidos,
+        /** Lembretes automaticos por e-mail seguindo a sequencia do modelo; nulo = ligados. Falso nasce pausado. */
+        Boolean lembretesAutomaticos) {
 }
 
 /** Aviso ao cliente: um item (ou, sem {@code itemId}, tudo o que falta) e o link: um novo, o atual (conferido) ou nenhum. */
@@ -76,7 +78,19 @@ record EventView(String tipo, String ator, Instant criadoEm, String atorNome, Ma
 
 record RequestView(UUID id, String titulo, LocalDate prazo, String status, boolean atrasada, UUID clienteId, String clienteNome,
                    UUID contatoId, String contatoNome, Instant criadoEm, Instant completaEm, boolean linkAtivo,
-                   Instant linkExpiraEm, Progress progresso, List<ItemView> itens, List<EventView> eventos) {
+                   Instant linkExpiraEm, Progress progresso, List<ItemView> itens, List<EventView> eventos,
+                   boolean lembretesPausados, List<ReminderView> lembretes) {
+}
+
+/** Um passo da sequencia de lembretes: quando sai (ou saiu) e em que pe esta. */
+record ReminderView(int ordem, String referencia, int dias, Instant programadoPara, String status, String motivo) {
+}
+
+record PauseInput(@NotNull(message = "Informe se os lembretes ficam pausados.") Boolean pausados) {
+}
+
+/** Texto pronto e link wa.me para o contador mandar pelo WhatsApp (nada e enviado automaticamente). */
+record WhatsAppLinkView(String telefone, String mensagem, String url) {
 }
 
 /** Resposta da criacao e da renovacao: o link so existe aqui, porque o banco guarda apenas o hash do token. */

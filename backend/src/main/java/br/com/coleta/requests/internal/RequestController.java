@@ -51,6 +51,12 @@ class RequestController {
         return service.get(user, id);
     }
 
+    /** O link atual do cliente, refeito pelo servidor (nao invalida nada). 409 se for de uma versao antiga. */
+    @GetMapping("/solicitacoes/{id}/link")
+    RequestWithLink currentLink(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID id) {
+        return service.currentLink(user, id);
+    }
+
     @PostMapping("/solicitacoes/{id}/link/renovar")
     RequestWithLink renewLink(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID id) {
         return service.renewLink(user, id);
@@ -100,6 +106,23 @@ class RequestController {
     RequestWithLink notifyClient(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID id,
                                  @Valid @RequestBody NoticeInput body, HttpServletRequest request) {
         return service.notifyClient(user, id, body, request.getRemoteAddr());
+    }
+
+    // ------------------------------------------------------------------ lembretes e WhatsApp
+
+    /** Pausa ou retoma os lembretes automaticos desta solicitacao (os passos que vencerem pausados sao pulados). */
+    @PostMapping("/solicitacoes/{id}/lembretes/pausa")
+    RequestView pauseReminders(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID id,
+                               @Valid @RequestBody PauseInput body, HttpServletRequest request) {
+        return service.pauseReminders(user, id, body.pausados(), request.getRemoteAddr());
+    }
+
+    /** WhatsApp "um clique": o texto e o link wa.me ficam prontos, quem aperta o botao e o contador. */
+    @GetMapping("/solicitacoes/{id}/wa-link")
+    WhatsAppLinkView whatsAppLink(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID id,
+                                  @RequestParam(required = false) UUID itemId,
+                                  @RequestParam(required = false) String link) {
+        return service.whatsAppLink(user, id, itemId, link);
     }
 
     @PostMapping("/solicitacoes/{id}/aceitar-todos")

@@ -1,0 +1,10 @@
+{
+  "notificationType": "Complaint",
+  "complaint": {
+    "complainedRecipients": [ { "emailAddress": "__ADDRESS__" } ],
+    "complaintFeedbackType": "abuse",
+    "timestamp": "2026-10-19T15:10:00.000Z",
+    "feedbackId": "0100018c-fixture-complaint"
+  },
+  "mail": { "timestamp": "2026-10-19T15:00:00.000Z", "messageId": "__MESSAGE_ID__", "destination": ["__ADDRESS__"] }
+}

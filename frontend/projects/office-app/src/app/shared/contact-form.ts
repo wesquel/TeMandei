@@ -24,6 +24,9 @@ import { Canal, ClientsApi, Cliente, Contato } from '../core/api';
       @if (erro()) {
         <p class="an-alert an-alert-danger" role="alert">{{ erro() }}</p>
       }
+      @if (contato()?.emailInvalido) {
+        <p class="an-alert an-alert-warning" role="alert">{{ 'contatos.emailInvalido' | transloco }}</p>
+      }
 
       <div class="grid-2">
         <div class="an-field">

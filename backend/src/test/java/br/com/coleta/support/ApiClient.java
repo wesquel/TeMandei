@@ -57,6 +57,15 @@ public final class ApiClient {
         return send(request);
     }
 
+    /** POST com o corpo exatamente como esta e cabecalhos a escolha, sem CSRF (webhooks de terceiros). */
+    public Response postRaw(String path, String rawBody, Map<String, String> headers) {
+        HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(baseUrl + path))
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(rawBody));
+        headers.forEach(request::header);
+        return send(request);
+    }
+
     public Response put(String path, Object body) {
         ensureCsrfCookie();
         return send(withCsrf(HttpRequest.newBuilder(URI.create(baseUrl + path))

@@ -1,0 +1,24 @@
+package br.com.coleta.identity;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import br.com.coleta.shared.tenant.EscritorioId;
+
+/**
+ * Usuarios do escritorio que recebem avisos da plataforma. Roda no contexto do tenant, como o {@code ClientDirectory}.
+ */
+public interface OfficeUsers {
+
+    /** Quem quer saber, na hora, que um cliente terminou de enviar. */
+    List<UserContact> forCompletionNotice(EscritorioId escritorioId);
+
+    /** Quem quer o resumo diario das 8h. */
+    List<UserContact> forDailySummary(EscritorioId escritorioId);
+
+    Optional<UserContact> find(EscritorioId escritorioId, UUID userId);
+
+    record UserContact(UUID id, String nome, String email) {
+    }
+}

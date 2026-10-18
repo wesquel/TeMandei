@@ -12,6 +12,14 @@ spring:
     password: owner_dev
 
 coleta:
+  system-db:
+    # Papel do sistema (ignora o RLS), usado so pelos jobs para descobrir quais escritorios tem trabalho.
+    url: jdbc:postgresql://localhost:5432/coleta
+    username: coleta_system
+    password: system_dev
+  requests:
+    # SEGREDO SOMENTE PARA DESENVOLVIMENTO LOCAL (minimo 32 caracteres): deriva o token dos links dos clientes.
+    link-secret: segredo-local-so-para-desenvolvimento-dos-links-0123456789
   identity:
     # CHAVE SOMENTE PARA DESENVOLVIMENTO LOCAL (32 bytes em base64). Em producao vem do SSM, nunca do git.
     totp-encryption-key: ZGV2LWtleS1sb2NhbC1vbmx5LTMyLWJ5dGVzLXh4eHg=

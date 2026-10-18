@@ -1,0 +1,5 @@
+{
+  "notificationType": "Delivery",
+  "delivery": { "timestamp": "2026-10-19T15:00:03.000Z", "recipients": ["__ADDRESS__"], "smtpResponse": "250 OK" },
+  "mail": { "timestamp": "2026-10-19T15:00:00.000Z", "messageId": "__MESSAGE_ID__", "destination": ["__ADDRESS__"] }
+}

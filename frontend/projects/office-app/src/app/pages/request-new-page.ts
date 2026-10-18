@@ -157,6 +157,14 @@ import { formatarTelefone } from '../shared/phone';
             </div>
           </div>
 
+          <div class="an-field">
+            <label class="check--inline">
+              <input type="checkbox" [checked]="lembretes()" (change)="lembretes.set($any($event.target).checked)" />
+              {{ 'solicitacaoNova.lembretes' | transloco }}
+            </label>
+            <span class="an-field-hint">{{ 'solicitacaoNova.lembretesDica' | transloco }}</span>
+          </div>
+
           <div class="actions">
             <button class="an-btn an-btn-md an-btn-primary" type="submit" [disabled]="!podeCriar() || salvando()">
               <app-icon name="send" />{{ (salvando() ? 'comum.salvando' : 'solicitacaoNova.criar') | transloco }}
@@ -216,6 +224,7 @@ export class RequestNewPage implements OnInit {
   protected readonly marcados = signal<Set<string>>(new Set());
   protected readonly titulo = signal('');
   protected readonly prazo = signal('');
+  protected readonly lembretes = signal(true);
   protected readonly salvando = signal(false);
   protected readonly erro = signal('');
   protected readonly criada = signal<SolicitacaoComLink | null>(null);
@@ -337,6 +346,7 @@ export class RequestNewPage implements OnInit {
           modeloId: this.modeloId(),
           titulo: this.titulo().trim() || null,
           prazo: this.prazo() || null,
+          lembretesAutomaticos: this.lembretes(),
           // sem os itens carregados, o servidor pede todos os opcionais (o jeito de antes)
           opcionaisIncluidos: this.modeloItens().length > 0 ? [...this.marcados()] : undefined,
         }),
@@ -361,6 +371,7 @@ export class RequestNewPage implements OnInit {
     this.marcados.set(new Set());
     this.titulo.set('');
     this.prazo.set('');
+    this.lembretes.set(true);
   }
 
   private aplicarCliente(cliente: Cliente): void {

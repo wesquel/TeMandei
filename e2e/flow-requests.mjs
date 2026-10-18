@@ -620,14 +620,17 @@ await available.getByRole('button', { name: 'Solicitar ao cliente' }).click();
 const notify = admin.getByRole('dialog');
 await notify.waitFor();
 check('ao solicitar, o item entra na lista e a tela oferece avisar o cliente', (await admin.locator('.req-items__list .req-item').count()) === 3 && (await notify.innerText()).includes('Quer avisar agora?') && (await admin.locator('.req-available').count()) === 0);
-check('a mensagem do aviso cita só esse item e manda usar o mesmo link', (await notify.locator('textarea').inputValue()).includes('“Previdência privada”') && (await notify.locator('textarea').inputValue()).includes('mesmo link'));
+check('a mensagem do aviso cita só esse item e leva o link que o cliente já tem', await eventually(() => notify.locator('textarea').inputValue(), (v) => v.includes('“Previdência privada”') && v.includes(link3)));
+check('o link atual vai por padrão (a caixa já vem marcada), sem trocar nada', await notify.getByLabel('Incluir o link da solicitação').isChecked());
 await shot(admin, '38-aviso-ao-cliente');
 await notify.getByRole('button', { name: 'Enviar por e-mail' }).click();
 await admin.locator('.an-alert-success', { hasText: 'joao@padaria.com' }).waitFor();
 const noticeMail = await lastMailTo('joao@padaria.com', 'Previdência privada');
-check('o aviso chega por e-mail (Mailpit) só com o item pedido, sem o link antigo', !!noticeMail && noticeMail.Text.includes('Previdência privada (opcional)') && noticeMail.Text.includes('mesmo link') && !noticeMail.Text.includes('/r/') && !noticeMail.Text.includes('Plano de saúde do ano'), noticeMail?.Subject);
+check('o aviso chega por e-mail (Mailpit) só com o item pedido e com o link que o cliente já tem', !!noticeMail && noticeMail.Text.includes('Previdência privada (opcional)') && noticeMail.Text.includes(link3) && !noticeMail.Text.includes('Plano de saúde do ano'), noticeMail?.Subject);
 await phone.reload();
-check('o cliente passa a ver o item solicitado', (await phone.locator('.track__panel[data-panel="item"]').count()) === 3);
+await phone.locator('.track__panel--on').waitFor();
+check('mandar o link atual não invalida o link do cliente', true);
+check('o cliente passa a ver o item solicitado', await eventually(() => phone.locator('.track__panel[data-panel="item"]').count(), (n) => n === 3));
 
 // tornar obrigatório: a solicitação, que estava completa, volta a faltar algo
 await admin.evaluate(async ({ requestId, token }) => {
@@ -652,22 +655,27 @@ check('o histórico registra o opcional solicitado, o aviso e a mudança para ob
   return ['Opcional solicitado ao cliente', 'Aviso enviado ao cliente', 'Item passou a ser obrigatório'].every((t) => text.includes(t));
 })());
 
-// aviso com link novo: invalida o link anterior e vai no e-mail
+// "Ver e copiar o link" mostra o link atual do cliente, sem invalidar nada (o servidor o refaz; no banco fica só o hash)
+await admin.reload();
+await admin.locator('.req-items').waitFor();
+check('ao abrir a solicitação o link não aparece sozinho, só o botão para vê-lo', (await admin.locator('.copy-box code').count()) === 0);
+await admin.getByRole('button', { name: 'Ver e copiar o link' }).click();
+await admin.locator('.copy-box code').waitFor();
+check('"Ver e copiar o link" mostra o mesmo link que o cliente recebeu', (await admin.locator('.copy-box code').innerText()).trim() === link3);
+check('depois de mostrar, o botão some e o link continua valendo', (await admin.getByRole('button', { name: 'Ver e copiar o link' }).count()) === 0);
+
+// avisar com o link atual: vai no e-mail e o link continua funcionando
 await planRow.getByRole('button', { name: 'Avisar o cliente' }).click();
 const withLink = admin.getByRole('dialog');
 await withLink.waitFor();
-await withLink.getByLabel('Incluir o link da solicitação').check();
-check('ao incluir o link, a mensagem avisa que o link novo vai aparecer ali', await eventually(() => withLink.locator('textarea').inputValue(), (v) => v.includes('[o link novo aparece aqui]')));
+check('o aviso já vem com o link atual na mensagem', await eventually(() => withLink.locator('textarea').inputValue(), (v) => v.includes(link3)));
 await withLink.getByRole('button', { name: 'Enviar por e-mail' }).click();
-const failure = withLink.locator('.an-alert-danger');
-await Promise.race([admin.locator('.copy-box code').waitFor(), failure.waitFor()]);
-check('o aviso com link novo mostra o link na tela e bloqueia o antigo', (await admin.locator('.copy-box code').count()) === 1);
-const link3b = (await admin.locator('.copy-box code').innerText()).trim();
+await admin.locator('.an-alert-success', { hasText: 'joao@padaria.com' }).waitFor();
 const linkMail = await lastMailTo('joao@padaria.com', 'Plano de saúde do ano');
-check('o e-mail leva o link novo', !!linkMail && linkMail.Text.includes(link3b));
+check('o e-mail leva o link atual', !!linkMail && linkMail.Text.includes(link3));
 await phone.goto(link3);
-await phone.getByRole('heading', { name: 'Este link não funciona' }).waitFor();
-check('o link anterior parou de funcionar', true);
+await phone.locator('.track__panel--on').waitFor();
+check('o link continua funcionando depois do aviso', true);
 
 check('a página do cliente não chamou domínio externo', external.length === 0, external.join(','));
 check('sem erros no console do navegador', errors.length === 0, errors.slice(0, 2).join(' | '));

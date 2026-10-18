@@ -33,7 +33,7 @@ record ClientUpdate(
 }
 
 record ContactView(UUID id, String nome, String email, String telefone, String canalPreferido, boolean principal,
-                   boolean recusouMensagens) {
+                   boolean recusouMensagens, boolean emailInvalido) {
 }
 
 record ClientView(UUID id, String nome, List<String> etiquetas, boolean arquivado, List<ContactView> contatos) {

@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import br.com.coleta.identity.OfficeUsers;
 import br.com.coleta.requests.internal.StateMachines.Actor;
 import br.com.coleta.requests.internal.StateMachines.ItemState;
 import br.com.coleta.requests.internal.StateMachines.ItemStatus;
@@ -32,11 +33,15 @@ class RequestSupport {
     private static final TypeReference<List<String>> OPTIONS = new TypeReference<>() { };
 
     private final RequestStore store;
+    private final ReminderStore reminders;
+    private final OfficeUsers officeUsers;
     private final JsonMapper json;
     private final Clock clock;
 
-    RequestSupport(RequestStore store, JsonMapper json, Clock clock) {
+    RequestSupport(RequestStore store, ReminderStore reminders, OfficeUsers officeUsers, JsonMapper json, Clock clock) {
         this.store = store;
+        this.reminders = reminders;
+        this.officeUsers = officeUsers;
         this.json = json;
         this.clock = clock;
     }
@@ -88,7 +93,21 @@ class RequestSupport {
             store.updateStatus(office, requestId, next.name(), next == RequestStatus.COMPLETA ? clock.instant() : null);
             if (next == RequestStatus.COMPLETA) {
                 event(office, requestId, "SOLICITACAO_COMPLETA", actor, ip, Map.of());
+                onCompleted(office, request);
             }
+        }
+    }
+
+    /**
+     * O cliente terminou: os lembretes que faltam deixam de valer e os usuarios que pediram recebem o aviso. O aviso entra na
+     * fila na mesma transacao do status (o job envia em seguida), entao nao se perde nem sai antes de o status estar salvo.
+     */
+    private void onCompleted(UUID office, RequestStore.RequestRow request) {
+        reminders.cancelPending(office, request.id(), "COMPLETA");
+        LocalDate day = today(office);
+        for (OfficeUsers.UserContact user : officeUsers.forCompletionNotice(br.com.coleta.shared.tenant.EscritorioId.of(office))) {
+            reminders.insertShipment(office, request.id(), null, "CLIENTE_COMPLETOU", null, user.id(), user.email(), day,
+                    "PENDENTE");
         }
     }
 
@@ -154,7 +173,12 @@ class RequestSupport {
         return new RequestView(request.id(), request.titulo(), request.prazo(), request.status(), late,
                 request.clienteId(), request.clienteNome(), request.contatoId(), request.contatoNome(),
                 request.criadoEm(), request.completaEm(), link != null, link == null ? null : link.expiraEm(),
-                progress(items.stream().filter(RequestStore.ItemRow::solicitado).toList()), itemViews, events);
+                progress(items.stream().filter(RequestStore.ItemRow::solicitado).toList()), itemViews, events,
+                reminders.isPaused(office, requestId),
+                reminders.remindersOf(office, requestId).stream()
+                        .map(r -> new ReminderView(r.ordem(), r.referencia(), r.dias(), r.programadoPara(), r.status(),
+                                r.motivo()))
+                        .toList());
     }
 
     /** O ator de um evento do escritorio e "USUARIO:<id>". */

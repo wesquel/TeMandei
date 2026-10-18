@@ -28,12 +28,12 @@ docs/adr/    Decisões de arquitetura
 
 JDK 25 (`JAVA_HOME`), Maven 3.9+, Node 24+, Docker Desktop **ligado**, `make`.
 
-## Testar localmente (estado da semana 4)
+## Testar localmente (estado da semana 5)
 
 Até a semana 3 o sistema entrega: **cadastro, login com sessão, 2FA opcional e isolamento entre escritórios (RLS)**
 (semana 1); **equipe por convite, clientes com contatos, importação de planilha CSV e modelos de solicitação**
 (semana 2); e **solicitações com link para o cliente final, envio de arquivos por URL assinada e a página do cliente
-no celular** (semana 3); e **validação dos arquivos pelo conteúdo, aceitar e pedir correção, concluir, download auditado e o painel "Hoje"** (semana 4). Lembretes e e-mails automáticos chegam na semana 5.
+no celular** (semana 3); e **validação dos arquivos pelo conteúdo, aceitar e pedir correção, concluir, download auditado e o painel "Hoje"** (semana 4); e **lembretes automáticos por e-mail, avisos ao escritório, resumo das 8h, e-mail que devolve e recorrência mensal** (semana 5).
 
 ### 1. Subir tudo
 
@@ -131,10 +131,36 @@ Com `make demo` feito (ou uma solicitação sua):
    o coloca na lista dele. Num opcional que o cliente ainda não enviou, **Tornar obrigatório** faz uma solicitação completa
    voltar a faltar algo. **Avisar o cliente** (em cada item pendente, e "do que falta" no cartão do link) abre a mensagem pronta
    com o que falta: **Enviar por e-mail** (chega no Mailpit, `http://localhost:8025`), **Abrir no WhatsApp** ou **Copiar**.
-   Como só o hash do link fica guardado, o link antigo não pode ser mostrado de novo: marcar "Incluir o link" gera um novo
-   (o atual deixa de funcionar) e vai na mensagem.
+   O link que o cliente já tem vai na mensagem sem trocar nada (o servidor o refaz a partir de um segredo; no banco continua só
+   o hash). **Ver e copiar o link**, no cartão do link, também mostra o atual. Só links criados antes da semana 5 não podem ser
+   refeitos: para esses, "Incluir o link" gera um novo (o atual deixa de funcionar).
 6. **Histórico** (botão no topo da solicitação): mostra quem baixou ou visualizou cada arquivo, quem abriu a solicitação (no
    máximo uma vez a cada 10 minutos), as recusas e as decisões.
+
+### 2e. Percorrer lembretes e avisos (semana 5)
+
+1. **Lembretes automáticos:** crie uma solicitação (a opção **Enviar lembretes automáticos por e-mail** vem marcada). Na tela dela
+   aparece **Lembretes automáticos** com um passo por linha (ao criar, +2 dias, véspera, no prazo, +1, +3) e o que aconteceu com
+   cada um. Eles só saem em **dia útil, entre 8h e 20h** (fuso do escritório); o primeiro sai logo, se estiver no horário, e o
+   e-mail aparece no Mailpit (`http://localhost:8025`) com **só o que ainda falta** e o link do cliente. **Pausar lembretes** pula
+   os passos que vencerem pausados. Quando o cliente termina, os passos que faltavam são cancelados na hora.
+2. **Aviso ao escritório:** quando o cliente completa, quem criou a solicitação (e quem mais tiver a opção ligada) recebe
+   "terminou de enviar"; às 8h dos dias úteis chega o **resumo do dia** (atrasadas, para conferir, vencem hoje). Cada pessoa liga
+   ou desliga os dois em **Segurança → Avisos por e-mail**. O último passo da sequência avisa o contador se o cliente não respondeu.
+3. **E-mail que devolve:** o webhook `POST /api/webhooks/email` (precisa de `coleta.mail.webhook-secret`) recebe bounce e
+   reclamação no formato do Amazon SES (exemplos em `backend/src/test/resources/email-feedback`). Bounce permanente marca o
+   e-mail do contato como inválido (aviso na tela do contato, lembretes pulados até corrigir o endereço); reclamação marca
+   "não quer receber mensagens".
+4. **Recorrências** (menu): "todo dia 5, peça o fechamento a todos os clientes da etiqueta X". Cada cliente recebe uma só
+   solicitação por mês, mesmo que o job rode várias vezes.
+5. **WhatsApp:** continua só manual. O texto e o link `wa.me` ficam prontos (`GET /api/solicitacoes/{id}/wa-link` e o botão
+   do aviso); nada é enviado automaticamente.
+6. **SMTP real (opcional):** crie `backend/application-secrets.yml` (já está no `.gitignore`) com `spring.mail.host`, `port`,
+   `username` e `password` e suba com `SPRING_PROFILES_ACTIVE=local,smtp-real`. Por segurança o perfil manda **todo** e-mail
+   para a própria caixa (`coleta.mail.redirect-to`); nada chega a um cliente de verdade. Veja o ADR 0022.
+
+Para ver a sequência andando sem esperar dias, rode o teste com relógio acelerado:
+`mvn -f backend/pom.xml test -Dtest=ReminderFlowIntegrationTest`.
 
 ### 2d. Ver a landing page
 
@@ -169,10 +195,11 @@ para o Angular. Em Network, nenhuma requisição vai a domínio externo (as font
 ### 4. Testes automáticos
 
 ```
-make check      # backend (196 testes: arquitetura, TOTP, RLS, clientes, modelos, solicitações, armazenamento e
+make check      # backend (240 testes: arquitetura, TOTP, RLS, clientes, modelos, solicitações, armazenamento e
                 # limite de requisições; sobe um Postgres em contêiner, então precisa do Docker) + build de produção
                 # dos dois frontends
-make e2e        # quatro fluxos no navegador (conta e 2FA, painel, solicitações com a página do cliente e revisão, landing); precisa de
+make e2e        # cinco fluxos no navegador (conta e 2FA, painel, solicitações com a página do cliente e revisão, lembretes e
+                # recorrências, landing); precisa de
                 # make up, make backend e make fronts
 make measure    # mede a página do cliente (build de produção, 4G/3G lento, CPU 4x); falha se passar do orçamento
 make secrets    # procura segredos no histórico e nos arquivos (gitleaks via Docker)
@@ -202,4 +229,4 @@ que exigem `EscritorioId` (ou `@SystemScope`). Cada regra tem um teste que prova
 
 ## Estado atual
 
-Semanas 0 a 4 concluídas. Veja o que falta em [TAREFAS_POR_SEMANA.md](TAREFAS_POR_SEMANA.md).
+Semanas 0 a 5 concluídas. Veja o que falta em [TAREFAS_POR_SEMANA.md](TAREFAS_POR_SEMANA.md).

@@ -115,16 +115,16 @@ Detalhamento de `PLANO_DESENVOLVIMENTO.md`, com as 9 decisões fechadas. As hora
 
 ## Semana 5 — Lembretes e notificações (≈ 25 h)
 
-- [ ] **5.1** (1,5) Migrações `lembrete`, `notificacao_envio` e `feriado` (seed de feriados nacionais 2026–2027).
-- [ ] **5.2** (3) Gerador de lembretes a partir da sequência do modelo (dia 0, +2 dias, véspera, no prazo, +1, +3), ajustado a dia útil e horário.
-- [ ] **5.3** (4) Job com ShedLock e `SKIP LOCKED`. **Reavalia no envio:** ainda há pendência? solicitação pausada? contato recusou? dia útil, 8h–20h no fuso do contato? limite semanal? Se não, reagenda ou cancela.
-- [ ] **5.4** (2,5) `EmailSender` por SMTP para o Mailpit, templates pt-BR em `MessageSource`, remetente configurável por escritório.
-- [ ] **5.5** (1,5) Texto do lembrete "só o que falta" com link.
-- [ ] **5.6** (3) Notificação imediata ao escritório (cliente completou) e resumo diário às 8h.
-- [ ] **5.7** (2) WhatsApp "um clique": texto pronto e link `wa.me`, endpoint `/wa-link`, botão na interface.
-- [ ] **5.8** (2) Processar bounce e reclamação (com fixtures); marcar contato como inválido.
-- [ ] **5.9** (3,5) Recorrência mensal: job diário idempotente por (recorrência, competência) e telas de recorrência.
-- [ ] **5.10** (2) Testes com `Clock` acelerado: sequência completa e parada ao completar.
+- [x] **5.1** (1,5) Migrações `lembrete`, `notificacao_envio` e `feriado` (seed de feriados nacionais 2026–2027). — *feito: V11 (também `recorrencia_execucao`, `shedlock`, preferências do usuário, remetente do escritório, e-mail inválido no contato)*
+- [x] **5.2** (3) Gerador de lembretes a partir da sequência do modelo (dia 0, +2 dias, véspera, no prazo, +1, +3), ajustado a dia útil e horário. — *feito: `ReminderPlanner` (função pura, 5 testes); a véspera recua para o dia útil anterior, nunca passa do prazo; 9h no fuso do escritório; um por dia*
+- [x] **5.3** (4) Job com ShedLock e `SKIP LOCKED`. **Reavalia no envio:** ainda há pendência? solicitação pausada? contato recusou? dia útil, 8h–20h no fuso do contato? limite semanal? Se não, reagenda ou cancela. — *feito: `NotificationEngine` (ADR 0022); papel `coleta_system` só para descobrir escritórios; passos vencidos juntos viram um só; pausa por solicitação*
+- [x] **5.4** (2,5) `EmailSender` por SMTP para o Mailpit, templates pt-BR em `MessageSource`, remetente configurável por escritório. — *feito: nome e responder-para por mensagem/escritório; perfil `smtp-real` com `redirect-to` (SMTP real só para a própria caixa)*
+- [x] **5.5** (1,5) Texto do lembrete "só o que falta" com link. — *feito: o token do link é derivado por HMAC, então o lembrete leva o link atual sem guardá-lo; links antigos saem com "use o mesmo link"*
+- [x] **5.6** (3) Notificação imediata ao escritório (cliente completou) e resumo diário às 8h. — *feito: fila `notificacao_envio` (outbox), um resumo por usuário por dia útil, opção de desligar em Segurança, alerta de cliente que não respondeu*
+- [x] **5.7** (2) WhatsApp "um clique": texto pronto e link `wa.me`, endpoint `/wa-link`, botão na interface. — *feito: `GET /api/solicitacoes/{id}/wa-link`; o botão do aviso já existia; nada é enviado automaticamente*
+- [x] **5.8** (2) Processar bounce e reclamação (com fixtures); marcar contato como inválido. — *feito: `POST /api/webhooks/email` (formato SES/SNS, segredo compartilhado), fixtures em `src/test/resources/email-feedback`*
+- [x] **5.9** (3,5) Recorrência mensal: job diário idempotente por (recorrência, competência) e telas de recorrência. — *feito: idempotente por (recorrência, competência, cliente); tela Recorrências*
+- [x] **5.10** (2) Testes com `Clock` acelerado: sequência completa e parada ao completar. — *feito: `ReminderFlowIntegrationTest` (18 testes) com `MutableClock`*
 
 **Pronto quando:** uma solicitação percorre toda a sequência com relógio acelerado, os e-mails aparecem no Mailpit só com o que falta, e tudo para ao completar.
 **[corte]** Resumo diário (5.6 parcial) e telas de recorrência (5.9) para a reserva.

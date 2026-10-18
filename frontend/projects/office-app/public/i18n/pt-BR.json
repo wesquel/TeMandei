@@ -27,7 +27,8 @@
     "equipe": "Equipe",
     "seguranca": "Segurança",
     "grupoOperacao": "Operação",
-    "grupoConta": "Conta"
+    "grupoConta": "Conta",
+    "recorrencias": "Recorrências"
   },
   "titulos": {
     "entrar": "Entrar · Coleta",
@@ -47,7 +48,8 @@
     "ativar2fa": "Ativar verificação em duas etapas · Coleta",
     "solicitacoes": "Solicitações · Coleta",
     "solicitacaoNova": "Nova solicitação · Coleta",
-    "solicitacao": "Solicitação · Coleta"
+    "solicitacao": "Solicitação · Coleta",
+    "recorrencias": "Recorrências · Coleta"
   },
   "auth": {
     "login": {
@@ -118,7 +120,12 @@
     "desativada": "A verificação em duas etapas está desativada. Ao ativá-la, mesmo que alguém descubra a sua senha, não consegue entrar sem o seu celular.",
     "ativar": "Ativar verificação em duas etapas",
     "informe": "Informe a senha e o código.",
-    "desativadaAviso": "Verificação em duas etapas desativada."
+    "desativadaAviso": "Verificação em duas etapas desativada.",
+    "avisosTitulo": "Avisos por e-mail",
+    "avisosDica": "O que o sistema manda para você. Escolha o que quer receber.",
+    "avisarConclusao": "Avisar na hora quando um cliente terminar de enviar",
+    "resumoDiario": "Receber um resumo às 8h, nos dias úteis, com o que pede atenção",
+    "avisosSalvos": "Preferências salvas."
   },
   "setup2fa": {
     "titulo": "Ative a verificação em duas etapas",
@@ -157,7 +164,8 @@
     "marcarPrincipal": "Contato principal",
     "recusouMensagens": "Pediu para não receber mensagens",
     "salvar": "Salvar contato",
-    "adicionar": "Adicionar contato"
+    "adicionar": "Adicionar contato",
+    "emailInvalido": "O e-mail devolveu. Corrija o endereço para os lembretes voltarem."
   },
   "clientes": {
     "titulo": "Clientes",
@@ -389,7 +397,7 @@
     "criar": "Criar solicitação",
     "criada": "Solicitação criada.",
     "linkDoCliente": "Link do cliente",
-    "linkAviso": "Guarde este link: por segurança, ele não será mostrado de novo. Se perder, gere um novo na solicitação.",
+    "linkAviso": "Quem tiver este link consegue enviar documentos nesta solicitação. Mande só ao contato do cliente.",
     "whatsapp": "Enviar pelo WhatsApp",
     "verSolicitacao": "Ver solicitação",
     "criarOutra": "Criar outra",
@@ -403,7 +411,9 @@
     "obrigatorioTag": "Obrigatório",
     "opcionalTag": "Opcional",
     "marcarTodos": "Marcar todos",
-    "desmarcarTodos": "Nenhum opcional"
+    "desmarcarTodos": "Nenhum opcional",
+    "lembretes": "Enviar lembretes automáticos por e-mail",
+    "lembretesDica": "Seguem a sequência do modelo e param sozinhos quando o cliente termina. Dá para pausar depois, na solicitação."
   },
   "solicitacao": {
     "voltar": "Solicitações",
@@ -452,7 +462,12 @@
       "ARQUIVO_VISUALIZADO": "Arquivo visualizado",
       "ITEM_SOLICITADO": "Opcional solicitado ao cliente",
       "ITEM_TORNADO_OBRIGATORIO": "Item passou a ser obrigatório",
-      "AVISO_ENVIADO": "Aviso enviado ao cliente"
+      "AVISO_ENVIADO": "Aviso enviado ao cliente",
+      "LEMBRETE_ENVIADO": "Lembrete enviado ao cliente",
+      "LEMBRETES_PAUSADOS": "Lembretes automáticos pausados",
+      "LEMBRETES_RETOMADOS": "Lembretes automáticos retomados",
+      "EMAIL_DEVOLVIDO": "O e-mail do cliente devolveu",
+      "RECLAMACAO_RECEBIDA": "O cliente marcou como spam"
     },
     "andamento": "Andamento",
     "itensTotal": "{{feitos}} de {{total}} itens no total (obrigatórios e opcionais).",
@@ -512,8 +527,8 @@
       "introObrigatorio": "O item passou a ser obrigatório e a solicitação deixou de estar completa. Quer avisar o cliente?",
       "mensagem": "Mensagem",
       "incluirLink": "Incluir o link da solicitação",
-      "incluirLinkDica": "O link antigo não pode ser mostrado de novo. Incluir o link cria um novo, e o atual deixa de funcionar.",
-      "linkJaGerado": "Você gerou um link novo nesta tela: ele vai na mensagem, sem trocar nada.",
+      "incluirLinkDica": "Este link é de uma versão antiga e não pode ser refeito: incluir o link cria um novo, e o atual deixa de funcionar.",
+      "linkJaGerado": "O link atual do cliente vai na mensagem, sem trocar nada.",
       "linkNovoAqui": "[o link novo aparece aqui]",
       "copiar": "Copiar mensagem",
       "copiada": "Mensagem copiada",
@@ -532,7 +547,46 @@
     "aceitoPor": "aceito por {{nome}}",
     "correcaoPor": "correção pedida por {{nome}}",
     "aceitoPorEm": "Aceito por {{nome}} em {{data}}",
-    "correcaoPorEm": "Correção pedida por {{nome}} em {{data}}"
+    "correcaoPorEm": "Correção pedida por {{nome}} em {{data}}",
+    "lembretes": {
+      "titulo": "Lembretes automáticos",
+      "explicacao": "Mandamos por e-mail só o que ainda falta, em dia útil, entre 8h e 20h. Param sozinhos quando o cliente termina.",
+      "ativos": "Ativos",
+      "pausados": "Pausados",
+      "pausar": "Pausar lembretes",
+      "retomar": "Retomar lembretes",
+      "passoInicio0": "Ao criar a solicitação",
+      "passoInicio": "{{ n }} dias depois de criar",
+      "passoAntes": "{{ n }} dia(s) antes do prazo",
+      "passoNoPrazo": "No dia do prazo",
+      "passoDepois": "{{ n }} dia(s) depois do prazo",
+      "status": {
+        "PENDENTE": "Agendado",
+        "ENVIADO": "Enviado",
+        "CANCELADO": "Cancelado",
+        "PULADO": "Pulado",
+        "FALHOU": "Falhou"
+      },
+      "motivo": {
+        "JA_PASSOU": "o dia já tinha passado quando a solicitação foi criada",
+        "MESMO_DIA": "já sai outro lembrete no mesmo dia",
+        "COMPLETA": "o cliente terminou de enviar",
+        "CONCLUIDA": "a solicitação foi concluída",
+        "NADA_PENDENTE": "não falta mais nada obrigatório",
+        "PAUSADA": "os lembretes estavam pausados",
+        "SUBSTITUIDO": "um lembrete mais recente cobriu este",
+        "CONTATO_RECUSOU": "o contato pediu para não receber mensagens",
+        "EMAIL_INVALIDO": "o e-mail do contato devolveu",
+        "SEM_EMAIL": "o contato não tem e-mail",
+        "SEM_CONTATO": "o contato não existe mais",
+        "SEM_LINK": "o link do cliente foi revogado ou venceu",
+        "LIMITE_SEMANAL": "limite semanal de e-mails para este contato",
+        "FORA_DA_JANELA": "fora do horário; sai no próximo dia útil, às 9h",
+        "ERRO_ENVIO": "erro ao enviar o e-mail",
+        "SEM_SOLICITACAO": "solicitação não encontrada"
+      }
+    },
+    "mostrarLink": "Ver e copiar o link"
   },
   "hoje": {
     "bomDia": "Bom dia, {{nome}}.",
@@ -570,5 +624,42 @@
   "tema": {
     "claro": "Usar tema claro",
     "escuro": "Usar tema escuro"
+  },
+  "recorrencias": {
+    "titulo": "Recorrências",
+    "subtitulo": "Peça os mesmos documentos todo mês, sem lembrar de criar uma solicitação por cliente.",
+    "nova": "Nova recorrência",
+    "editar": "Editar recorrência",
+    "nome": "Nome (opcional)",
+    "nomeDica": "Aparece no título das solicitações, por exemplo \"Fechamento\".",
+    "modelo": "Modelo",
+    "escolhaModelo": "Escolha o modelo",
+    "etiqueta": "Clientes com a etiqueta",
+    "etiquetaDica": "Deixe em branco para pedir a todos os clientes ativos.",
+    "todos": "todos os clientes ativos",
+    "dia": "Dia do mês",
+    "diaDica": "De 1 a 28, para valer em todos os meses.",
+    "prazo": "Prazo (dias)",
+    "prazoDica": "Quantos dias o cliente tem a partir do dia da recorrência.",
+    "salvar": "Salvar",
+    "salvando": "Salvando…",
+    "criar": "Criar recorrência",
+    "cancelar": "Cancelar",
+    "vazio": "Nenhuma recorrência ainda.",
+    "vazioDica": "Crie uma para o fechamento do mês, por exemplo.",
+    "resumo": "Todo dia {{ dia }}, para {{ quem }}, com {{ prazo }} dias de prazo",
+    "ultima": "Último mês gerado: {{ mes }}",
+    "nuncaRodou": "Ainda não rodou",
+    "ativa": "Ativa",
+    "pausada": "Pausada",
+    "pausar": "Pausar",
+    "ativar": "Ativar",
+    "excluir": "Excluir",
+    "confirmarExclusao": "Excluir esta recorrência? As solicitações já criadas continuam como estão.",
+    "dialogoExcluir": "Excluir recorrência",
+    "erroDia": "Use um dia entre 1 e 28.",
+    "erroPrazo": "Use um prazo de 1 a 90 dias.",
+    "erroModelo": "Escolha o modelo.",
+    "dicaExplicacao": "O primeiro aviso de cada solicitação sai logo que ela é criada, seguindo os lembretes do modelo."
   }
 }

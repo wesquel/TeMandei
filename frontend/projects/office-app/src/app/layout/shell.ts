@@ -25,6 +25,8 @@ import { iniciais } from '../shared/formato';
             <app-icon name="work" [fill]="ativo_clientes.isActive" /><span>{{ 'nav.clientes' | transloco }}</span></a>
           <a class="an-nav" routerLink="/modelos" routerLinkActive ariaCurrentWhenActive="page" #ativo_modelos="routerLinkActive">
             <app-icon name="checklist" [fill]="ativo_modelos.isActive" /><span>{{ 'nav.modelos' | transloco }}</span></a>
+          <a class="an-nav" routerLink="/recorrencias" routerLinkActive ariaCurrentWhenActive="page" #ativo_recorrencias="routerLinkActive">
+            <app-icon name="event_repeat" [fill]="ativo_recorrencias.isActive" /><span>{{ 'nav.recorrencias' | transloco }}</span></a>
           <span class="an-sidebar-group">{{ 'nav.grupoConta' | transloco }}</span>
           @if (admin()) {
             <a class="an-nav" routerLink="/equipe" routerLinkActive ariaCurrentWhenActive="page" #ativo_equipe="routerLinkActive">

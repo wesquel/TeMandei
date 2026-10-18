@@ -31,7 +31,7 @@ class ClientStore {
     }
 
     record ContactRow(UUID id, UUID clienteId, String nome, String email, String telefone, String canalPreferido,
-                      boolean principal, boolean recusouMensagens) {
+                      boolean principal, boolean recusouMensagens, boolean emailInvalido) {
     }
 
     private static final RowMapper<ClientRow> CLIENT = (rs, n) -> new ClientRow(
@@ -42,7 +42,7 @@ class ClientStore {
     private static final RowMapper<ContactRow> CONTACT = (rs, n) -> new ContactRow(
             rs.getObject("id", UUID.class), rs.getObject("cliente_id", UUID.class), rs.getString("nome"),
             rs.getString("email"), rs.getString("telefone"), rs.getString("canal_preferido"),
-            rs.getBoolean("principal"), rs.getBoolean("recusou_mensagens"));
+            rs.getBoolean("principal"), rs.getBoolean("recusou_mensagens"), rs.getObject("email_invalido_em") != null);
 
     private static final String CLIENT_SELECT = """
             select c.id, c.nome, c.etiquetas, c.arquivado_em,
@@ -177,12 +177,43 @@ class ClientStore {
     boolean updateContact(UUID office, UUID clientId, UUID id, String nome, String email, String telefone, String canal,
                           boolean recusou) {
         return jdbc.sql("""
-                        update contato set nome = :nome, email = :email, telefone = :tel, canal_preferido = :canal,
-                                           recusou_mensagens = :recusou
+                        update contato set nome = :nome, telefone = :tel, canal_preferido = :canal,
+                                           recusou_mensagens = :recusou,
+                                           -- trocar o endereco perdoa o bounce anterior; repetir o mesmo mantem
+                                           email_invalido_em = case when lower(coalesce(email, '')) = lower(coalesce(:email, ''))
+                                                                    then email_invalido_em end,
+                                           email_invalido_motivo = case when lower(coalesce(email, '')) = lower(coalesce(:email, ''))
+                                                                        then email_invalido_motivo end,
+                                           email = :email
                         where id = :id and cliente_id = :c and escritorio_id = :e""")
                 .param("nome", nome).param("email", email).param("tel", telefone).param("canal", canal)
                 .param("recusou", recusou).param("id", id).param("c", clientId).param("e", office)
                 .update() > 0;
+    }
+
+    /** Bounce permanente. Confere o endereco para nao punir quem ja corrigiu o e-mail depois do envio. */
+    boolean markEmailInvalid(UUID office, UUID contactId, String address, String reason, Instant when) {
+        return jdbc.sql("""
+                        update contato set email_invalido_em = :quando, email_invalido_motivo = :motivo
+                        where id = :id and escritorio_id = :e and lower(email) = lower(:email)""")
+                .param("quando", java.sql.Timestamp.from(when)).param("motivo", reason, Types.VARCHAR)
+                .param("id", contactId).param("e", office).param("email", address).update() > 0;
+    }
+
+    boolean markRefused(UUID office, UUID contactId) {
+        return jdbc.sql("update contato set recusou_mensagens = true where id = :id and escritorio_id = :e")
+                .param("id", contactId).param("e", office).update() > 0;
+    }
+
+    /** Clientes ativos (nao arquivados), opcionalmente so os de uma etiqueta; usado pela recorrencia mensal. */
+    List<UUID> activeClientIds(UUID office, String tag) {
+        return jdbc.sql("""
+                        select c.id from cliente c
+                        where c.escritorio_id = :e and c.arquivado_em is null
+                          and (cast(:tag as text) is null
+                               or exists (select 1 from unnest(c.etiquetas) t where lower(t) = lower(cast(:tag as text))))
+                        order by lower(c.nome)""")
+                .param("e", office).param("tag", tag, Types.VARCHAR).query(UUID.class).list();
     }
 
     void clearPrincipal(UUID office, UUID clientId) {
