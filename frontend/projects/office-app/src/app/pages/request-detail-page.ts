@@ -140,7 +140,7 @@ interface Aviso {
                   </button>
                 }
                 @if (temPendentes()) {
-                  <button class="an-btn an-btn-sm an-btn-secondary" type="button" [disabled]="ocupado()" (click)="abrirAviso(null)">
+                  <button class="an-btn an-btn-sm an-btn-info" type="button" [disabled]="ocupado()" (click)="abrirAviso(null)">
                     <app-icon name="send" [size]="15" />{{ 'solicitacao.avisarFalta' | transloco }}
                   </button>
                 }
@@ -312,11 +312,11 @@ interface Aviso {
                           </span>
                           <span class="req-item__buttons">
                             @if (item.status === 'PENDENTE' && !item.obrigatorio) {
-                              <button class="an-btn an-btn-md an-btn-secondary" type="button" [disabled]="ocupado()" (click)="tornarObrigatorio(item)">
+                              <button class="an-btn an-btn-md an-btn-warning" type="button" [disabled]="ocupado()" (click)="tornarObrigatorio(item)">
                                 <app-icon name="flag" [size]="16" />{{ 'solicitacao.tornarObrigatorio' | transloco }}
                               </button>
                             }
-                            <button class="an-btn an-btn-md an-btn-secondary" type="button" [disabled]="ocupado()" (click)="abrirAviso(item)">
+                            <button class="an-btn an-btn-md an-btn-info" type="button" [disabled]="ocupado()" (click)="abrirAviso(item)">
                               <app-icon name="send" [size]="16" />{{ 'solicitacao.avisarCliente' | transloco }}
                             </button>
                           </span>
