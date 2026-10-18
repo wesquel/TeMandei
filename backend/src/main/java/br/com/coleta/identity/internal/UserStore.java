@@ -33,7 +33,9 @@ class UserStore {
             rs.getBoolean("totp_confirmado"),
             (Long) rs.getObject("ultimo_passo_totp"),
             rs.getInt("tentativas_falhas"),
-            toInstant(rs.getObject("bloqueado_ate", OffsetDateTime.class)));
+            toInstant(rs.getObject("bloqueado_ate", OffsetDateTime.class)),
+            toInstant(rs.getObject("email_verificado_em", OffsetDateTime.class)),
+            toInstant(rs.getObject("desativado_em", OffsetDateTime.class)));
 
     private final JdbcClient jdbc;
 
@@ -56,7 +58,7 @@ class UserStore {
     }
 
     record UserSummary(UUID id, String nome, String email, Papel papel, boolean doisFatoresAtivo,
-                       Instant ultimoAcesso) {
+                       Instant ultimoAcesso, boolean ativo, boolean emailVerificado) {
     }
 
     List<UserSummary> listByOffice(UUID escritorioId) {
@@ -65,8 +67,43 @@ class UserStore {
                 .query((rs, rowNum) -> new UserSummary(
                         rs.getObject("id", UUID.class), rs.getString("nome"), rs.getString("email"),
                         Papel.valueOf(rs.getString("papel")), rs.getBoolean("totp_confirmado"),
-                        toInstant(rs.getObject("ultimo_acesso", OffsetDateTime.class))))
+                        toInstant(rs.getObject("ultimo_acesso", OffsetDateTime.class)),
+                        rs.getObject("desativado_em") == null, rs.getObject("email_verificado_em") != null))
                 .list();
+    }
+
+    /** Nova senha: tambem destrava a conta (as tentativas erradas deixam de valer) e zera o contador. */
+    void updatePassword(UUID escritorioId, UUID userId, String senhaHash) {
+        jdbc.sql("""
+                        update usuario set senha_hash = :hash, tentativas_falhas = 0, bloqueado_ate = null
+                        where id = :id and escritorio_id = :escritorio""")
+                .param("hash", senhaHash).param("id", userId).param("escritorio", escritorioId).update();
+    }
+
+    /** So grava se ainda nao estava confirmado. */
+    void markEmailVerified(UUID escritorioId, UUID userId, Instant now) {
+        jdbc.sql("""
+                        update usuario set email_verificado_em = :agora
+                        where id = :id and escritorio_id = :escritorio and email_verificado_em is null""")
+                .param("agora", OffsetDateTime.ofInstant(now, ZoneOffset.UTC))
+                .param("id", userId).param("escritorio", escritorioId).update();
+    }
+
+    /** Desativa (quando {@code now} vem) ou reativa (nulo). Falso se o usuario nao e deste escritorio. */
+    boolean setDeactivated(UUID escritorioId, UUID userId, Instant now) {
+        return jdbc.sql("update usuario set desativado_em = :agora where id = :id and escritorio_id = :escritorio")
+                .param("agora", now == null ? null : OffsetDateTime.ofInstant(now, ZoneOffset.UTC), Types.TIMESTAMP_WITH_TIMEZONE)
+                .param("id", userId).param("escritorio", escritorioId).update() > 0;
+    }
+
+    int countActiveAdmins(UUID escritorioId) {
+        return jdbc.sql("select count(*) from usuario where escritorio_id = :e and papel = 'ADMIN' and desativado_em is null")
+                .param("e", escritorioId).query(Integer.class).single();
+    }
+
+    boolean emailVerified(UUID escritorioId, UUID userId) {
+        return jdbc.sql("select email_verificado_em is not null from usuario where id = :id and escritorio_id = :e")
+                .param("id", userId).param("e", escritorioId).query(Boolean.class).optional().orElse(false);
     }
 
     void insertEscritorio(UUID id, String nome) {

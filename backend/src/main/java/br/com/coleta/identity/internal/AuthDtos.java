@@ -39,10 +39,10 @@ record DisableTwoFactorRequest(
 record TwoFactorStatusResponse(boolean ativo, int codigosRecuperacaoRestantes) {
 }
 
-record UserView(UUID id, UUID escritorioId, String nome, String email, String papel) {
+record UserView(UUID id, UUID escritorioId, String nome, String email, String papel, boolean emailVerificado) {
 
-    static UserView of(AuthenticatedUser user) {
-        return new UserView(user.userId(), user.escritorioId(), user.nome(), user.email(), user.papel().name());
+    static UserView of(AuthenticatedUser user, boolean emailVerified) {
+        return new UserView(user.userId(), user.escritorioId(), user.nome(), user.email(), user.papel().name(), emailVerified);
     }
 }
 

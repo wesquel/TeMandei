@@ -18,7 +18,17 @@ record UserRecord(
         boolean totpConfirmado,
         Long ultimoPassoTotp,
         int tentativasFalhas,
-        Instant bloqueadoAte) {
+        Instant bloqueadoAte,
+        Instant emailVerificadoEm,
+        Instant desativadoEm) {
+
+    boolean active() {
+        return desativadoEm == null;
+    }
+
+    boolean emailVerified() {
+        return emailVerificadoEm != null;
+    }
 
     AuthenticatedUser toPrincipal() {
         return new AuthenticatedUser(id, escritorioId, nome, email, papel);

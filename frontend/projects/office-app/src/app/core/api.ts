@@ -264,6 +264,9 @@ export interface MembroEquipe {
   papel: Papel;
   doisFatoresAtivo: boolean;
   ultimoAcesso: string | null;
+  /** Falso = desativado pelo administrador (não entra e não ocupa vaga do plano). */
+  ativo: boolean;
+  emailVerificado: boolean;
 }
 
 export interface ConvitePendente {
@@ -303,6 +306,14 @@ export class TeamApi {
 
   revoke(id: string): Promise<void> {
     return call(this.http.delete<void>(`/api/usuarios/convites/${id}`));
+  }
+
+  deactivate(id: string): Promise<void> {
+    return call(this.http.post<void>(`/api/usuarios/${id}/desativar`, {}));
+  }
+
+  reactivate(id: string): Promise<void> {
+    return call(this.http.post<void>(`/api/usuarios/${id}/reativar`, {}));
   }
 
   inviteInfo(token: string): Promise<InfoConvite> {
@@ -617,6 +628,33 @@ export class RecurrencesApi {
 
   remove(id: string): Promise<void> {
     return call(this.http.delete<void>(`/api/recorrencias/${id}`));
+  }
+}
+
+/** Uma sessão aberta da conta (o identificador é derivado: o da sessão de verdade nunca chega ao navegador). */
+export interface SessaoAtiva {
+  id: string;
+  dispositivo: string;
+  ip: string;
+  iniciadaEm: string;
+  ultimoAcesso: string;
+  atual: boolean;
+}
+
+@Injectable({ providedIn: 'root' })
+export class SessionsApi {
+  private readonly http = inject(HttpClient);
+
+  list(): Promise<SessaoAtiva[]> {
+    return call(this.http.get<SessaoAtiva[]>('/api/auth/sessoes'));
+  }
+
+  end(id: string): Promise<void> {
+    return call(this.http.delete<void>(`/api/auth/sessoes/${id}`));
+  }
+
+  endOthers(): Promise<{ encerradas: number }> {
+    return call(this.http.post<{ encerradas: number }>('/api/auth/sessoes/encerrar-outras', {}));
   }
 }
 

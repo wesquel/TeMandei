@@ -1,14 +1,16 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ApiError } from '../core/api-error';
 import { ConviteCriado, ConvitePendente, MembroEquipe, Papel, TeamApi } from '../core/api';
+import { AuthService } from '../core/auth.service';
+import { Dialog } from '../shared/dialog';
 
 /** Equipe do escritório (só administradores): quem tem acesso, convites pendentes e novos convites. */
 @Component({
   selector: 'app-team-page',
-  imports: [ReactiveFormsModule, TranslocoPipe, DatePipe],
+  imports: [ReactiveFormsModule, TranslocoPipe, DatePipe, Dialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="page">
@@ -69,13 +71,20 @@ import { ConviteCriado, ConvitePendente, MembroEquipe, Papel, TeamApi } from '..
               <th>{{ 'equipe.colPapel' | transloco }}</th>
               <th>{{ 'equipe.colDoisFatores' | transloco }}</th>
               <th>{{ 'equipe.colUltimoAcesso' | transloco }}</th>
+              <th></th>
             </tr>
           </thead>
           <tbody>
             @for (u of usuarios(); track u.id) {
-              <tr>
+              <tr [class.row--off]="!u.ativo" [attr.data-usuario]="u.email">
                 <td>
-                  <strong>{{ u.nome }}</strong><br />
+                  <strong>{{ u.nome }}</strong>
+                  @if (!u.ativo) {
+                    <span class="an-badge an-badge-neutral">{{ 'equipe.desativado' | transloco }}</span>
+                  } @else if (!u.emailVerificado) {
+                    <span class="an-badge an-badge-warning">{{ 'equipe.emailPendente' | transloco }}</span>
+                  }
+                  <br />
                   <span class="text-muted text-sm">{{ u.email }}</span>
                 </td>
                 <td>{{ (u.papel === 'ADMIN' ? 'equipe.papelAdmin' : 'equipe.papelColab') | transloco }}</td>
@@ -85,6 +94,15 @@ import { ConviteCriado, ConvitePendente, MembroEquipe, Papel, TeamApi } from '..
                   </span>
                 </td>
                 <td class="text-sm">{{ u.ultimoAcesso ? (u.ultimoAcesso | date: 'dd/MM/yyyy HH:mm') : '—' }}</td>
+                <td>
+                  @if (u.id !== eu()) {
+                    @if (u.ativo) {
+                      <button class="an-btn an-btn-sm an-btn-secondary" type="button" (click)="pedirDesativar(u)">{{ 'equipe.desativar' | transloco }}</button>
+                    } @else {
+                      <button class="an-btn an-btn-sm an-btn-secondary" type="button" (click)="reativar(u)">{{ 'equipe.reativar' | transloco }}</button>
+                    }
+                  }
+                </td>
               </tr>
             }
           </tbody>
@@ -120,11 +138,25 @@ import { ConviteCriado, ConvitePendente, MembroEquipe, Papel, TeamApi } from '..
           </table>
         }
       </div>
+
+      @if (alvo(); as u) {
+        <app-dialog [title]="'equipe.desativarTitulo' | transloco" (closed)="alvo.set(null)">
+          <p>{{ 'equipe.desativarTexto' | transloco: { nome: u.nome } }}</p>
+          <div dialogActions>
+            <button class="an-btn an-btn-md an-btn-ghost" type="button" (click)="alvo.set(null)">{{ 'comum.cancelar' | transloco }}</button>
+            <span class="dlg__spacer"></span>
+            <button class="an-btn an-btn-md an-btn-danger" type="button" (click)="desativar(u)">{{ 'equipe.desativarConfirmar' | transloco }}</button>
+          </div>
+        </app-dialog>
+      }
     </section>
   `,
 })
 export class TeamPage implements OnInit {
   private readonly api = inject(TeamApi);
+  private readonly auth = inject(AuthService);
+  protected readonly eu = computed(() => this.auth.usuario()?.id);
+  protected readonly alvo = signal<MembroEquipe | null>(null);
 
   protected readonly form = inject(NonNullableFormBuilder).group({
     email: ['', [Validators.required, Validators.email]],
@@ -159,6 +191,29 @@ export class TeamPage implements OnInit {
       this.erro.set((error as ApiError).detail);
     } finally {
       this.enviando.set(false);
+    }
+  }
+
+  protected pedirDesativar(usuario: MembroEquipe): void {
+    this.alvo.set(usuario);
+  }
+
+  protected async desativar(usuario: MembroEquipe): Promise<void> {
+    this.alvo.set(null);
+    await this.mudar(() => this.api.deactivate(usuario.id));
+  }
+
+  protected async reativar(usuario: MembroEquipe): Promise<void> {
+    await this.mudar(() => this.api.reactivate(usuario.id));
+  }
+
+  private async mudar(acao: () => Promise<void>): Promise<void> {
+    this.erro.set('');
+    try {
+      await acao();
+      await this.carregar();
+    } catch (error) {
+      this.erro.set((error as ApiError).detail);
     }
   }
 

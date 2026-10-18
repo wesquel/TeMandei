@@ -41,7 +41,8 @@ record AcceptInviteRequest(
 record InviteCreatedResponse(UUID id, String email, String papel, Instant expiraEm, String link, boolean emailEnviado) {
 }
 
-record TeamMemberView(UUID id, String nome, String email, String papel, boolean doisFatoresAtivo, Instant ultimoAcesso) {
+record TeamMemberView(UUID id, String nome, String email, String papel, boolean doisFatoresAtivo, Instant ultimoAcesso,
+                      boolean ativo, boolean emailVerificado) {
 }
 
 record PendingInviteView(UUID id, String email, String papel, Instant expiraEm, Instant criadoEm) {
@@ -59,9 +60,11 @@ record InviteInfoResponse(String escritorioNome, String email, String papel) {
 class InviteController {
 
     private final InviteService service;
+    private final UserAdminService userAdmin;
 
-    InviteController(InviteService service) {
+    InviteController(InviteService service, UserAdminService userAdmin) {
         this.service = service;
+        this.userAdmin = userAdmin;
     }
 
     @GetMapping
@@ -69,7 +72,7 @@ class InviteController {
         InviteService.Directory directory = service.directory(admin);
         return new TeamResponse(
                 directory.users().stream().map(u -> new TeamMemberView(u.id(), u.nome(), u.email(), u.papel().name(),
-                        u.doisFatoresAtivo(), u.ultimoAcesso())).toList(),
+                        u.doisFatoresAtivo(), u.ultimoAcesso(), u.ativo(), u.emailVerificado())).toList(),
                 directory.invites().stream().map(i -> new PendingInviteView(i.id(), i.email(), i.papel().name(),
                         i.expiraEm(), i.criadoEm())).toList());
     }
@@ -80,6 +83,18 @@ class InviteController {
         InviteService.Created created = service.invite(admin, body.email(), body.papel());
         return ResponseEntity.status(HttpStatus.CREATED).body(new InviteCreatedResponse(created.id(), created.email(),
                 created.papel().name(), created.expiraEm(), created.link(), created.emailEnviado()));
+    }
+
+    @PostMapping("/{id}/desativar")
+    ResponseEntity<Void> deactivate(@AuthenticationPrincipal AuthenticatedUser admin, @PathVariable UUID id) {
+        userAdmin.deactivate(admin, id);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/{id}/reativar")
+    ResponseEntity<Void> reactivate(@AuthenticationPrincipal AuthenticatedUser admin, @PathVariable UUID id) {
+        userAdmin.reactivate(admin, id);
+        return ResponseEntity.noContent().build();
     }
 
     @DeleteMapping("/convites/{id}")
@@ -114,6 +129,6 @@ class PublicInviteController {
         AuthService.Outcome outcome = service.accept(token, body.nome(), body.senha());
         sessions.establish(request, response, outcome.user(), outcome.stage());
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(new SessionResponse(outcome.stage().apiStatus(), UserView.of(outcome.user())));
+                .body(new SessionResponse(outcome.stage().apiStatus(), UserView.of(outcome.user(), true)));
     }
 }

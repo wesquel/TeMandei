@@ -19,6 +19,16 @@ public record PublicUrls(
         return trim(officeUrl) + "/convite/" + token;
     }
 
+    /** Link do e-mail de redefinicao de senha (abre uma tela do painel que pede a senha nova). */
+    public String passwordResetLink(String token) {
+        return trim(officeUrl) + "/redefinir-senha/" + token;
+    }
+
+    /** Link do e-mail de confirmacao do endereco de e-mail. */
+    public String emailVerificationLink(String token) {
+        return trim(officeUrl) + "/verificar-email/" + token;
+    }
+
     public String requestLink(String token) {
         return trim(clientUrl) + "/r/" + token;
     }

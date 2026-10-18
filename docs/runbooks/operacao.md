@@ -70,10 +70,20 @@ O Flyway roda com o papel dono e aborta a subida se uma migração falhar. **Nã
 
 ## Sem acesso ao 2FA / à conta
 
-Quem perdeu o celular entra com um dos **8 códigos de recuperação** (de uso único) que viu ao ativar o 2FA. Sem os códigos, ainda não há
-recuperação de senha nem de 2FA por e-mail (pendência): com a identidade confirmada por outro canal, o operador desativa o 2FA
-(`update usuario set totp_confirmado = false, segredo_2fa = null where id = ...`) e, se preciso, define uma senha nova. Registre o
-pedido e quem autorizou.
+- **Esqueceu a senha:** "Esqueci a minha senha" na tela de entrar (link por e-mail, 1 hora, uso único; desconecta todos os aparelhos e
+  também destrava uma conta bloqueada por tentativas erradas). O 2FA continua valendo depois da senha nova.
+- **Perdeu o celular do 2FA:** entra com um dos **8 códigos de recuperação** (de uso único) que viu ao ativar. Sem os códigos, não há
+  recuperação do 2FA por e-mail (de propósito: senão o e-mail desfaria o segundo fator). Com a identidade confirmada por outro canal, o
+  operador desativa o 2FA (`update usuario set totp_confirmado = false, segredo_2fa = null where id = ...`). Registre o pedido e
+  quem autorizou.
+- **E-mail digitado errado no cadastro:** enquanto não for confirmado, o sistema não manda avisos nem resumos para ele (só o link de
+  confirmação). Não há troca de e-mail pela tela ainda: corrigir exige o banco (`usuario.email`) e novo envio do link.
+
+## Equipe: desativar usuário
+
+O administrador usa **Equipe, Desativar**: as sessões caem na hora, a pessoa não entra (a mensagem diz que a conta foi desativada,
+mas só depois de acertar a senha), deixa de receber avisos e libera a vaga do plano. Nada que ela fez é apagado. **Reativar**
+confere a vaga do plano de novo. Não dá para desativar a si mesmo nem o último administrador ativo.
 
 ## Rotação de segredos
 

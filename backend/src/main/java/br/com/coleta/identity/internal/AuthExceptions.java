@@ -28,6 +28,14 @@ final class IncorrectPasswordException extends AuthException {
     }
 }
 
+/** A senha estava certa, mas o administrador do escritorio desativou esta conta. */
+final class AccountDisabledException extends AuthException {
+    AccountDisabledException() {
+        super(HttpStatus.FORBIDDEN, "CONTA_DESATIVADA",
+                "Esta conta foi desativada pelo administrador do escritório. Fale com ele para voltar a entrar.");
+    }
+}
+
 final class AccountLockedException extends AuthException {
 
     private final Duration retryAfter;

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Icon } from '@design/icon';
 import { ThemeService } from '@design/theme';
@@ -61,6 +61,17 @@ import { iniciais } from '../shared/formato';
         </div>
       </aside>
       <main class="main">
+        @if (semEmailConfirmado()) {
+          <div class="an-alert an-alert-warning verify-banner" role="status" data-email-pendente>
+            <span>{{ 'conta.banner.texto' | transloco: { email: auth.usuario()?.email } }}</span>
+            <button class="an-btn an-btn-sm an-btn-secondary" type="button" [disabled]="reenviando()" (click)="reenviar()">
+              {{ 'conta.banner.reenviar' | transloco }}
+            </button>
+            @if (reenviado()) {
+              <span class="text-sm" data-email-reenviado>{{ 'conta.banner.reenviado' | transloco }}</span>
+            }
+          </div>
+        }
         <router-outlet />
       </main>
     </div>
@@ -71,6 +82,22 @@ export class Shell {
   protected readonly theme = inject(ThemeService);
   private readonly router = inject(Router);
   protected readonly admin = computed(() => this.auth.usuario()?.papel === 'ADMIN');
+  protected readonly semEmailConfirmado = computed(() => this.auth.usuario()?.emailVerificado === false);
+  protected readonly reenviando = signal(false);
+  protected readonly reenviado = signal(false);
+
+  protected async reenviar(): Promise<void> {
+    this.reenviando.set(true);
+    try {
+      await this.auth.resendVerification();
+      this.reenviado.set(true);
+    } catch {
+      // limite de um por minuto: a mensagem fica a mesma, a pessoa tenta de novo depois
+      this.reenviado.set(false);
+    } finally {
+      this.reenviando.set(false);
+    }
+  }
 
   protected iniciais(nome: string | undefined): string {
     return iniciais(nome ?? '');

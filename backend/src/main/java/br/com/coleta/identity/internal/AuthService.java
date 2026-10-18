@@ -103,6 +103,9 @@ class AuthService {
             throw failedAttempt(user, now, new InvalidCredentialsException());
         }
 
+        if (!user.active()) {
+            throw new AccountDisabledException(); // so depois de acertar a senha: quem erra nao descobre que a conta existe
+        }
         // O 2FA e opcional (ADR 0012): so quem ativou passa pela etapa do codigo.
         AuthStage stage = user.totpConfirmado() ? AuthStage.MFA_REQUIRED : AuthStage.FULL;
         // Com 2FA, o contador de falhas so zera quando o codigo tambem estiver correto.

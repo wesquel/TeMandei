@@ -12,6 +12,8 @@ export interface Usuario {
   nome: string;
   email: string;
   papel: 'ADMIN' | 'COLAB';
+  /** O dono confirmou o e-mail pelo link? Até lá o sistema não manda avisos para ele. */
+  emailVerificado: boolean;
 }
 
 interface SessionResponse {
@@ -76,6 +78,46 @@ export class AuthService {
   /** Aceita um convite: define nome e senha e já entra com a conta nova. */
   async acceptInvite(token: string, nome: string, senha: string): Promise<void> {
     this.apply(await this.call(this.http.post<SessionResponse>(`/api/convites/${token}/aceitar`, { nome, senha })));
+  }
+
+  // ------------------------------------------------------------------ senha e e-mail
+
+  /** Sempre dá certo (a resposta é a mesma exista a conta ou não). */
+  forgotPassword(email: string): Promise<void> {
+    return this.call(this.http.post<void>('/api/auth/senha/esqueci', { email }));
+  }
+
+  checkResetToken(token: string): Promise<void> {
+    return this.call(this.http.get<void>(`/api/auth/senha/redefinir/${token}`));
+  }
+
+  resetPassword(token: string, senha: string): Promise<void> {
+    return this.call(this.http.post<void>(`/api/auth/senha/redefinir/${token}`, { senha }));
+  }
+
+  changePassword(senhaAtual: string, senhaNova: string): Promise<void> {
+    return this.call(this.http.post<void>('/api/auth/senha/alterar', { senhaAtual, senhaNova }));
+  }
+
+  /** Confirma o e-mail; se a pessoa já está logada, atualiza o aviso do painel. */
+  async verifyEmail(token: string): Promise<void> {
+    await this.call(this.http.post<void>(`/api/auth/email/verificar/${token}`, {}));
+    if (this.status() === 'OK') {
+      await this.refresh();
+    }
+  }
+
+  resendVerification(): Promise<void> {
+    return this.call(this.http.post<void>('/api/auth/email/reenviar', {}));
+  }
+
+  /** Relê a sessão no servidor (por exemplo, depois de confirmar o e-mail em outra aba). */
+  async refresh(): Promise<void> {
+    try {
+      this.apply(await firstValueFrom(this.http.get<SessionResponse>('/api/auth/me')));
+    } catch {
+      // a sessão pode ter caído; o interceptor cuida disso na próxima chamada
+    }
   }
 
   async verify(codigo: string): Promise<void> {

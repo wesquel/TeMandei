@@ -49,6 +49,8 @@ import { Icon } from '@design/icon';
           {{ (enviando() ? 'auth.login.entrando' : 'auth.login.entrar') | transloco }}
         </button>
 
+        <p class="text-sm text-muted"><a routerLink="/esqueci-senha" data-esqueci>{{ 'conta.esqueci.link' | transloco }}</a></p>
+
         <p class="text-sm text-muted">
           {{ 'auth.login.semConta' | transloco }}
           <a routerLink="/cadastrar">{{ 'auth.login.criarConta' | transloco }}</a>

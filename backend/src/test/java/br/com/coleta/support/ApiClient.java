@@ -32,9 +32,16 @@ public final class ApiClient {
     private final HttpClient http = HttpClient.newBuilder().cookieHandler(cookies)
             .connectTimeout(Duration.ofSeconds(5)).build();
     private final JsonMapper json = JsonMapper.builder().build();
+    private volatile String userAgent;
 
     public ApiClient(int port) {
         this.baseUrl = "http://localhost:" + port;
+    }
+
+    /** Passa a se apresentar com este User-Agent (para a tela de sessoes mostrar "Chrome em Windows"). */
+    public ApiClient withUserAgent(String value) {
+        this.userAgent = value;
+        return this;
     }
 
     public Response get(String path) {
@@ -177,6 +184,9 @@ public final class ApiClient {
     }
 
     private Response send(HttpRequest.Builder request) {
+        if (userAgent != null) {
+            request.header("User-Agent", userAgent);
+        }
         try {
             HttpResponse<String> response = http.send(request.build(), HttpResponse.BodyHandlers.ofString());
             return new Response(response.statusCode(), parseOrEmpty(response.body()), response.body(),

@@ -30,11 +30,14 @@ avisa a ANPD e os titulares é o controlador, mas a operadora tem que avisar o c
    - *Link de cliente vazado:* no painel, abra a solicitação e use **Revogar link** (ou **Renovar**, que gera um novo). Vale na hora.
      Para **todos** os links de uma vez, troque `coleta.requests.link-secret` e reinicie: todos os links viram 404 e cada
      solicitação precisa de um link novo (Renovar).
-   - *Conta de usuário invadida:* encerre as sessões dele e bloqueie o login, como dono do banco:
+   - *Conta de usuário invadida:* o administrador abre **Equipe** e usa **Desativar** no usuário: as sessões dele caem na hora, ele
+     não entra mais e deixa de receber avisos. Depois de falar com a pessoa por outro canal, **Reativar** e peça que ela use
+     **Esqueci a minha senha** (o link vale 1 hora, desconecta todos os aparelhos e avisa por e-mail). A própria pessoa também
+     pode, em **Segurança**, ver os aparelhos conectados, encerrar os que não reconhece e trocar a senha. Sem acesso ao painel
+     (administrador invadido), o operador faz o mesmo no banco:
      `delete from spring_session where principal_name = '<id do usuário>';` e
-     `update usuario set bloqueado_ate = '2099-12-31' where id = '<id do usuário>';` (o id sai de `select id from usuario where
-     email = '...'`; a sessão guarda o id, não o e-mail). **Ainda não existe redefinição de senha nem tela de sessões** (pendência),
-     então o desbloqueio é manual (`bloqueado_ate = null` e uma senha nova) e só depois de falar com a pessoa por outro canal.
+     `update usuario set desativado_em = now() where id = '<id do usuário>';` (o id sai de `select id from usuario where
+     email = '...'`; a sessão guarda o id, não o e-mail).
    - *Todas as sessões:* `delete from spring_session` (todo mundo precisa entrar de novo).
    - *URLs assinadas de arquivo:* duram 2 e 10 minutos; para derrubá-las já, troque `coleta.storage.signing-key` e reinicie.
    - *Segredo exposto:* troque na hora o segredo (tabela abaixo), depois descubra como vazou.

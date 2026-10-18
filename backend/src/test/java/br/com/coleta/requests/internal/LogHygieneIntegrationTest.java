@@ -141,6 +141,12 @@ class LogHygieneIntegrationTest extends PostgresTestBase {
         new ApiClient(port).post("/api/auth/login", Map.of("email", adminEmail, "senha", wrongPassword));
         new ApiClient(port).post("/api/auth/login", Map.of("email", "nao.existe." + stamp + "@escritorio.com", "senha", wrongPassword));
 
+        TestOffices.confirmEmail(adminEmail); // para o onboarding tambem tentar enviar
+        // esqueci a senha com o SMTP falhando (a mensagem de erro traz o endereco) e um link de redefinicao invalido
+        new ApiClient(port).post("/api/auth/senha/esqueci", Map.of("email", adminEmail));
+        new ApiClient(port).post("/api/auth/senha/redefinir/" + "t".repeat(43), Map.of("senha", wrongPassword));
+        new ApiClient(port).post("/api/auth/email/verificar/" + "t".repeat(43), null);
+
         // corpo invalido: o valor errado e o nome do cliente nao podem aparecer
         api.post("/api/clientes", Map.of("nome", clientName, "etiquetas", "isto-nao-e-lista-" + stamp, "contatos", "x"));
         api.post("/api/modelos", Map.of("nome", clientName, "categoria", "CATEGORIA-INVALIDA-" + stamp, "prazoPadraoDias", "abc", "itens", List.of()));

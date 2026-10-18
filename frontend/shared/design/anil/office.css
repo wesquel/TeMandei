@@ -325,3 +325,7 @@ a.an-stat:hover { border-color: var(--border-strong); background: var(--surface-
 .steps > li.steps__done::before { content: '✓'; background: var(--success); color: #fff; }
 .steps__ok { display: inline-flex; align-items: center; gap: 4px; color: var(--success); font: 500 13px/20px var(--font-sans); }
 .req-items__note { margin: 0; padding: var(--space-3) var(--space-6); border-bottom: 1px solid var(--border); }
+
+/* Conta: aviso de e-mail nao confirmado e usuario desativado */
+.verify-banner { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-bottom: var(--space-4); }
+.row--off { opacity: .6; }

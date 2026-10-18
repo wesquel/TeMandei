@@ -46,6 +46,21 @@ await admin.getByLabel('Senha', { exact: true }).fill(password);
 await admin.getByRole('button', { name: 'Criar conta' }).click();
 await admin.getByRole('heading', { name: /(Bom dia|Boa tarde|Boa noite), Jô./ }).waitFor();
 
+// o e-mail precisa estar confirmado para a plataforma mandar avisos (inclusive a boas-vindas): abre o link do e-mail de confirmação
+let confirmation = '';
+for (let tries = 0; tries < 60 && !confirmation; tries++) {
+  const list = await (await fetch('http://localhost:8025/api/v1/messages?limit=50')).json();
+  const found = list.messages.find((m) => m.To.some((a) => a.Address === email) && m.Subject.includes('Confirme o seu e-mail'));
+  if (found) confirmation = (await (await fetch(`http://localhost:8025/api/v1/message/${found.ID}`)).json()).Text;
+  else await new Promise((resolve) => setTimeout(resolve, 500));
+}
+const confirmationLink = confirmation.match(/https?:\/\/\S+\/verificar-email\/[\w-]+/)?.[0] ?? '';
+check('o e-mail de confirmação chegou', confirmationLink !== '');
+const confirmPage = await (await browser.newContext()).newPage();
+await confirmPage.goto(confirmationLink);
+await confirmPage.locator('[data-email-confirmado]').waitFor();
+await confirmPage.close();
+
 // ------------------------------------------------------------------ onboarding: a tela de boas-vindas ainda sem nada feito
 await admin.locator('app-onboarding-steps li').first().waitFor();
 check('a conta nova abre com os 3 primeiros passos, nenhum feito', (await admin.locator('app-onboarding-steps li').count()) === 3 && (await admin.locator('.steps__done').count()) === 0);

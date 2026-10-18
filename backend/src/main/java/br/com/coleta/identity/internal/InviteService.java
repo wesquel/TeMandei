@@ -147,6 +147,7 @@ class InviteService {
                 }
                 users.insertUsuario(userId, invite.escritorioId(), name.trim(), invite.email(), passwordHash,
                         invite.papel());
+                users.markEmailVerified(invite.escritorioId(), userId, now); // o convite chegou por esse e-mail
                 return null;
             }));
         } catch (DuplicateKeyException e) {

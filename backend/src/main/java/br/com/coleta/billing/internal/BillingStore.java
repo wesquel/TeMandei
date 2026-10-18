@@ -114,7 +114,7 @@ class BillingStore {
     }
 
     long users(UUID office) {
-        return jdbc.sql("select count(*) from usuario where escritorio_id = :e").param("e", office).query(Long.class).single();
+        return jdbc.sql("select count(*) from usuario where escritorio_id = :e and desativado_em is null").param("e", office).query(Long.class).single();
     }
 
     /** Convites pendentes tambem ocupam vaga: senao um administrador convidaria acima do limite e todos aceitariam. */

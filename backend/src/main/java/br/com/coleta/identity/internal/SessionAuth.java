@@ -48,6 +48,11 @@ class SessionAuth {
         if (session != null && session.getAttribute(AbsoluteSessionTimeoutFilter.STARTED_AT) == null) {
             session.setAttribute(AbsoluteSessionTimeoutFilter.STARTED_AT, clock.instant().toString());
         }
+        if (session != null) {
+            // de onde a pessoa entrou, para a tela de sessoes (o identificador real da sessao nunca e mostrado)
+            session.setAttribute(SessionService.IP, request.getRemoteAddr());
+            session.setAttribute(SessionService.DEVICE, SessionService.describeDevice(request.getHeader("User-Agent")));
+        }
     }
 
     void terminate(HttpServletRequest request) {

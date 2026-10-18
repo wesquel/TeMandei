@@ -79,7 +79,7 @@ class OperatorController {
         return guarded(provided, () -> db().client().sql("""
                         select e.id, e.nome, e.criado_em, coalesce(a.plano_codigo, e.plano) as plano, coalesce(a.status, 'SEM_ASSINATURA') as assinatura,
                                e.cancelado_em is not null as cancelado,
-                               (select count(*) from usuario u where u.escritorio_id = e.id) as usuarios,
+                               (select count(*) from usuario u where u.escritorio_id = e.id and u.desativado_em is null) as usuarios,
                                (select count(*) from cliente_ativo_mes c where c.escritorio_id = e.id
                                   and c.competencia = to_char(now() at time zone e.fuso, 'YYYY-MM')) as clientes_ativos,
                                (select coalesce(sum(f.tamanho), 0) from arquivo f where f.escritorio_id = e.id and f.apagado_em is null

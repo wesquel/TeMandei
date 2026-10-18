@@ -60,7 +60,10 @@
     "assinatura": "Assinatura · Coleta",
     "simulacao": "Simulador de cobrança · Coleta",
     "operador": "Operador · Coleta",
-    "legal": "Termos e privacidade · Coleta"
+    "legal": "Termos e privacidade · Coleta",
+    "esqueciSenha": "Esqueci a senha",
+    "redefinirSenha": "Nova senha",
+    "verificarEmail": "Confirmar e-mail"
   },
   "auth": {
     "login": {
@@ -348,7 +351,14 @@
     "convitesPendentes": "Convites pendentes",
     "semConvites": "Nenhum convite pendente.",
     "colExpira": "Vale até",
-    "revogar": "Revogar"
+    "revogar": "Revogar",
+    "desativado": "Desativado",
+    "emailPendente": "E-mail não confirmado",
+    "desativar": "Desativar",
+    "reativar": "Reativar",
+    "desativarTitulo": "Desativar usuário",
+    "desativarTexto": "{{nome}} perde o acesso agora (as sessões abertas caem), deixa de receber avisos e libera uma vaga do plano. Nada do que fez é apagado, e você pode reativar depois.",
+    "desativarConfirmar": "Desativar"
   },
   "convite": {
     "titulo": "Você foi convidado",
@@ -1102,6 +1112,59 @@
         "texto": "Mande o link pelo WhatsApp ou por e-mail. O cliente abre no celular, sem criar conta.",
         "acao": "Ver solicitações"
       }
+    }
+  },
+  "conta": {
+    "voltarEntrar": "Voltar para entrar",
+    "senhaAtual": "Senha atual",
+    "senhaNova": "Senha nova",
+    "senhaRepetir": "Repita a senha nova",
+    "dicaSenha": "Pelo menos 10 caracteres, sem ser muito comum e sem conter o seu e-mail.",
+    "senhasDiferentes": "As duas senhas precisam ser iguais.",
+    "esqueci": {
+      "link": "Esqueci a minha senha",
+      "titulo": "Esqueci a senha",
+      "subtitulo": "Informe o e-mail da sua conta. Se ele estiver cadastrado, enviamos um link para escolher uma senha nova.",
+      "enviar": "Enviar o link",
+      "enviando": "Enviando...",
+      "enviado": "Pronto. Se existir uma conta com esse e-mail, o link para redefinir a senha já está a caminho (vale por 1 hora). Veja também a caixa de spam."
+    },
+    "redefinir": {
+      "titulo": "Escolha uma senha nova",
+      "subtitulo": "Depois de salvar, todos os aparelhos conectados saem da conta e você entra com a senha nova.",
+      "salvar": "Salvar a senha nova",
+      "salvando": "Salvando...",
+      "pronto": "Senha alterada. Entre com a senha nova.",
+      "entrar": "Entrar",
+      "invalido": "Este link é inválido ou já expirou. Peça um novo.",
+      "pedirOutro": "Pedir um novo link"
+    },
+    "verificar": {
+      "titulo": "Confirmar e-mail",
+      "ok": "E-mail confirmado. Obrigado!",
+      "invalido": "Este link é inválido ou já expirou. Dentro do painel, use \"Reenviar e-mail\" para receber outro.",
+      "irPainel": "Ir para o painel",
+      "voltar": "Voltar"
+    },
+    "banner": {
+      "texto": "Confirme o seu e-mail ({{email}}) pelo link que enviamos. Até lá, o Coleta não manda avisos nem resumos para ele.",
+      "reenviar": "Reenviar e-mail",
+      "reenviado": "Enviado. Confira a caixa de entrada e o spam."
+    },
+    "trocar": {
+      "titulo": "Alterar a senha",
+      "dica": "Ao trocar, todos os outros aparelhos saem da conta e você recebe um aviso por e-mail.",
+      "trocar": "Alterar a senha",
+      "trocando": "Alterando...",
+      "pronta": "Senha alterada. Os outros aparelhos foram desconectados."
+    },
+    "sessoes": {
+      "titulo": "Aparelhos conectados",
+      "dica": "Onde a sua conta está aberta agora. Se algum não for seu, encerre e troque a senha.",
+      "esta": "Este aparelho",
+      "detalhe": "IP {{ip}}",
+      "encerrar": "Encerrar",
+      "encerrarOutras": "Encerrar todos os outros"
     }
   }
 }

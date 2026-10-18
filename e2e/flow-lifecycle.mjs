@@ -190,7 +190,7 @@ await dialog.locator('#cfg-senha').fill(password);
 await dialog.getByRole('button', { name: 'Cancelar o escritório' }).click();
 await dialog.waitFor({ state: 'detached' });
 await admin.getByText('Cancelamento pedido').waitFor();
-check('o aviso de cancelamento mostra até quando dá para exportar', /\d{2}\/\d{2}\/\d{4}/.test(await admin.locator('.an-alert-warning').innerText()));
+check('o aviso de cancelamento mostra até quando dá para exportar', /\d{2}\/\d{2}\/\d{4}/.test(await admin.locator('.an-alert-warning', { hasText: 'Cancelamento pedido' }).innerText()));
 const blocked = await api('POST', '/api/solicitacoes', { clienteId: client.body.id, modeloId: template.body.id });
 check('com o cancelamento pedido não dá para criar solicitações', blocked.status === 409 && blocked.body?.code === 'ESCRITORIO_CANCELADO');
 check('exportar continua funcionando', (await admin.request.get(`${BASE}/api/solicitacoes/${requestId}/zip`)).ok());

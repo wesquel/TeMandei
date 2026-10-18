@@ -25,12 +25,12 @@ class OfficeUsersImpl implements OfficeUsers {
 
     @Override
     public List<UserContact> forCompletionNotice(EscritorioId escritorioId) {
-        return list(escritorioId, "avisar_conclusao");
+        return list(escritorioId, "avisar_conclusao and email_verificado_em is not null");
     }
 
     @Override
     public List<UserContact> forDailySummary(EscritorioId escritorioId) {
-        return list(escritorioId, "resumo_diario");
+        return list(escritorioId, "resumo_diario and email_verificado_em is not null");
     }
 
     @Override
@@ -40,12 +40,12 @@ class OfficeUsersImpl implements OfficeUsers {
 
     @Override
     public List<UserContact> forOnboarding(EscritorioId escritorioId) {
-        return list(escritorioId, "papel = 'ADMIN' and dicas_inicio");
+        return list(escritorioId, "papel = 'ADMIN' and dicas_inicio and email_verificado_em is not null");
     }
 
     @Override
     public Optional<UserContact> find(EscritorioId escritorioId, UUID userId) {
-        return tx.execute(status -> jdbc.sql("select id, nome, email from usuario where id = :id and escritorio_id = :e")
+        return tx.execute(status -> jdbc.sql("select id, nome, email from usuario where id = :id and escritorio_id = :e and desativado_em is null")
                 .param("id", userId).param("e", escritorioId.value())
                 .query((rs, n) -> new UserContact(rs.getObject("id", UUID.class), rs.getString("nome"), rs.getString("email")))
                 .optional());
@@ -53,7 +53,7 @@ class OfficeUsersImpl implements OfficeUsers {
 
     /** O nome da coluna vem do codigo (nunca de entrada de usuario). */
     private List<UserContact> list(EscritorioId escritorioId, String preferenceColumn) {
-        return tx.execute(status -> jdbc.sql("select id, nome, email from usuario where escritorio_id = :e and "
+        return tx.execute(status -> jdbc.sql("select id, nome, email from usuario where escritorio_id = :e and desativado_em is null and "
                         + preferenceColumn + " order by lower(nome)")
                 .param("e", escritorioId.value())
                 .query((rs, n) -> new UserContact(rs.getObject("id", UUID.class), rs.getString("nome"), rs.getString("email")))

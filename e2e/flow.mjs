@@ -193,7 +193,7 @@ await page.waitForURL('**/seguranca');
 await page.getByText(/restantes: 7/).waitFor();
 check('um código de recuperação a menos depois do uso', true);
 await page.getByLabel('Senha', { exact: true }).fill('senha-errada-123');
-await page.getByRole('button', { name: 'Mostrar senha' }).click();
+await page.locator('form', { has: page.locator('#senha') }).getByRole('button', { name: 'Mostrar senha' }).click();
 await page.locator('#senha[type="text"]').waitFor();
 check('na tela de Segurança a senha também tem o olho', true);
 await page.getByLabel('Código', { exact: true }).fill(recovery[1]);

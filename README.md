@@ -37,7 +37,8 @@ no celular** (semana 3); e **validação dos arquivos pelo conteúdo, aceitar e 
 e **ZIP e protocolo em PDF, retenção dos arquivos, configurações do escritório (logo, horário dos lembretes) e cancelamento com
 exclusão total** (semana 6); e **assinatura com teste grátis, limites por plano, gateway de pagamento simulado, painel do operador e páginas
 legais** (semana 7); e **endurecimento (acesso cruzado com e sem o filtro do código, carga, backup com restauração conferida),
-onboarding e runbooks** (semana 8).
+onboarding e runbooks** (semana 8); e **esqueci a senha, confirmar e-mail, trocar a senha, aparelhos conectados e desativar usuário**
+(semana 9).
 
 ### 1. Subir tudo
 
@@ -222,6 +223,18 @@ Para ver a sequência andando sem esperar dias, rode o teste com relógio aceler
 6. **Se algo der errado:** [docs/runbooks/operacao.md](docs/runbooks/operacao.md) e
    [docs/runbooks/resposta-a-incidente.md](docs/runbooks/resposta-a-incidente.md) (primeiras 24 horas).
 
+### 2i. Percorrer a conta: senha, e-mail, aparelhos e equipe (semana 9)
+
+1. **Confirmar o e-mail:** quem cria a conta recebe o link de confirmação (3 dias) e vê um aviso no painel até confirmar, com
+   "Reenviar e-mail" (um por minuto). Enquanto não confirma, o Coleta não manda avisos, resumos nem as dicas de início para aquele
+   endereço (só o link). Quem entra por convite já nasce confirmado. Veja os e-mails em http://localhost:8025.
+2. **Esqueci a minha senha:** na tela de entrar. A resposta é a mesma exista a conta ou não; o link vale 1 hora, serve uma vez,
+   desconecta todos os aparelhos, destrava a conta e avisa por e-mail. No máximo um pedido por minuto e cinco por hora.
+3. **Segurança, Alterar a senha:** pede a atual, desconecta os outros aparelhos e avisa por e-mail. **Aparelhos conectados:** cada
+   sessão com navegador, sistema, IP e último acesso; dá para encerrar uma ou todas as outras.
+4. **Equipe, Desativar/Reativar** (só administrador): a pessoa perde a sessão na hora e a vaga do plano volta; nada dela é apagado.
+5. Por baixo: `mvn -f backend/pom.xml test -Dtest='AccountIntegrationTest,UserDeactivationIntegrationTest'` e `node e2e/flow-account.mjs`.
+
 ### 2d. Ver a landing page
 
 ```
@@ -255,12 +268,12 @@ para o Angular. Em Network, nenhuma requisição vai a domínio externo (as font
 ### 4. Testes automáticos
 
 ```
-make check      # backend (321 testes: arquitetura, TOTP, RLS, clientes, modelos, solicitações, armazenamento e
+make check      # backend (340 testes: arquitetura, TOTP, RLS, clientes, modelos, solicitações, armazenamento e
                 # limite de requisições; sobe um Postgres em contêiner, então precisa do Docker) + build de produção
                 # dos dois frontends
-make e2e        # oito fluxos no navegador (conta e 2FA, painel, solicitações com a página do cliente e revisão, lembretes e
+make e2e        # nove fluxos no navegador (conta e 2FA, painel, solicitações com a página do cliente e revisão, lembretes e
                 # recorrências, ZIP/retenção/configurações, assinatura/simulador/operador/legal, landing e a jornada completa
-                # em iPhone e Android emulados com ZIP e protocolo); precisa de
+                # em iPhone e Android emulados com ZIP e protocolo, e a conta: senha, e-mail, aparelhos e equipe); precisa de
                 # make up, make backend e make fronts
 make measure    # mede a página do cliente (build de produção, 4G/3G lento, CPU 4x); falha se passar do orçamento
 make secrets    # procura segredos no histórico e nos arquivos (gitleaks via Docker)

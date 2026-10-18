@@ -276,6 +276,21 @@ class OnboardingIntegrationTest extends PostgresTestBase {
     }
 
     @Test
+    void platformNoticesWaitUntilTheEmailIsConfirmed() {
+        Office office = TestOffices.newUnverifiedOffice(port);
+        UUID id = query("select id from escritorio where nome = ?", office.officeName(), UUID.class);
+        Instant created = query("select criado_em from escritorio where id = ?", id, java.time.OffsetDateTime.class).toInstant();
+        clock.set(created.plusSeconds(60));
+        engine.processOffice(id);
+        assertThat(query("select count(*) from notificacao_envio where escritorio_id = ? and tipo = 'ONBOARDING'", id, Long.class))
+                .as("endereco nao confirmado: nada da plataforma sai para ele").isZero();
+
+        TestOffices.confirmEmail(office.email());
+        engine.processOffice(id);
+        assertThat(query("select count(*) from notificacao_envio where escritorio_id = ? and tipo = 'ONBOARDING'", id, Long.class)).isEqualTo(1L);
+    }
+
+    @Test
     void theOwnerCanTurnTheTipsOffBeforeOrAfterTheyAreQueued() {
         Scenario off = signUp();
         assertThat(off.office().api().put("/api/conta/notificacoes", Map.of("avisarConclusao", true, "resumoDiario", false, "dicasInicio", false)).status())

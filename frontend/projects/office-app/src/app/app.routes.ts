@@ -18,6 +18,21 @@ export const routes: Routes = [
     title: 'titulos.cadastrar',
   },
   {
+    path: 'esqueci-senha',
+    loadComponent: () => import('./pages/forgot-password-page').then((m) => m.ForgotPasswordPage),
+    title: 'titulos.esqueciSenha',
+  },
+  {
+    path: 'redefinir-senha/:token',
+    loadComponent: () => import('./pages/reset-password-page').then((m) => m.ResetPasswordPage),
+    title: 'titulos.redefinirSenha',
+  },
+  {
+    path: 'verificar-email/:token',
+    loadComponent: () => import('./pages/verify-email-page').then((m) => m.VerifyEmailPage),
+    title: 'titulos.verificarEmail',
+  },
+  {
     path: 'verificacao',
     canActivate: [requireStatus('MFA_REQUIRED')],
     loadComponent: () => import('./pages/verify-page').then((m) => m.VerifyPage),

@@ -53,7 +53,7 @@ abstract class CrossAccessSuite extends PostgresTestBase {
     record Fixture(Office a, ApiClient colabA, Office b, String sentinel, String clientId, String contactId, String templateId,
                    String requestId, String token, String fileItemId, String textItemId, String fileId, String recurrenceId,
                    String inviteId, String bTemplateId, String bClientId, String bToken, String bItemId, String bFileId,
-                   String aEmail) {
+                   String aEmail, String colabId, String sessionHandle) {
     }
 
     record Probe(String method, String pattern, String path, Object body) {
@@ -147,10 +147,14 @@ abstract class CrossAccessSuite extends PostgresTestBase {
         String bItem = bRequest.body().path("solicitacao").path("itens").get(0).path("id").asString("");
         String bFile = uploadAndConclude(bToken, bItem);
 
+        String colabId = a.api().get("/api/usuarios").body().path("usuarios").valueStream()
+                .filter(u -> u.path("email").asString("").equalsIgnoreCase(colabEmail)).findFirst().orElseThrow().path("id").asString("");
+        String sessionHandle = a.api().get("/api/auth/sessoes").body().get(0).path("id").asString("");
+
         fixture = new Fixture(a, colab, b, sentinel, clientId, contactId, templateId,
                 request.body().path("solicitacao").path("id").asString(""), token, fileItem, textItem, fileId,
                 recurrence.text("id"), invite.text("id"), bTemplateId, bClientId, bToken, bItem, bFile,
-                a.email());
+                a.email(), colabId, sessionHandle);
         return fixture;
     }
 
@@ -206,6 +210,9 @@ abstract class CrossAccessSuite extends PostgresTestBase {
         list.add(new Probe("POST", "/api/solicitacoes/{id}/visualizada", s + "/visualizada", null));
 
         list.add(new Probe("DELETE", "/api/usuarios/convites/{id}", "/api/usuarios/convites/" + f.inviteId(), null));
+        list.add(new Probe("POST", "/api/usuarios/{id}/desativar", "/api/usuarios/" + f.colabId() + "/desativar", null));
+        list.add(new Probe("POST", "/api/usuarios/{id}/reativar", "/api/usuarios/" + f.colabId() + "/reativar", null));
+        list.add(new Probe("DELETE", "/api/auth/sessoes/{id}", "/api/auth/sessoes/" + f.sessionHandle(), null));
         return list;
     }
 
@@ -217,7 +224,8 @@ abstract class CrossAccessSuite extends PostgresTestBase {
             "GET /api/clientes", "GET /api/clientes/etiquetas", "POST /api/clientes", "POST /api/clientes/importacao/previa",
             "POST /api/clientes/importacao", "GET /api/modelos", "GET /api/modelos/biblioteca", "POST /api/modelos",
             "GET /api/recorrencias", "POST /api/recorrencias", "GET /api/solicitacoes", "GET /api/painel/hoje",
-            "GET /api/usuarios", "POST /api/usuarios/convites", "GET /api/onboarding", "GET /api/escritorio", "PUT /api/escritorio",
+            "GET /api/usuarios", "POST /api/usuarios/convites", "GET /api/onboarding", "POST /api/auth/senha/alterar",
+            "POST /api/auth/email/reenviar", "GET /api/auth/sessoes", "POST /api/auth/sessoes/encerrar-outras", "GET /api/escritorio", "PUT /api/escritorio",
             "GET /api/escritorio/logo", "POST /api/escritorio/logo", "DELETE /api/escritorio/logo",
             "POST /api/escritorio/cancelamento", "POST /api/escritorio/reativacao", "GET /api/conta/notificacoes",
             "PUT /api/conta/notificacoes", "GET /api/assinatura", "POST /api/assinatura/plano", "POST /api/assinatura/reativar",
@@ -229,6 +237,8 @@ abstract class CrossAccessSuite extends PostgresTestBase {
     /** Rotas publicas ou com credencial propria (nao usam a sessao do escritorio); cada uma tem o seu teste. */
     private static final Set<String> NOT_OFFICE_ROUTES = Set.of(
             "GET /api/auth/csrf", "POST /api/auth/register", "POST /api/auth/login", "POST /api/auth/2fa/verify",
+            "POST /api/auth/senha/esqueci", "GET /api/auth/senha/redefinir/{token}", "POST /api/auth/senha/redefinir/{token}",
+            "POST /api/auth/email/verificar/{token}",
             "GET /api/convites/{token}", "POST /api/convites/{token}/aceitar",
             "GET /api/public/r/{token}", "GET /api/public/r/{token}/logo", "POST /api/public/r/{token}/itens/{itemId}/envios",
             "POST /api/public/r/{token}/itens/{itemId}/envios/{fileId}/concluir",
@@ -361,6 +371,8 @@ abstract class CrossAccessSuite extends PostgresTestBase {
         assertThat(colab.get("/api/usuarios").status()).isEqualTo(403);
         assertThat(colab.post("/api/usuarios/convites", Map.of("email", "x" + f.sentinel() + "@teste.com", "papel", "COLAB")).status()).isEqualTo(403);
         assertThat(colab.delete("/api/usuarios/convites/" + f.inviteId()).status()).isEqualTo(403);
+        assertThat(colab.post("/api/usuarios/" + f.colabId() + "/desativar", null).status()).isEqualTo(403);
+        assertThat(colab.post("/api/usuarios/" + f.colabId() + "/reativar", null).status()).isEqualTo(403);
         assertThat(colab.put("/api/escritorio", Map.of("nome", "Invadido", "fuso", "America/Sao_Paulo", "diasRetencao", 90,
                 "lembreteInicio", 8, "lembreteFim", 18)).status()).isEqualTo(403);
         assertThat(colab.delete("/api/escritorio/logo").status()).isEqualTo(403);
