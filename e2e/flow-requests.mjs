@@ -33,6 +33,16 @@ const watch = (page) => {
     if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) errors.push(m.text());
   });
 };
+/** A tela atualiza logo depois do clique (sem zona): espera a leitura bater com o esperado, em vez de ler no mesmo instante. */
+const eventually = async (read, expected, ms = 3000) => {
+  const end = Date.now() + ms;
+  for (;;) {
+    const value = await read();
+    if (typeof expected === 'function' ? expected(value) : value === expected) return true;
+    if (Date.now() > end) return false;
+    await new Promise((resolve) => setTimeout(resolve, 60));
+  }
+};
 const shot = async (page, name) => { if (SHOTS) { await page.waitForTimeout(450); await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true }); } };
 
 // ------------------------------------------------------------------ escritório: conta e cliente
@@ -69,6 +79,12 @@ await admin.locator('#contato').waitFor();
 const irpf = await admin.locator('#modelo option', { hasText: 'IRPF 2027' }).first().getAttribute('value');
 await admin.locator('#modelo').selectOption(irpf);
 await admin.getByText(/Prazo padrão deste modelo/).waitFor();
+await admin.locator('.pick__row').first().waitFor();
+check('ao escolher o modelo, a tela lista os itens: obrigatórios travados e opcionais marcados', (await admin.locator('.pick__row--locked').count()) === 5 && (await admin.locator('.pick__row input[type="checkbox"]:checked').count()) === 7);
+await admin.getByRole('button', { name: 'Nenhum opcional' }).click();
+check('"Nenhum opcional" desmarca todos', await eventually(() => admin.locator('.pick__row input[type="checkbox"]:checked').count(), 0));
+await admin.getByRole('button', { name: 'Marcar todos' }).click();
+check('"Marcar todos" marca de volta', await eventually(() => admin.locator('.pick__row input[type="checkbox"]:checked').count(), 7));
 await admin.getByRole('button', { name: 'Criar solicitação' }).click();
 await admin.getByText('Solicitação criada.').waitFor();
 const link = (await admin.locator('.copy-box code').innerText()).trim();
@@ -265,6 +281,14 @@ check('Esc fecha o histórico', true);
 check('as respostas e os arquivos aparecem no detalhe', detail.includes('Simples Nacional') && detail.includes('extrato.pdf'));
 check('o motivo escolhido pelo cliente aparece no detalhe', detail.includes('Não sou aposentado nem pensionista'));
 check('os itens ficam numa seção própria, separada do andamento e do link', (await admin.locator('section.req-items h2').innerText()).includes('Itens da solicitação') && (await admin.locator('.req-items .req-item').count()) === 12);
+const heads = admin.locator('.req-item__head');
+check('os itens são um acordeão e, sem nada aceito ainda, todos começam abertos', (await heads.count()) === 12 && (await admin.locator('.req-item__head[aria-expanded="true"]').count()) === 12);
+await heads.nth(1).click();
+check('clicar no item o fecha e mostra um resumo do que o cliente mandou', (await eventually(() => heads.nth(1).getAttribute('aria-expanded'), 'false')) && (await heads.nth(1).locator('.req-item__summary').innerText()).includes('1 arquivo'));
+await admin.getByRole('button', { name: 'Recolher tudo' }).click();
+check('"Recolher tudo" fecha todos', await eventually(() => admin.locator('.req-item__head[aria-expanded="true"]').count(), 0));
+await admin.getByRole('button', { name: 'Expandir tudo' }).click();
+check('"Expandir tudo" abre todos', await eventually(() => admin.locator('.req-item__head[aria-expanded="true"]').count(), 12));
 const longName = admin.locator('.req-file__name', { hasText: 'WhatsApp Image' });
 check('nome de arquivo gigante aparece encurtado, com a extensão, e inteiro ao passar o mouse', (await longName.locator('strong').innerText()).length <= 36 && (await longName.locator('strong').innerText()).endsWith('.png') && (await longName.locator('strong').innerText()).includes('…') && (await longName.getAttribute('title')).includes('cópia final revisada v2'));
 check('cada arquivo mostra o tipo (PDF, PNG…), o tamanho e quando chegou', (await admin.locator('.req-file__kind').allInnerTexts()).includes('PNG') && (await admin.locator('.req-file__meta').first().innerText()).includes('enviado em'));
@@ -523,6 +547,13 @@ check('em cada item, "Pedir correção" e "Aceitar" ficam juntos no rodapé, à 
 await shot(admin, '35-itens-conferencia');
 await admin.getByRole('button', { name: 'Aceitar todos os enviados' }).click();
 await admin.locator('.an-badge', { hasText: 'Aceito' }).first().waitFor();
+check('depois de aceitar, os itens aceitos se fecham sozinhos e mostram um resumo', (await admin.locator('.req-item__head[aria-expanded="true"]').count()) === 0 && (await admin.locator('.req-item__summary').count()) === 5);
+await admin.reload();
+await admin.locator('.req-item__head').first().waitFor();
+check('ao abrir a solicitação de novo, os itens aceitos já vêm fechados', (await admin.locator('.req-item__head[aria-expanded="true"]').count()) === 0);
+await admin.locator('.req-item__head').first().click();
+check('abrir um aceito mostra o que o cliente mandou e o "Desfazer aceite"', await eventually(() => admin.getByRole('button', { name: 'Desfazer aceite' }).count(), 1));
+await shot(admin, '36-itens-acordeao');
 await admin.getByRole('button', { name: 'Concluir solicitação' }).click();
 await admin.locator('.done-banner').waitFor();
 check('concluir fecha a solicitação', (await admin.locator('header .an-badge', { hasText: 'Concluída' }).count()) === 1);
@@ -530,6 +561,106 @@ await phone.reload();
 await on.getByRole('heading', { name: 'Pedido concluído' }).waitFor();
 check('o cliente vê o pedido concluído e não tem mais o que enviar', (await bar.getByRole('button', { name: /Começar|Continuar|Corrigir|Voltar ao que falta|Enviar os opcionais|Pular/ }).count()) === 0);
 await shot(phone, '28-cliente-concluido');
+
+// ------------------------------------------------------------------ opcionais: escolher ao criar, solicitar depois, tornar obrigatório, avisar
+const mailpit = 'http://localhost:8025/api/v1';
+const sectionStart = Date.now() - 5000;
+const lastMailTo = async (to, subjectPart) => {
+  for (let tries = 0; tries < 20; tries++) {
+    const list = await (await fetch(`${mailpit}/messages?limit=50`)).json();
+    const found = list.messages.find((m) => m.To.some((a) => a.Address === to) && m.Subject.includes(subjectPart) && new Date(m.Created).getTime() >= sectionStart);
+    if (found) return (await (await fetch(`${mailpit}/message/${found.ID}`)).json());
+    await new Promise((resolve) => setTimeout(resolve, 300));
+  }
+  return null;
+};
+const optionalModel = await admin.evaluate(async () => {
+  const xsrf = decodeURIComponent(document.cookie.split('; ').find((c) => c.startsWith('XSRF-TOKEN='))?.split('=')[1] ?? '');
+  const item = (titulo, tipo, obrigatorio) => ({ titulo, instrucao: null, tipo, obrigatorio, sensivel: false, pedeArquivoSeSim: false });
+  const response = await fetch('/api/modelos', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': xsrf },
+    body: JSON.stringify({
+      nome: 'Complemento do IRPF', descricao: null, categoria: 'OUTRO', prazoPadraoDias: 5, sequenciaLembretes: [], revisadoPorContador: false,
+      itens: [item('Regime de casamento', 'TEXTO', true), item('Previdência privada', 'TEXTO', false), item('Plano de saúde do ano', 'TEXTO', false)],
+    }),
+  });
+  return (await response.json()).id;
+});
+await admin.goto(BASE + '/solicitacoes/nova');
+await admin.locator('#cliente option', { hasText: 'Padaria Pão Nosso' }).waitFor({ state: 'attached' });
+await admin.locator('#cliente').selectOption({ label: 'Padaria Pão Nosso' });
+await admin.locator('#contato').waitFor();
+await admin.locator('#modelo').selectOption(optionalModel);
+await admin.locator('.pick__row').first().waitFor();
+await admin.locator('.pick__row', { hasText: 'Previdência privada' }).getByRole('checkbox').uncheck();
+check('ao criar, o contador desmarca o opcional que não quer pedir agora', (await admin.locator('.pick__row input[type="checkbox"]:checked').count()) === 1);
+await admin.getByRole('button', { name: 'Criar solicitação' }).click();
+await admin.getByText('Solicitação criada.').waitFor();
+const link3 = (await admin.locator('.copy-box code').innerText()).trim();
+await phone.goto(link3);
+await phone.locator('.track__panel--on').waitFor();
+check('o cliente recebe só o item obrigatório e o opcional escolhido', (await phone.locator('.track__panel[data-panel="item"]').count()) === 2);
+await admin.getByRole('link', { name: 'Ver solicitação' }).click();
+await admin.locator('.req-items').waitFor();
+const requestId3 = new URL(admin.url()).pathname.split('/').pop();
+const available = admin.locator('.req-available');
+check('o opcional que ficou de fora aparece numa lista à parte, fechada', (await available.count()) === 1 && (await available.locator('.req-available__head').getAttribute('aria-expanded')) === 'false' && (await available.innerText()).includes('(1)'));
+check('ele não conta no andamento nem aparece na lista de itens do cliente', (await admin.locator('.req-items__list .req-item').count()) === 2);
+await available.locator('.req-available__head').click();
+await shot(admin, '37-opcionais-disponiveis');
+await available.getByRole('button', { name: 'Solicitar ao cliente' }).click();
+const notify = admin.getByRole('dialog');
+await notify.waitFor();
+check('ao solicitar, o item entra na lista e a tela oferece avisar o cliente', (await admin.locator('.req-items__list .req-item').count()) === 3 && (await notify.innerText()).includes('Quer avisar agora?') && (await admin.locator('.req-available').count()) === 0);
+check('a mensagem do aviso cita só esse item e manda usar o mesmo link', (await notify.locator('textarea').inputValue()).includes('“Previdência privada”') && (await notify.locator('textarea').inputValue()).includes('mesmo link'));
+await shot(admin, '38-aviso-ao-cliente');
+await notify.getByRole('button', { name: 'Enviar por e-mail' }).click();
+await admin.locator('.an-alert-success', { hasText: 'joao@padaria.com' }).waitFor();
+const noticeMail = await lastMailTo('joao@padaria.com', 'Previdência privada');
+check('o aviso chega por e-mail (Mailpit) só com o item pedido, sem o link antigo', !!noticeMail && noticeMail.Text.includes('Previdência privada (opcional)') && noticeMail.Text.includes('mesmo link') && !noticeMail.Text.includes('/r/') && !noticeMail.Text.includes('Plano de saúde do ano'), noticeMail?.Subject);
+await phone.reload();
+check('o cliente passa a ver o item solicitado', (await phone.locator('.track__panel[data-panel="item"]').count()) === 3);
+
+// tornar obrigatório: a solicitação, que estava completa, volta a faltar algo
+await admin.evaluate(async ({ requestId, token }) => {
+  const view = await (await fetch(`/api/solicitacoes/${requestId}`)).json();
+  const regime = view.itens.find((i) => i.titulo === 'Regime de casamento').id;
+  await fetch(`/api/public/r/${token}/itens/${regime}/resposta`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ texto: 'Comunhão parcial' }) });
+}, { requestId: requestId3, token: link3.split('/').pop() });
+await admin.reload();
+await admin.locator('header .an-badge', { hasText: 'Completa' }).waitFor();
+const planRow = admin.locator('.req-item', { hasText: 'Plano de saúde do ano' });
+await planRow.getByRole('button', { name: 'Tornar obrigatório' }).click();
+await admin.getByRole('dialog').waitFor();
+await admin.getByRole('dialog').getByRole('button', { name: 'Cancelar' }).click();
+await admin.getByRole('dialog').waitFor({ state: 'detached' });
+await admin.locator('header .an-badge', { hasText: 'Em andamento' }).waitFor();
+check('"Tornar obrigatório" faz uma solicitação completa voltar a faltar algo', (await planRow.locator('.item-card__tags').innerText()).includes('Obrigatório') && (await planRow.getByRole('button', { name: 'Tornar obrigatório' }).count()) === 0);
+check('o histórico registra o opcional solicitado, o aviso e a mudança para obrigatório', await (async () => {
+  await admin.getByRole('button', { name: 'Histórico' }).click();
+  const text = await admin.getByRole('dialog').innerText();
+  await admin.keyboard.press('Escape');
+  await admin.getByRole('dialog').waitFor({ state: 'detached' });
+  return ['Opcional solicitado ao cliente', 'Aviso enviado ao cliente', 'Item passou a ser obrigatório'].every((t) => text.includes(t));
+})());
+
+// aviso com link novo: invalida o link anterior e vai no e-mail
+await planRow.getByRole('button', { name: 'Avisar o cliente' }).click();
+const withLink = admin.getByRole('dialog');
+await withLink.waitFor();
+await withLink.getByLabel('Incluir o link da solicitação').check();
+check('ao incluir o link, a mensagem avisa que o link novo vai aparecer ali', await eventually(() => withLink.locator('textarea').inputValue(), (v) => v.includes('[o link novo aparece aqui]')));
+await withLink.getByRole('button', { name: 'Enviar por e-mail' }).click();
+const failure = withLink.locator('.an-alert-danger');
+await Promise.race([admin.locator('.copy-box code').waitFor(), failure.waitFor()]);
+check('o aviso com link novo mostra o link na tela e bloqueia o antigo', (await admin.locator('.copy-box code').count()) === 1);
+const link3b = (await admin.locator('.copy-box code').innerText()).trim();
+const linkMail = await lastMailTo('joao@padaria.com', 'Plano de saúde do ano');
+check('o e-mail leva o link novo', !!linkMail && linkMail.Text.includes(link3b));
+await phone.goto(link3);
+await phone.getByRole('heading', { name: 'Este link não funciona' }).waitFor();
+check('o link anterior parou de funcionar', true);
 
 check('a página do cliente não chamou domínio externo', external.length === 0, external.join(','));
 check('sem erros no console do navegador', errors.length === 0, errors.slice(0, 2).join(' | '));

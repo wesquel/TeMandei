@@ -3,7 +3,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Icon } from '@design/icon';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { ApiError } from '../core/api-error';
-import { Cliente, ClienteResumo, ClientsApi, ModeloResumo, RequestsApi, SolicitacaoComLink, TemplatesApi } from '../core/api';
+import { Cliente, ClienteResumo, ClientsApi, ItemModelo, Modelo, ModeloResumo, RequestsApi, SolicitacaoComLink, TemplatesApi } from '../core/api';
 import { formatarTelefone } from '../shared/phone';
 
 /** Nova solicitação: cliente, contato, modelo e prazo. Ao criar, mostra o link para copiar ou mandar pelo WhatsApp. */
@@ -94,7 +94,7 @@ import { formatarTelefone } from '../shared/phone';
 
           <div class="an-field">
             <label class="an-field-label" for="modelo">{{ 'solicitacaoNova.modelo' | transloco }}</label>
-            <select id="modelo" class="an-input" (change)="modeloId.set($any($event.target).value)">
+            <select id="modelo" class="an-input" (change)="escolherModelo($any($event.target).value)">
               <option value="" [selected]="!modeloId()">{{ 'solicitacaoNova.escolhaModelo' | transloco }}</option>
               @if (proprios().length > 0) {
                 <optgroup [label]="'solicitacaoNova.meusModelos' | transloco">
@@ -113,6 +113,36 @@ import { formatarTelefone } from '../shared/phone';
               <span class="an-field-hint">{{ 'solicitacaoNova.prazoPadrao' | transloco: { dias: m.prazoPadraoDias } }}</span>
             }
           </div>
+
+          @if (modeloItens().length > 0) {
+            <fieldset class="an-field pick" aria-describedby="itens-dica">
+              <legend class="an-field-label">{{ 'solicitacaoNova.itensDoModelo' | transloco }}</legend>
+              <ul class="pick__list">
+                @for (item of obrigatorios(); track item.id) {
+                  <li class="pick__row pick__row--locked">
+                    <span class="pick__title"><app-icon name="lock" [size]="16" />{{ item.titulo }}</span>
+                    <span class="an-badge an-badge-neutral">{{ 'solicitacaoNova.obrigatorioTag' | transloco }}</span>
+                  </li>
+                }
+                @for (item of opcionais(); track item.id) {
+                  <li class="pick__row">
+                    <label class="check--inline pick__title">
+                      <input type="checkbox" [checked]="marcados().has(item.id!)" (change)="alternarOpcional(item.id!)" />
+                      {{ item.titulo }}
+                    </label>
+                    <span class="an-badge an-badge-info">{{ 'solicitacaoNova.opcionalTag' | transloco }}</span>
+                  </li>
+                }
+              </ul>
+              @if (opcionais().length > 0) {
+                <span class="actions">
+                  <button type="button" class="an-btn an-btn-sm an-btn-ghost" (click)="marcarTodos(true)">{{ 'solicitacaoNova.marcarTodos' | transloco }}</button>
+                  <button type="button" class="an-btn an-btn-sm an-btn-ghost" (click)="marcarTodos(false)">{{ 'solicitacaoNova.desmarcarTodos' | transloco }}</button>
+                </span>
+              }
+              <span id="itens-dica" class="an-field-hint">{{ 'solicitacaoNova.itensDica' | transloco }}</span>
+            </fieldset>
+          }
 
           <div class="grid-2">
             <div class="an-field">
@@ -150,7 +180,7 @@ import { formatarTelefone } from '../shared/phone';
               <dt><app-icon name="checklist" [size]="16" />{{ 'solicitacaoNova.modelo' | transloco }}</dt>
               <dd>
                 @if (modelo(); as m) {
-                  {{ m.nome }}<span class="text-sm text-muted"> · {{ 'solicitacaoNova.itensDias' | transloco: { itens: m.totalItens, dias: m.prazoPadraoDias } }}</span>
+                  {{ m.nome }}<span class="text-sm text-muted"> · {{ 'solicitacaoNova.itensDias' | transloco: { itens: pedidos() ?? m.totalItens, dias: m.prazoPadraoDias } }}</span>
                 } @else { — }
               </dd>
             </div>
@@ -181,6 +211,9 @@ export class RequestNewPage implements OnInit {
   protected readonly proprios = signal<ModeloResumo[]>([]);
   protected readonly biblioteca = signal<ModeloResumo[]>([]);
   protected readonly modeloId = signal('');
+  /** Itens do modelo escolhido (para marcar quais opcionais entram) e os opcionais marcados. */
+  protected readonly modeloItens = signal<ItemModelo[]>([]);
+  protected readonly marcados = signal<Set<string>>(new Set());
   protected readonly titulo = signal('');
   protected readonly prazo = signal('');
   protected readonly salvando = signal(false);
@@ -192,6 +225,12 @@ export class RequestNewPage implements OnInit {
   protected readonly contatoNome = computed(() => this.cliente()?.contatos.find((c) => c.id === this.contatoId())?.nome ?? '');
   protected readonly modelo = computed(() =>
     [...this.proprios(), ...this.biblioteca()].find((m) => m.id === this.modeloId()) ?? null,
+  );
+  protected readonly obrigatorios = computed(() => this.modeloItens().filter((i) => i.obrigatorio));
+  protected readonly opcionais = computed(() => this.modeloItens().filter((i) => !i.obrigatorio));
+  /** Quantos itens vão ao cliente agora (obrigatórios + opcionais marcados); nulo enquanto o modelo não carregou. */
+  protected readonly pedidos = computed(() =>
+    this.modeloItens().length === 0 ? null : this.obrigatorios().length + this.marcados().size,
   );
   protected readonly podeCriar = computed(
     () => !!this.clienteId() && !!this.modeloId() && (this.cliente()?.contatos.length ?? 0) > 0,
@@ -253,6 +292,37 @@ export class RequestNewPage implements OnInit {
     }
   }
 
+  /** Escolhe o modelo, carrega os itens e deixa todos os opcionais marcados (o jeito de sempre: o contador desmarca o que não quer). */
+  protected async escolherModelo(id: string): Promise<void> {
+    this.modeloId.set(id);
+    this.modeloItens.set([]);
+    this.marcados.set(new Set());
+    if (!id) {
+      return;
+    }
+    try {
+      const modelo: Modelo = await this.templatesApi.get(id);
+      if (this.modeloId() === id) {
+        this.modeloItens.set(modelo.itens);
+        this.marcados.set(new Set(modelo.itens.filter((i) => !i.obrigatorio).map((i) => i.id!)));
+      }
+    } catch (error) {
+      this.erro.set((error as ApiError).detail);
+    }
+  }
+
+  protected alternarOpcional(id: string): void {
+    const novo = new Set(this.marcados());
+    if (!novo.delete(id)) {
+      novo.add(id);
+    }
+    this.marcados.set(novo);
+  }
+
+  protected marcarTodos(marcar: boolean): void {
+    this.marcados.set(marcar ? new Set(this.opcionais().map((i) => i.id!)) : new Set());
+  }
+
   protected async criar(): Promise<void> {
     if (!this.podeCriar()) {
       return;
@@ -267,6 +337,8 @@ export class RequestNewPage implements OnInit {
           modeloId: this.modeloId(),
           titulo: this.titulo().trim() || null,
           prazo: this.prazo() || null,
+          // sem os itens carregados, o servidor pede todos os opcionais (o jeito de antes)
+          opcionaisIncluidos: this.modeloItens().length > 0 ? [...this.marcados()] : undefined,
         }),
       );
     } catch (error) {
@@ -285,6 +357,8 @@ export class RequestNewPage implements OnInit {
     this.criada.set(null);
     this.copiado.set(false);
     this.modeloId.set('');
+    this.modeloItens.set([]);
+    this.marcados.set(new Set());
     this.titulo.set('');
     this.prazo.set('');
   }

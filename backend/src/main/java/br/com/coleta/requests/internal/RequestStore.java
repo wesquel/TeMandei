@@ -24,7 +24,7 @@ class RequestStore {
     }
 
     record ItemRow(UUID id, int ordem, String titulo, String instrucao, String porQue, String exemplo,
-                   String opcoesJson, String tipo, boolean obrigatorio, boolean sensivel, boolean pedeArquivoSeSim, String status, String respostaTexto,
+                   String opcoesJson, String tipo, boolean obrigatorio, boolean solicitado, boolean sensivel, boolean pedeArquivoSeSim, String status, String respostaTexto,
                    BigDecimal respostaValor, LocalDate respostaData, Boolean respostaSimNao, String motivoNaoSeAplica,
                    String motivoCorrecao) {
     }
@@ -60,7 +60,7 @@ class RequestStore {
     private static final RowMapper<ItemRow> ITEM = (rs, n) -> new ItemRow(
             rs.getObject("id", UUID.class), rs.getInt("ordem"), rs.getString("titulo"), rs.getString("instrucao"),
             rs.getString("por_que"), rs.getString("exemplo"), rs.getString("opcoes_nao_se_aplica"),
-            rs.getString("tipo"), rs.getBoolean("obrigatorio"), rs.getBoolean("sensivel"),
+            rs.getString("tipo"), rs.getBoolean("obrigatorio"), rs.getBoolean("solicitado"), rs.getBoolean("sensivel"),
             rs.getBoolean("pede_arquivo_se_sim"), rs.getString("status"), rs.getString("resposta_texto"),
             rs.getBigDecimal("resposta_valor"), rs.getObject("resposta_data", LocalDate.class),
             (Boolean) rs.getObject("resposta_sim_nao"), rs.getString("motivo_nao_se_aplica"),
@@ -121,17 +121,18 @@ class RequestStore {
     }
 
     void insertItem(UUID office, UUID requestId, int order, String title, String instruction, String why, String example,
-                    String optionsJson, String type, boolean required, boolean sensitive, boolean askFileIfYes) {
+                    String optionsJson, String type, boolean required, boolean requested, boolean sensitive,
+                    boolean askFileIfYes) {
         jdbc.sql("""
                         insert into solicitacao_item (id, escritorio_id, solicitacao_id, ordem, titulo, instrucao, por_que,
-                                                      exemplo, opcoes_nao_se_aplica, tipo, obrigatorio, sensivel,
+                                                      exemplo, opcoes_nao_se_aplica, tipo, obrigatorio, solicitado, sensivel,
                                                       pede_arquivo_se_sim)
                         values (:id, :e, :s, :ordem, :titulo, :instrucao, :porQue, :exemplo, cast(:opcoes as jsonb), :tipo,
-                                :obrig, :sens, :pede)""")
+                                :obrig, :solic, :sens, :pede)""")
                 .param("id", UUID.randomUUID()).param("e", office).param("s", requestId).param("ordem", order)
                 .param("titulo", title).param("instrucao", instruction, Types.VARCHAR).param("porQue", why, Types.VARCHAR)
                 .param("exemplo", example, Types.VARCHAR).param("opcoes", optionsJson).param("tipo", type)
-                .param("obrig", required).param("sens", sensitive).param("pede", askFileIfYes)
+                .param("obrig", required).param("solic", requested).param("sens", sensitive).param("pede", askFileIfYes)
                 .update();
     }
 
@@ -288,16 +289,63 @@ class RequestStore {
                 .param("desde", OffsetDateTime.ofInstant(since, ZoneOffset.UTC)).query(Boolean.class).single();
     }
 
+    /** Este ator ja avisou o cliente sobre o mesmo alvo (um item, ou "tudo" quando {@code itemId} e nulo) depois de {@code since}? */
+    boolean hasRecentNotice(UUID office, UUID requestId, String actor, UUID itemId, Instant since) {
+        return jdbc.sql("""
+                        select exists(select 1 from evento where solicitacao_id = :s and escritorio_id = :e
+                          and tipo = 'AVISO_ENVIADO' and ator = :ator and criado_em > :desde
+                          and coalesce(detalhes->>'itemId', '') = :item)""")
+                .param("s", requestId).param("e", office).param("ator", actor)
+                .param("desde", OffsetDateTime.ofInstant(since, ZoneOffset.UTC))
+                .param("item", itemId == null ? "" : itemId.toString()).query(Boolean.class).single();
+    }
+
     // ------------------------------------------------------------------------ itens
 
+    /** Itens pedidos ao cliente. Os opcionais ainda nao solicitados ficam de fora: nao entram no andamento nem na tela do cliente. */
     List<ItemRow> items(UUID office, UUID requestId) {
+        return jdbc.sql("""
+                        select * from solicitacao_item where solicitacao_id = :s and escritorio_id = :e and solicitado
+                        order by ordem""")
+                .param("s", requestId).param("e", office).query(ITEM).list();
+    }
+
+    /** Todos os itens, inclusive os opcionais ainda nao solicitados: so a tela do escritorio enxerga. */
+    List<ItemRow> allItems(UUID office, UUID requestId) {
         return jdbc.sql("select * from solicitacao_item where solicitacao_id = :s and escritorio_id = :e order by ordem")
                 .param("s", requestId).param("e", office).query(ITEM).list();
     }
 
+    /** Item pedido ao cliente (nunca devolve um opcional nao solicitado: o cliente nao pode nem responder a ele). */
     Optional<ItemRow> findItem(UUID office, UUID requestId, UUID itemId) {
+        return jdbc.sql("""
+                        select * from solicitacao_item
+                        where id = :id and solicitacao_id = :s and escritorio_id = :e and solicitado""")
+                .param("id", itemId).param("s", requestId).param("e", office).query(ITEM).optional();
+    }
+
+    Optional<ItemRow> findAnyItem(UUID office, UUID requestId, UUID itemId) {
         return jdbc.sql("select * from solicitacao_item where id = :id and solicitacao_id = :s and escritorio_id = :e")
                 .param("id", itemId).param("s", requestId).param("e", office).query(ITEM).optional();
+    }
+
+    void setRequested(UUID office, UUID itemId) {
+        jdbc.sql("update solicitacao_item set solicitado = true, atualizado_em = now() where id = :id and escritorio_id = :e")
+                .param("id", itemId).param("e", office).update();
+    }
+
+    void setRequired(UUID office, UUID itemId) {
+        jdbc.sql("update solicitacao_item set obrigatorio = true, atualizado_em = now() where id = :id and escritorio_id = :e")
+                .param("id", itemId).param("e", office).update();
+    }
+
+    /** O hash e o de um link ainda valido desta solicitacao? (usado para conferir o link que vai num aviso) */
+    boolean isActiveToken(UUID office, UUID requestId, String tokenHash, Instant now) {
+        return jdbc.sql("""
+                        select exists(select 1 from link_acesso where solicitacao_id = :s and escritorio_id = :e
+                          and token_hash = :h and revogado_em is null and expira_em > :agora)""")
+                .param("s", requestId).param("e", office).param("h", tokenHash)
+                .param("agora", OffsetDateTime.ofInstant(now, ZoneOffset.UTC)).query(Boolean.class).single();
     }
 
     void setItemStatus(UUID office, UUID itemId, String status) {

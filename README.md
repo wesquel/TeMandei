@@ -82,7 +82,9 @@ Conferência rápida: `http://localhost:8080/actuator/health` deve responder `{"
    toca em vez de digitar (por exemplo, "Não sou aposentado nem pensionista" no item do INSS). Os modelos da biblioteca já
    vêm com tudo isso preenchido.
 3. **Equipe → convite**: o e-mail do convite aparece no Mailpit (`http://localhost:8025`).
-4. **Solicitações → Nova solicitação**: escolha o cliente e o modelo "IRPF 2027" e crie. A tela mostra o **link do
+4. **Solicitações → Nova solicitação**: escolha o cliente e o modelo "IRPF 2027". A tela lista os itens do modelo: os
+   obrigatórios sempre vão; marque quais **opcionais** o cliente recebe agora (os que ficarem de fora continuam na solicitação,
+   para você pedir depois). Crie. A tela mostra o **link do
    cliente** (só aparece agora) com **Copiar link** e **Enviar pelo WhatsApp** (abre o WhatsApp com a mensagem pronta).
 5. Abra o link (`http://localhost:4201/r/...`) numa **janela anônima** ou no celular da mesma rede (troque `localhost`
    pelo IP do computador): não pede login. A página é uma **fita de etapas em tela cheia**, sem rolagem: cada etapa
@@ -122,7 +124,16 @@ Com `make demo` feito (ou uma solicitação sua):
    ação, com o motivo. No cabeçalho dos itens, **Aceitar todos os enviados** (verde) e, ao lado e em destaque, **Concluir
    solicitação** (só habilita com tudo obrigatório aceito). O cliente passa a ver "Pedido concluído" e não consegue mais
    enviar.
-4. **Histórico** (botão no topo da solicitação): mostra quem baixou ou visualizou cada arquivo, quem abriu a solicitação (no
+4. **Itens em acordeão:** cada item abre e fecha ao clicar (fechado, mostra um resumo do que o cliente mandou); **Expandir
+   tudo** e **Recolher tudo** no cabeçalho. Os itens **aceitos já vêm fechados** quando você abre a solicitação, e se fecham
+   sozinhos ao ser aceitos.
+5. **Opcionais:** os que ficaram de fora do pedido aparecem em "Opcionais que você ainda não pediu"; **Solicitar ao cliente**
+   o coloca na lista dele. Num opcional que o cliente ainda não enviou, **Tornar obrigatório** faz uma solicitação completa
+   voltar a faltar algo. **Avisar o cliente** (em cada item pendente, e "do que falta" no cartão do link) abre a mensagem pronta
+   com o que falta: **Enviar por e-mail** (chega no Mailpit, `http://localhost:8025`), **Abrir no WhatsApp** ou **Copiar**.
+   Como só o hash do link fica guardado, o link antigo não pode ser mostrado de novo: marcar "Incluir o link" gera um novo
+   (o atual deixa de funcionar) e vai na mensagem.
+6. **Histórico** (botão no topo da solicitação): mostra quem baixou ou visualizou cada arquivo, quem abriu a solicitação (no
    máximo uma vez a cada 10 minutos), as recusas e as decisões.
 
 ### 2d. Ver a landing page

@@ -529,6 +529,7 @@ app-story h1, app-summary h1 { font: 500 26px/34px var(--font-sans); letter-spac
 .dlg__foot:empty { display: none; }
 .dlg__foot > [dialogActions] { display: contents; }
 .dlg__spacer { flex: 1; }
+.dlg--medium { max-width: min(660px, calc(100vw - 32px)); }
 .dlg--wide { max-width: min(980px, calc(100vw - 32px)); }
 .dlg--drawer { max-width: min(460px, 100vw); height: 100dvh; max-height: 100dvh; margin: 0 0 0 auto; }
 .dlg--drawer .dlg__panel { height: 100%; max-height: 100dvh; border-radius: 0; border-width: 0 0 0 1px; }
@@ -548,3 +549,40 @@ app-story h1, app-summary h1 { font: 500 26px/34px var(--font-sans); letter-spac
   .page-header--split > .page-header__text { flex: 1; min-width: 0; }
   .page-header--split > .header-side { flex: none; }
 }
+
+/* Solicitação: itens em acordeão, opcionais ainda não pedidos, aviso ao cliente e escolha dos opcionais ao criar */
+.req-items__toggles { display: flex; gap: var(--space-4); margin-top: var(--space-1); }
+.req-item__head { display: flex; align-items: flex-start; gap: var(--space-3); width: 100%; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: var(--radius-sm); }
+.req-item__head:hover .row__title { color: var(--primary-text); }
+.req-item__head:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
+.req-item__chevron { flex: none; margin-top: 2px; color: var(--text-muted); transition: transform .15s ease; }
+[aria-expanded="true"] > .req-item__chevron { transform: rotate(180deg); }
+.req-item__summary { margin-top: 2px; font-size: 13px; line-height: 20px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.req-item__content { display: flex; flex-direction: column; gap: var(--space-3); }
+@media (prefers-reduced-motion: reduce) { .req-item__chevron { transition: none; } }
+
+.req-available { border-top: 1px solid var(--border); background: var(--surface-2); }
+.req-available__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); width: 100%; padding: var(--space-4) var(--space-6); border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.req-available__head:hover { background: var(--surface); }
+.req-available__title { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.req-available__title strong { font: 500 15px/22px var(--font-sans); }
+.req-available__list { list-style: none; margin: 0; padding: 0 var(--space-6) var(--space-4); display: flex; flex-direction: column; gap: var(--space-2); }
+.req-available__item { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding: var(--space-3) var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); }
+.req-available__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+@media (max-width: 700px) {
+  .req-available__head { padding-inline: var(--space-4); }
+  .req-available__list { padding-inline: var(--space-4); }
+  .req-available__item { flex-direction: column; align-items: stretch; }
+}
+
+.aviso__intro { margin: 0; color: var(--text-muted); }
+.aviso__para { margin: 0; }
+.aviso__texto { font-size: 14px; line-height: 22px; resize: vertical; }
+.aviso__dica { margin: calc(var(--space-2) * -1) 0 0; }
+
+.pick { border: 0; padding: 0; margin: 0; min-width: 0; }
+.pick__list { list-style: none; margin: var(--space-1) 0 var(--space-2); padding: 0; display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; }
+.pick__row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 44px; padding: var(--space-2) var(--space-3); background: var(--surface-2); }
+.pick__row + .pick__row { border-top: 1px solid var(--border); }
+.pick__row--locked { color: var(--text-muted); }
+.pick__title { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; font-size: 14px; line-height: 20px; }

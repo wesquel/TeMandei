@@ -11,9 +11,12 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.ZoneId;
 import java.util.Base64;
+import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
 
@@ -21,6 +24,7 @@ import br.com.coleta.billing.ActiveClients;
 import br.com.coleta.clients.ClientDirectory;
 import br.com.coleta.files.FileStorage;
 import br.com.coleta.identity.AuthenticatedUser;
+import br.com.coleta.notifications.EmailSender;
 import br.com.coleta.requests.internal.StateMachines.Actor;
 import br.com.coleta.requests.internal.StateMachines.ItemStatus;
 import br.com.coleta.requests.internal.StateMachines.RequestStatus;
@@ -51,6 +55,8 @@ class RequestService {
     /** Tipos que o navegador mostra com seguranca: PDF (sem script nem senha) e imagens recodificadas pelo servidor. */
     private static final java.util.Set<String> VIEWABLE_TYPES = java.util.Set.of("application/pdf", "image/jpeg", "image/png");
     private static final Duration VIEW_DEDUP = Duration.ofMinutes(10);
+    /** Evita o duplo clique e o aviso repetido: o mesmo aviso (mesmo item, ou "tudo") so sai de novo depois de 2 minutos. */
+    private static final Duration NOTICE_GAP = Duration.ofMinutes(2);
 
     private final RequestStore store;
     private final RequestSupport support;
@@ -59,13 +65,14 @@ class RequestService {
     private final ActiveClients activeClients;
     private final FileStorage storage;
     private final PublicUrls urls;
+    private final EmailSender emailSender;
     private final TransactionTemplate tx;
     private final Clock clock;
     private final JsonMapper json;
 
     RequestService(RequestStore store, RequestSupport support, ClientDirectory clients, TemplateCatalog templates,
-                   ActiveClients activeClients, FileStorage storage, PublicUrls urls, PlatformTransactionManager txManager,
-                   Clock clock, JsonMapper json) {
+                   ActiveClients activeClients, FileStorage storage, PublicUrls urls, EmailSender emailSender,
+                   PlatformTransactionManager txManager, Clock clock, JsonMapper json) {
         this.store = store;
         this.support = support;
         this.clients = clients;
@@ -73,6 +80,7 @@ class RequestService {
         this.activeClients = activeClients;
         this.storage = storage;
         this.urls = urls;
+        this.emailSender = emailSender;
         this.tx = new TransactionTemplate(txManager);
         this.clock = clock;
         this.json = json;
@@ -107,16 +115,30 @@ class RequestService {
             UUID id = UUID.randomUUID();
             store.insertRequest(office, id, client.id(), contact.id(), template.id(), title, client.nome(),
                     contact.nome(), deadline, json.writeValueAsString(template.sequenciaLembretes()), user.userId());
+            // Os obrigatorios sempre entram; dos opcionais, so os escolhidos (nulo = todos). O resto fica disponivel.
+            Set<UUID> optionalIds = new HashSet<>();
+            template.itens().stream().filter(i -> !i.obrigatorio()).forEach(i -> optionalIds.add(i.id()));
+            Set<UUID> chosen = input.opcionaisIncluidos() == null ? optionalIds : new HashSet<>(input.opcionaisIncluidos());
+            if (!optionalIds.containsAll(chosen)) {
+                throw ApiException.badRequest("ITEM_INVALIDO", "Um dos itens escolhidos não é um item opcional deste modelo.");
+            }
+            if (template.itens().stream().noneMatch(i -> i.obrigatorio() || chosen.contains(i.id()))) {
+                throw ApiException.badRequest("SOLICITACAO_VAZIA", "Escolha pelo menos um item para pedir ao cliente.");
+            }
+            int notRequested = 0;
             for (TemplateCatalog.Item item : template.itens()) {
+                boolean requested = item.obrigatorio() || chosen.contains(item.id());
+                notRequested += requested ? 0 : 1;
                 store.insertItem(office, id, item.ordem(), item.titulo(), item.instrucao(), item.porQue(), item.exemplo(),
-                        json.writeValueAsString(item.opcoesNaoSeAplica()), item.tipo().name(), item.obrigatorio(),
+                        json.writeValueAsString(item.opcoesNaoSeAplica()), item.tipo().name(), item.obrigatorio(), requested,
                         item.sensivel(), item.pedeArquivoSeSim());
             }
             String token = newToken();
             Instant expiresAt = linkExpiry(deadline, zone, clock.instant());
             store.insertLink(office, UUID.randomUUID(), id, hash(token), expiresAt);
             support.event(office, id, "CRIADA", actorOf(user), null,
-                    Map.of("clienteId", client.id().toString(), "modeloId", template.id().toString()));
+                    Map.of("clienteId", client.id().toString(), "modeloId", template.id().toString(),
+                            "opcionaisDisponiveis", notRequested));
             // Decisao 5: criar uma solicitacao torna o cliente ativo no mes (no fuso do escritorio).
             activeClients.register(officeId, client.id(), YearMonth.from(today));
             return new RequestWithLink(support.officeView(office, id), urls.requestLink(token), expiresAt);
@@ -303,15 +325,163 @@ class RequestService {
         UUID office = user.escritorioId();
         return inOffice(office, () -> tx.execute(status -> {
             RequestStore.RequestRow request = require(office, id);
-            ZoneId zone = store.officeZone(office);
-            Instant now = clock.instant();
-            store.revokeLinks(office, id, now);
-            String token = newToken();
-            Instant expiresAt = linkExpiry(request.prazo(), zone, now);
-            store.insertLink(office, UUID.randomUUID(), id, hash(token), expiresAt);
-            support.event(office, id, "LINK_RENOVADO", actorOf(user), null, Map.of());
-            return new RequestWithLink(support.officeView(office, id), urls.requestLink(token), expiresAt);
+            IssuedLink issued = issueLink(office, request, actorOf(user));
+            return new RequestWithLink(support.officeView(office, id), issued.url(), issued.expiresAt());
         }));
+    }
+
+    private record IssuedLink(String url, Instant expiresAt) {
+    }
+
+    /** Revoga os links anteriores e cria um novo; o token so existe aqui, no banco fica o hash. */
+    private IssuedLink issueLink(UUID office, RequestStore.RequestRow request, String actor) {
+        ZoneId zone = store.officeZone(office);
+        Instant now = clock.instant();
+        store.revokeLinks(office, request.id(), now);
+        String token = newToken();
+        Instant expiresAt = linkExpiry(request.prazo(), zone, now);
+        store.insertLink(office, UUID.randomUUID(), request.id(), hash(token), expiresAt);
+        support.event(office, request.id(), "LINK_RENOVADO", actor, null, Map.of());
+        return new IssuedLink(urls.requestLink(token), expiresAt);
+    }
+
+    // ------------------------------------------------------------ opcionais: solicitar, tornar obrigatorio, avisar
+
+    /** Pede ao cliente um item opcional que ficou de fora (nao foi escolhido ao criar a solicitacao). */
+    RequestView requestOptional(AuthenticatedUser user, UUID id, UUID itemId, String ip) {
+        UUID office = user.escritorioId();
+        return inOffice(office, () -> tx.execute(status -> {
+            openForReview(office, id);
+            RequestStore.ItemRow item = store.findAnyItem(office, id, itemId).orElseThrow(
+                    () -> ApiException.notFound("ITEM_NAO_ENCONTRADO", "Item não encontrado."));
+            if (item.solicitado()) {
+                throw ApiException.conflict("ITEM_JA_SOLICITADO", "Este item já foi pedido ao cliente.");
+            }
+            store.setRequested(office, itemId);
+            support.event(office, id, "ITEM_SOLICITADO", actorOf(user), ip,
+                    Map.of("itemId", itemId.toString(), "titulo", item.titulo()));
+            support.recompute(office, id, actorOf(user), ip);
+            return support.officeView(office, id);
+        }));
+    }
+
+    /** Um opcional que o cliente ainda nao respondeu passa a obrigatorio: a solicitacao so fica completa quando ele enviar. */
+    RequestView makeRequired(AuthenticatedUser user, UUID id, UUID itemId, String ip) {
+        UUID office = user.escritorioId();
+        return inOffice(office, () -> tx.execute(status -> {
+            openForReview(office, id);
+            RequestStore.ItemRow item = store.findAnyItem(office, id, itemId).orElseThrow(
+                    () -> ApiException.notFound("ITEM_NAO_ENCONTRADO", "Item não encontrado."));
+            if (item.obrigatorio()) {
+                throw ApiException.conflict("ITEM_JA_OBRIGATORIO", "Este item já é obrigatório.");
+            }
+            if (!item.solicitado()) {
+                throw ApiException.conflict("ITEM_NAO_SOLICITADO", "Peça o item ao cliente antes de torná-lo obrigatório.");
+            }
+            if (!item.status().equals(ItemStatus.PENDENTE.name())) {
+                throw ApiException.conflict("ITEM_JA_RESPONDIDO",
+                        "O cliente já respondeu a este item. Se precisar de outra resposta, use \"Pedir correção\".");
+            }
+            store.setRequired(office, itemId);
+            support.event(office, id, "ITEM_TORNADO_OBRIGATORIO", actorOf(user), ip,
+                    Map.of("itemId", itemId.toString(), "titulo", item.titulo()));
+            support.recompute(office, id, actorOf(user), ip);
+            return support.officeView(office, id);
+        }));
+    }
+
+    /**
+     * Avisa o cliente por e-mail do que falta: de um item ou de tudo o que espera por ele. O link vai na mensagem se o
+     * escritorio pedir: o atual (conferido contra o hash) ou um novo (que invalida o anterior). Sem link, o texto manda usar o
+     * que o cliente ja recebeu. Respeita quem pediu para nao receber mensagens.
+     */
+    RequestWithLink notifyClient(AuthenticatedUser user, UUID id, NoticeInput input, String ip) {
+        UUID office = user.escritorioId();
+        return inOffice(office, () -> tx.execute(status -> {
+            RequestStore.RequestRow request = openForReview(office, id);
+            List<RequestStore.ItemRow> targets = noticeTargets(office, id, input.itemId());
+            ClientDirectory.Contact contact = Optional.ofNullable(request.contatoId())
+                    .flatMap(contactId -> clients.find(EscritorioId.of(office), request.clienteId())
+                            .flatMap(client -> client.contact(contactId)))
+                    .orElseThrow(() -> ApiException.conflict("CONTATO_NAO_ENCONTRADO",
+                            "O contato desta solicitação não existe mais. Adicione um contato ao cliente."));
+            if (contact.recusouMensagens()) {
+                throw ApiException.conflict("CONTATO_RECUSOU", "Este contato pediu para não receber mensagens.");
+            }
+            if (contact.email() == null || contact.email().isBlank()) {
+                throw ApiException.conflict("CONTATO_SEM_EMAIL",
+                        "Este contato não tem e-mail. Copie a mensagem e envie pelo WhatsApp.");
+            }
+            if (store.hasRecentNotice(office, id, actorOf(user), input.itemId(), clock.instant().minus(NOTICE_GAP))) {
+                throw ApiException.conflict("AVISO_RECENTE",
+                        "Você acabou de avisar o cliente. Espere um pouco antes de mandar outro aviso.");
+            }
+
+            String link = null;
+            Instant expiresAt = null;
+            if (Boolean.TRUE.equals(input.novoLink())) {
+                IssuedLink issued = issueLink(office, request, actorOf(user));
+                link = issued.url();
+                expiresAt = issued.expiresAt();
+            } else if (input.link() != null && !input.link().isBlank()) {
+                if (!store.isActiveToken(office, id, hash(tokenOf(input.link())), clock.instant())) {
+                    throw ApiException.badRequest("LINK_INVALIDO", "Esse não é o link atual da solicitação.");
+                }
+                link = input.link().trim();
+            }
+
+            List<RequestNotices.Line> lines = targets.stream()
+                    .map(i -> new RequestNotices.Line(i.titulo(), i.obrigatorio(),
+                            i.status().equals(ItemStatus.CORRECAO_PEDIDA.name()) ? i.motivoCorrecao() : null))
+                    .toList();
+            EmailSender.EmailMessage message = RequestNotices.build(store.officeName(office), request.clienteNome(),
+                    request.contatoNome(), contact.email(), request.titulo(), request.prazo(), lines, link);
+            try {
+                emailSender.send(message);
+            } catch (RuntimeException e) {
+                throw ApiException.conflict("EMAIL_NAO_ENVIADO", "Não conseguimos enviar o e-mail agora. Tente de novo em "
+                        + "instantes ou copie a mensagem e envie pelo WhatsApp.");
+            }
+            Map<String, Object> details = new java.util.HashMap<>(Map.of("canal", "EMAIL",
+                    "itens", targets.size(), "incluiuLink", link != null));
+            if (targets.size() == 1) {
+                details.put("itemId", targets.get(0).id().toString());
+                details.put("titulo", targets.get(0).titulo());
+            }
+            support.event(office, id, "AVISO_ENVIADO", actorOf(user), ip, details);
+            return new RequestWithLink(support.officeView(office, id), link, expiresAt);
+        }));
+    }
+
+    /** Os itens do aviso: o escolhido (se estiver esperando o cliente) ou tudo o que espera por ele. */
+    private List<RequestStore.ItemRow> noticeTargets(UUID office, UUID id, UUID itemId) {
+        if (itemId != null) {
+            RequestStore.ItemRow item = store.findItem(office, id, itemId).orElseThrow(
+                    () -> ApiException.notFound("ITEM_NAO_ENCONTRADO", "Item não encontrado."));
+            if (!waitingForClient(item)) {
+                throw ApiException.conflict("ITEM_NAO_PENDENTE", "Este item não está esperando o cliente.");
+            }
+            return List.of(item);
+        }
+        List<RequestStore.ItemRow> waiting = store.items(office, id).stream().filter(RequestService::waitingForClient).toList();
+        if (waiting.isEmpty()) {
+            throw ApiException.conflict("NADA_PENDENTE", "O cliente não tem nada pendente.");
+        }
+        return waiting;
+    }
+
+    private static boolean waitingForClient(RequestStore.ItemRow item) {
+        return item.status().equals(ItemStatus.PENDENTE.name()) || item.status().equals(ItemStatus.CORRECAO_PEDIDA.name());
+    }
+
+    /** O token e o ultimo trecho do caminho do link (sem a consulta). */
+    private static String tokenOf(String link) {
+        String path = link.trim();
+        int query = path.indexOf('?');
+        if (query >= 0) {
+            path = path.substring(0, query);
+        }
+        return path.substring(path.lastIndexOf('/') + 1);
     }
 
     RequestView revokeLink(AuthenticatedUser user, UUID id) {

@@ -123,7 +123,7 @@ class RequestSupport {
 
     RequestView officeView(UUID office, UUID requestId) {
         RequestStore.RequestRow request = store.findRequest(office, requestId).orElseThrow();
-        List<RequestStore.ItemRow> items = store.items(office, requestId);
+        List<RequestStore.ItemRow> items = store.allItems(office, requestId);
         List<RequestStore.FileRow> rows = store.files(office, requestId);
         Map<UUID, String> itemTitleByFile = new HashMap<>();
         Map<UUID, String> titleByItem = items.stream().collect(Collectors.toMap(RequestStore.ItemRow::id,
@@ -135,7 +135,7 @@ class RequestSupport {
                                 f.duplicadoDe() == null ? null : itemTitleByFile.get(f.duplicadoDe())),
                         Collectors.toList())));
         List<ItemView> itemViews = items.stream().map(i -> new ItemView(i.id(), i.ordem(), i.titulo(), i.instrucao(),
-                i.porQue(), i.exemplo(), options(i), i.tipo(), i.obrigatorio(), i.sensivel(), i.pedeArquivoSeSim(), i.status(), i.respostaTexto(),
+                i.porQue(), i.exemplo(), options(i), i.tipo(), i.obrigatorio(), i.solicitado(), i.sensivel(), i.pedeArquivoSeSim(), i.status(), i.respostaTexto(),
                 i.respostaValor(), i.respostaData(), i.respostaSimNao(), i.motivoNaoSeAplica(), i.motivoCorrecao(),
                 files.getOrDefault(i.id(), List.of()))).toList();
         List<EventView> events = store.events(office, requestId).stream()
@@ -147,7 +147,7 @@ class RequestSupport {
         return new RequestView(request.id(), request.titulo(), request.prazo(), request.status(), late,
                 request.clienteId(), request.clienteNome(), request.contatoId(), request.contatoNome(),
                 request.criadoEm(), request.completaEm(), link != null, link == null ? null : link.expiraEm(),
-                progress(items), itemViews, events);
+                progress(items.stream().filter(RequestStore.ItemRow::solicitado).toList()), itemViews, events);
     }
 
     private List<String> options(RequestStore.ItemRow item) {

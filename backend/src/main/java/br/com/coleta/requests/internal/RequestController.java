@@ -82,6 +82,26 @@ class RequestController {
         return service.reopenItem(user, id, itemId, request.getRemoteAddr());
     }
 
+    // ------------------------------------------------------------------ opcionais e avisos
+
+    @PostMapping("/solicitacoes/{id}/itens/{itemId}/solicitar")
+    RequestView requestOptional(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID id,
+                                @PathVariable UUID itemId, HttpServletRequest request) {
+        return service.requestOptional(user, id, itemId, request.getRemoteAddr());
+    }
+
+    @PostMapping("/solicitacoes/{id}/itens/{itemId}/obrigatorio")
+    RequestView makeRequired(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID id,
+                             @PathVariable UUID itemId, HttpServletRequest request) {
+        return service.makeRequired(user, id, itemId, request.getRemoteAddr());
+    }
+
+    @PostMapping("/solicitacoes/{id}/avisos")
+    RequestWithLink notifyClient(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID id,
+                                 @Valid @RequestBody NoticeInput body, HttpServletRequest request) {
+        return service.notifyClient(user, id, body, request.getRemoteAddr());
+    }
+
     @PostMapping("/solicitacoes/{id}/aceitar-todos")
     RequestView acceptAll(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID id,
                           HttpServletRequest request) {

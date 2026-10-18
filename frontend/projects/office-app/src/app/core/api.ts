@@ -353,6 +353,8 @@ export interface ItemSolicitacao {
   opcoesNaoSeAplica: string[];
   tipo: TipoItem;
   obrigatorio: boolean;
+  /** Opcional que ficou de fora do pedido ao cliente: só o escritório vê, e pode solicitar depois. */
+  solicitado: boolean;
   sensivel: boolean;
   pedeArquivoSeSim: boolean;
   status: StatusItem;
@@ -398,12 +400,29 @@ export interface SolicitacaoComLink {
   linkExpiraEm: string;
 }
 
+/** Resposta do aviso por e-mail: o link só vem quando o aviso gerou um novo. */
+export interface AvisoEnviado {
+  solicitacao: Solicitacao;
+  link: string | null;
+  linkExpiraEm: string | null;
+}
+
+export interface Aviso {
+  itemId?: string | null;
+  /** O link atual (conferido no servidor) ou nada. */
+  link?: string | null;
+  /** Gera um link novo para a mensagem (o atual deixa de funcionar). */
+  novoLink?: boolean;
+}
+
 export interface NovaSolicitacao {
   clienteId: string;
   contatoId?: string | null;
   modeloId: string;
   titulo?: string | null;
   prazo?: string | null;
+  /** Ids dos itens OPCIONAIS do modelo que entram no pedido; omitido = todos. Os outros ficam disponíveis para solicitar depois. */
+  opcionaisIncluidos?: string[];
 }
 
 @Injectable({ providedIn: 'root' })
@@ -453,6 +472,21 @@ export class RequestsApi {
 
   reopenItem(id: string, itemId: string): Promise<Solicitacao> {
     return call(this.http.post<Solicitacao>(`/api/solicitacoes/${id}/itens/${itemId}/reabrir`, {}));
+  }
+
+  /** Pede ao cliente um opcional que ficou de fora. */
+  requestOptional(id: string, itemId: string): Promise<Solicitacao> {
+    return call(this.http.post<Solicitacao>(`/api/solicitacoes/${id}/itens/${itemId}/solicitar`, {}));
+  }
+
+  /** Um opcional que o cliente ainda não respondeu passa a ser obrigatório. */
+  makeRequired(id: string, itemId: string): Promise<Solicitacao> {
+    return call(this.http.post<Solicitacao>(`/api/solicitacoes/${id}/itens/${itemId}/obrigatorio`, {}));
+  }
+
+  /** Avisa o cliente por e-mail do que falta (um item ou tudo). */
+  notifyClient(id: string, aviso: Aviso): Promise<AvisoEnviado> {
+    return call(this.http.post<AvisoEnviado>(`/api/solicitacoes/${id}/avisos`, aviso));
   }
 
   acceptAll(id: string): Promise<Solicitacao> {

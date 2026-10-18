@@ -19,7 +19,13 @@ record CreateRequestInput(
         UUID contatoId,
         @NotNull(message = "Escolha o modelo.") UUID modeloId,
         @Size(max = 200, message = "O título é longo demais.") String titulo,
-        LocalDate prazo) {
+        LocalDate prazo,
+        /** Itens OPCIONAIS do modelo que entram no pedido ao cliente; nulo = todos. Os demais ficam disponiveis para solicitar depois. */
+        List<UUID> opcionaisIncluidos) {
+}
+
+/** Aviso ao cliente: um item (ou, sem {@code itemId}, tudo o que falta) e o link: um novo, o atual (conferido) ou nenhum. */
+record NoticeInput(UUID itemId, @Size(max = 500, message = "O link é longo demais.") String link, Boolean novoLink) {
 }
 
 // ------------------------------------------------------------------- entrada (cliente final)
@@ -57,7 +63,7 @@ record FileView(UUID id, String nome, String tipo, long tamanho, String status, 
 }
 
 record ItemView(UUID id, int ordem, String titulo, String instrucao, String porQue, String exemplo,
-                List<String> opcoesNaoSeAplica, String tipo, boolean obrigatorio,
+                List<String> opcoesNaoSeAplica, String tipo, boolean obrigatorio, boolean solicitado,
                 boolean sensivel, boolean pedeArquivoSeSim, String status, String respostaTexto, BigDecimal respostaValor,
                 LocalDate respostaData, Boolean respostaSimNao, String motivoNaoSeAplica, String motivoCorrecao,
                 List<FileView> arquivos) {

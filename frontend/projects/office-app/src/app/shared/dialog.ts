@@ -9,7 +9,8 @@ let sequence = 0;
  * Use dentro de um `@if`: ela abre ao ser criada e `closed` avisa quando fechou (botão, Esc ou clique fora).
  * Os botões de ação vão no slot `dialogActions`:  `<div dialogActions>…</div>`.
  *
- * Formas: `center` (confirmações), `wide` (visualizador de arquivo) e `drawer` (painel lateral, como o histórico).
+ * Formas: `center` (confirmações), `medium` (formulário curto, como o aviso ao cliente), `wide` (visualizador de arquivo) e
+ * `drawer` (painel lateral, como o histórico).
  */
 @Component({
   selector: 'app-dialog',
@@ -19,6 +20,7 @@ let sequence = 0;
     <dialog
       #dlg
       class="dlg"
+      [class.dlg--medium]="variant() === 'medium'"
       [class.dlg--wide]="variant() === 'wide'"
       [class.dlg--drawer]="variant() === 'drawer'"
       [attr.aria-labelledby]="titleId"
@@ -40,7 +42,7 @@ let sequence = 0;
 })
 export class Dialog implements AfterViewInit, OnDestroy {
   readonly title = input.required<string>();
-  readonly variant = input<'center' | 'wide' | 'drawer'>('center');
+  readonly variant = input<'center' | 'medium' | 'wide' | 'drawer'>('center');
   readonly closed = output<void>();
 
   protected readonly titleId = `dlg-title-${++sequence}`;

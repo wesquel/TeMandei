@@ -3,14 +3,24 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } 
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Icon } from '@design/icon';
-import { TranslocoPipe } from '@jsverse/transloco';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { ApiError } from '../core/api-error';
-import { ArquivoSolicitacao, EventoSolicitacao, ItemSolicitacao, RequestsApi, Solicitacao, SolicitacaoComLink } from '../core/api';
+import {
+  ArquivoSolicitacao,
+  ClientsApi,
+  Contato,
+  EventoSolicitacao,
+  ItemSolicitacao,
+  RequestsApi,
+  Solicitacao,
+  SolicitacaoComLink,
+} from '../core/api';
 import { formatarTamanho, nomeCurto, podeVisualizar, rotuloTipo } from '../shared/arquivo';
 import { Dialog } from '../shared/dialog';
+import { formatarTelefone } from '../shared/phone';
 import { classeStatusItem, classeStatusSolicitacao } from '../shared/status';
 
-type Janela = 'novoLink' | 'revogar' | 'historico';
+type Janela = 'novoLink' | 'revogar' | 'historico' | 'avisar';
 
 /** O arquivo aberto no visualizador: a lista do item (para ir e voltar), qual deles e o link temporário de visualização. */
 interface Visualizacao {
@@ -22,10 +32,20 @@ interface Visualizacao {
   erro: string;
 }
 
+/** Aviso ao cliente em preparo: sobre um item (ou sobre tudo o que falta, sem item) e se a mensagem leva o link. */
+interface Aviso {
+  itemId: string | null;
+  intro: string;
+  incluirLink: boolean;
+  enviando: boolean;
+  erro: string;
+}
+
 /**
  * Acompanhamento e revisão de uma solicitação. De cima para baixo: cabeçalho (com o botão do histórico), andamento e link e,
- * bem separada, a seção dos itens, com a conferência de cada um. O histórico, a confirmação de novo link e o visualizador de
- * arquivo abrem em janelas, para não ocupar a tela o tempo todo.
+ * bem separada, a seção dos itens: cada item é um acordeão (os já aceitos começam fechados) com a conferência dele. Opcionais
+ * que ficaram de fora do pedido aparecem numa lista à parte para o escritório solicitar. O histórico, os avisos, a confirmação
+ * de novo link e o visualizador de arquivo abrem em janelas, para não ocupar a tela o tempo todo.
  */
 @Component({
   selector: 'app-request-detail-page',
@@ -35,6 +55,9 @@ interface Visualizacao {
     <section class="page">
       @if (erro()) {
         <p class="an-alert an-alert-danger" role="alert">{{ erro() }}</p>
+      }
+      @if (sucesso()) {
+        <p class="an-alert an-alert-success" role="status">{{ sucesso() }}</p>
       }
       @if (solicitacao(); as s) {
         <header class="page-header page-header--split">
@@ -116,6 +139,11 @@ interface Visualizacao {
                     <app-icon name="block" [size]="15" />{{ 'solicitacao.revogarLink' | transloco }}
                   </button>
                 }
+                @if (temPendentes()) {
+                  <button class="an-btn an-btn-sm an-btn-secondary" type="button" [disabled]="ocupado()" (click)="abrirAviso(null)">
+                    <app-icon name="send" [size]="15" />{{ 'solicitacao.avisarFalta' | transloco }}
+                  </button>
+                }
               </div>
               <p class="text-sm text-muted">{{ 'solicitacao.linkExplicacao' | transloco }}</p>
             }
@@ -132,6 +160,12 @@ interface Visualizacao {
                   · <strong class="text-info">{{ 'solicitacao.paraRevisar' | transloco: { n: paraRevisar() } }}</strong>
                 }
               </p>
+              @if (itensPedidos().length > 1) {
+                <p class="req-items__toggles">
+                  <button class="link-btn" type="button" (click)="abrirTodos(true)">{{ 'solicitacao.expandirTodos' | transloco }}</button>
+                  <button class="link-btn" type="button" (click)="abrirTodos(false)">{{ 'solicitacao.recolherTodos' | transloco }}</button>
+                </p>
+              }
             </div>
             @if (!encerrada()) {
               <div class="req-items__actions">
@@ -149,11 +183,12 @@ interface Visualizacao {
           </header>
 
           <ul class="req-items__list">
-            @for (item of s.itens; track item.id) {
+            @for (item of itensPedidos(); track item.id; let i = $index) {
               <li class="req-item" [class.req-item--ok]="item.status === 'ACEITO'" [class.req-item--fix]="item.status === 'CORRECAO_PEDIDA'">
-                <div class="req-item__head">
-                  <span class="row__index" aria-hidden="true">{{ item.ordem }}</span>
-                  <div class="req-item__title">
+                <button type="button" class="req-item__head" [attr.aria-expanded]="aberto(item)" [attr.aria-controls]="'corpo-' + item.id"
+                        (click)="alternar(item)">
+                  <span class="row__index" aria-hidden="true">{{ i + 1 }}</span>
+                  <span class="req-item__title">
                     <span class="row__title">{{ item.titulo }}</span>
                     <span class="item-card__tags">
                       <span>{{ (item.obrigatorio ? 'solicitacao.obrigatorio' : 'solicitacao.opcional') | transloco }}</span>
@@ -161,122 +196,176 @@ interface Visualizacao {
                         <span><app-icon name="lock" [size]="14" />{{ 'solicitacao.sensivel' | transloco }}</span>
                       }
                     </span>
-                  </div>
+                    @if (!aberto(item) && resumo(item)) {
+                      <span class="req-item__summary">{{ resumo(item) }}</span>
+                    }
+                  </span>
                   <span [class]="'an-badge an-badge-dotted ' + classeItem(item)">{{ 'solicitacao.statusItem.' + item.status | transloco }}</span>
-                </div>
+                  <app-icon class="req-item__chevron" name="keyboard_arrow_down" [size]="20" />
+                </button>
 
-                @if (temConteudo(item)) {
-                  <div class="req-item__body">
-                    @switch (item.tipo) {
-                      @case ('TEXTO') {
-                        @if (item.respostaTexto) {
-                          <span class="note note--muted"><app-icon name="description" [size]="18" /><span>{{ item.respostaTexto }}</span></span>
+                @if (aberto(item)) {
+                  <div class="req-item__content" [id]="'corpo-' + item.id">
+                    @if (temConteudo(item)) {
+                      <div class="req-item__body">
+                        @switch (item.tipo) {
+                          @case ('TEXTO') {
+                            @if (item.respostaTexto) {
+                              <span class="note note--muted"><app-icon name="description" [size]="18" /><span>{{ item.respostaTexto }}</span></span>
+                            }
+                          }
+                          @case ('VALOR') {
+                            @if (item.respostaValor !== null) {
+                              <span class="note note--muted"><app-icon name="description" [size]="18" /><span>{{ item.respostaValor | currency: 'BRL' }}</span></span>
+                            }
+                          }
+                          @case ('DATA') {
+                            @if (item.respostaData) {
+                              <span class="note note--muted"><app-icon name="calendar_month" [size]="18" /><span>{{ item.respostaData | date: 'dd/MM/yyyy' }}</span></span>
+                            }
+                          }
+                          @case ('SIM_NAO') {
+                            @if (item.respostaSimNao !== null) {
+                              <span class="note note--muted"><app-icon name="check" [size]="18" /><span>{{ (item.respostaSimNao ? 'solicitacao.sim' : 'solicitacao.nao') | transloco }}</span></span>
+                            }
+                          }
                         }
-                      }
-                      @case ('VALOR') {
-                        @if (item.respostaValor !== null) {
-                          <span class="note note--muted"><app-icon name="description" [size]="18" /><span>{{ item.respostaValor | currency: 'BRL' }}</span></span>
+                        @if (item.status === 'NAO_SE_APLICA' && item.motivoNaoSeAplica) {
+                          <span class="note note--muted"><app-icon name="block" [size]="18" /><span>“{{ item.motivoNaoSeAplica }}”</span></span>
                         }
-                      }
-                      @case ('DATA') {
-                        @if (item.respostaData) {
-                          <span class="note note--muted"><app-icon name="calendar_month" [size]="18" /><span>{{ item.respostaData | date: 'dd/MM/yyyy' }}</span></span>
+                        @if (item.status === 'CORRECAO_PEDIDA' && item.motivoCorrecao) {
+                          <span class="note note--fix">
+                            <app-icon name="error" [size]="18" />
+                            <span><strong>{{ 'solicitacao.correcaoPedida' | transloco }}</strong> {{ item.motivoCorrecao }}</span>
+                          </span>
                         }
-                      }
-                      @case ('SIM_NAO') {
-                        @if (item.respostaSimNao !== null) {
-                          <span class="note note--muted"><app-icon name="check" [size]="18" /><span>{{ (item.respostaSimNao ? 'solicitacao.sim' : 'solicitacao.nao') | transloco }}</span></span>
+                        @if (item.arquivos.length > 0) {
+                          <ul class="req-files">
+                            @for (arquivo of item.arquivos; track arquivo.id; let a = $index) {
+                              <li class="req-file">
+                                <span class="req-file__kind" aria-hidden="true">{{ rotulo(arquivo) }}</span>
+                                <span class="req-file__name" [attr.title]="arquivo.nome">
+                                  <strong>{{ curto(arquivo.nome) }}</strong>
+                                  <span class="req-file__meta">
+                                    {{ tamanho(arquivo) }}
+                                    @if (arquivo.enviadoEm) {
+                                      · {{ 'solicitacao.enviadoEm' | transloco: { data: (arquivo.enviadoEm | date: 'dd/MM HH:mm') } }}
+                                    }
+                                    @if (arquivo.duplicadoDeItem) {
+                                      · {{ 'solicitacao.mesmoArquivo' | transloco: { item: arquivo.duplicadoDeItem } }}
+                                    }
+                                  </span>
+                                </span>
+                                <span class="req-file__actions">
+                                  <button class="an-btn an-btn-sm an-btn-secondary" type="button" [disabled]="ocupado()" (click)="visualizar(item, a)">
+                                    <app-icon name="visibility" [size]="16" />{{ 'solicitacao.visualizar' | transloco }}
+                                  </button>
+                                  <button class="an-btn an-btn-sm an-btn-ghost" type="button" [disabled]="ocupado()" (click)="baixar(arquivo)"
+                                          [attr.aria-label]="('solicitacao.baixar' | transloco) + ': ' + arquivo.nome">
+                                    <app-icon name="download" [size]="16" />{{ 'solicitacao.baixar' | transloco }}
+                                  </button>
+                                </span>
+                              </li>
+                            }
+                          </ul>
                         }
-                      }
+                      </div>
                     }
-                    @if (item.status === 'NAO_SE_APLICA' && item.motivoNaoSeAplica) {
-                      <span class="note note--muted"><app-icon name="block" [size]="18" /><span>“{{ item.motivoNaoSeAplica }}”</span></span>
-                    }
-                    @if (item.status === 'CORRECAO_PEDIDA' && item.motivoCorrecao) {
-                      <span class="note note--fix">
-                        <app-icon name="error" [size]="18" />
-                        <span><strong>{{ 'solicitacao.correcaoPedida' | transloco }}</strong> {{ item.motivoCorrecao }}</span>
-                      </span>
-                    }
-                    @if (item.arquivos.length > 0) {
-                      <ul class="req-files">
-                        @for (arquivo of item.arquivos; track arquivo.id; let i = $index) {
-                          <li class="req-file">
-                            <span class="req-file__kind" aria-hidden="true">{{ rotulo(arquivo) }}</span>
-                            <span class="req-file__name" [attr.title]="arquivo.nome">
-                              <strong>{{ curto(arquivo.nome) }}</strong>
-                              <span class="req-file__meta">
-                                {{ tamanho(arquivo) }}
-                                @if (arquivo.enviadoEm) {
-                                  · {{ 'solicitacao.enviadoEm' | transloco: { data: (arquivo.enviadoEm | date: 'dd/MM HH:mm') } }}
-                                }
-                                @if (arquivo.duplicadoDeItem) {
-                                  · {{ 'solicitacao.mesmoArquivo' | transloco: { item: arquivo.duplicadoDeItem } }}
-                                }
-                              </span>
-                            </span>
-                            <span class="req-file__actions">
-                              <button class="an-btn an-btn-sm an-btn-secondary" type="button" [disabled]="ocupado()" (click)="visualizar(item, i)">
-                                <app-icon name="visibility" [size]="16" />{{ 'solicitacao.visualizar' | transloco }}
+
+                    @if (!encerrada()) {
+                      @if (podeDecidir(item)) {
+                        <div class="req-item__foot">
+                          <span class="req-item__hint">
+                            <app-icon [name]="item.status === 'ENVIADO' ? 'schedule' : 'block'" [size]="16" />
+                            {{ (item.status === 'ENVIADO' ? 'solicitacao.aguardandoConferencia' : 'solicitacao.clienteNaoSeAplica') | transloco }}
+                          </span>
+                          <span class="req-item__buttons">
+                            <button class="an-btn an-btn-md an-btn-secondary" type="button" [disabled]="ocupado()" (click)="abrirCorrecao(item)">
+                              <app-icon name="edit" [size]="16" />{{ 'solicitacao.pedirCorrecao' | transloco }}
+                            </button>
+                            <button class="an-btn an-btn-md an-btn-success" type="button" [disabled]="ocupado()" (click)="aceitar(item)">
+                              <app-icon name="check" [size]="16" />{{ 'solicitacao.aceitar' | transloco }}
+                            </button>
+                          </span>
+                        </div>
+                      }
+                      @if (item.status === 'ACEITO') {
+                        <div class="req-item__foot">
+                          <span class="req-item__hint req-item__hint--ok"><app-icon name="check_circle" [size]="16" />{{ 'solicitacao.itemAceito' | transloco }}</span>
+                          <button class="an-btn an-btn-md an-btn-ghost" type="button" [disabled]="ocupado()" (click)="reabrir(item)">
+                            <app-icon name="undo" [size]="16" />{{ 'solicitacao.desfazerAceite' | transloco }}
+                          </button>
+                        </div>
+                      }
+                      @if (item.status === 'PENDENTE' || item.status === 'CORRECAO_PEDIDA') {
+                        <div class="req-item__foot">
+                          <span class="req-item__hint" [class.req-item__hint--fix]="item.status === 'CORRECAO_PEDIDA'">
+                            <app-icon name="schedule" [size]="16" />
+                            {{ (item.status === 'PENDENTE' ? 'solicitacao.aguardandoEnvio' : 'solicitacao.aguardandoCliente') | transloco }}
+                          </span>
+                          <span class="req-item__buttons">
+                            @if (item.status === 'PENDENTE' && !item.obrigatorio) {
+                              <button class="an-btn an-btn-md an-btn-secondary" type="button" [disabled]="ocupado()" (click)="tornarObrigatorio(item)">
+                                <app-icon name="flag" [size]="16" />{{ 'solicitacao.tornarObrigatorio' | transloco }}
                               </button>
-                              <button class="an-btn an-btn-sm an-btn-ghost" type="button" [disabled]="ocupado()" (click)="baixar(arquivo)"
-                                      [attr.aria-label]="('solicitacao.baixar' | transloco) + ': ' + arquivo.nome">
-                                <app-icon name="download" [size]="16" />{{ 'solicitacao.baixar' | transloco }}
-                              </button>
-                            </span>
-                          </li>
-                        }
-                      </ul>
+                            }
+                            <button class="an-btn an-btn-md an-btn-secondary" type="button" [disabled]="ocupado()" (click)="abrirAviso(item)">
+                              <app-icon name="send" [size]="16" />{{ 'solicitacao.avisarCliente' | transloco }}
+                            </button>
+                          </span>
+                        </div>
+                      }
+                      @if (corrigindo() === item.id) {
+                        <div class="req-item__fix">
+                          <label class="an-field-label" [for]="'motivo-' + item.id">{{ 'solicitacao.oQueCorrigir' | transloco }}</label>
+                          <input #motivo class="an-input" [id]="'motivo-' + item.id" maxlength="300" [placeholder]="'solicitacao.motivoDica' | transloco" />
+                          <span class="req-item__buttons">
+                            <button class="an-btn an-btn-md an-btn-ghost" type="button" (click)="corrigindo.set(null)">{{ 'comum.cancelar' | transloco }}</button>
+                            <button class="an-btn an-btn-md an-btn-primary" type="button" [disabled]="ocupado()" (click)="pedirCorrecao(item, motivo.value)">
+                              {{ 'solicitacao.enviarPedido' | transloco }}
+                            </button>
+                          </span>
+                        </div>
+                      }
                     }
                   </div>
-                }
-
-                @if (!encerrada()) {
-                  @if (podeDecidir(item)) {
-                    <div class="req-item__foot">
-                      <span class="req-item__hint">
-                        <app-icon [name]="item.status === 'ENVIADO' ? 'schedule' : 'block'" [size]="16" />
-                        {{ (item.status === 'ENVIADO' ? 'solicitacao.aguardandoConferencia' : 'solicitacao.clienteNaoSeAplica') | transloco }}
-                      </span>
-                      <span class="req-item__buttons">
-                        <button class="an-btn an-btn-md an-btn-secondary" type="button" [disabled]="ocupado()" (click)="abrirCorrecao(item)">
-                          <app-icon name="edit" [size]="16" />{{ 'solicitacao.pedirCorrecao' | transloco }}
-                        </button>
-                        <button class="an-btn an-btn-md an-btn-success" type="button" [disabled]="ocupado()" (click)="aceitar(item)">
-                          <app-icon name="check" [size]="16" />{{ 'solicitacao.aceitar' | transloco }}
-                        </button>
-                      </span>
-                    </div>
-                  }
-                  @if (item.status === 'ACEITO') {
-                    <div class="req-item__foot">
-                      <span class="req-item__hint req-item__hint--ok"><app-icon name="check_circle" [size]="16" />{{ 'solicitacao.itemAceito' | transloco }}</span>
-                      <button class="an-btn an-btn-md an-btn-ghost" type="button" [disabled]="ocupado()" (click)="reabrir(item)">
-                        <app-icon name="undo" [size]="16" />{{ 'solicitacao.desfazerAceite' | transloco }}
-                      </button>
-                    </div>
-                  }
-                  @if (item.status === 'CORRECAO_PEDIDA') {
-                    <div class="req-item__foot">
-                      <span class="req-item__hint req-item__hint--fix"><app-icon name="schedule" [size]="16" />{{ 'solicitacao.aguardandoCliente' | transloco }}</span>
-                    </div>
-                  }
-                  @if (corrigindo() === item.id) {
-                    <div class="req-item__fix">
-                      <label class="an-field-label" [for]="'motivo-' + item.id">{{ 'solicitacao.oQueCorrigir' | transloco }}</label>
-                      <input #motivo class="an-input" [id]="'motivo-' + item.id" maxlength="300" [placeholder]="'solicitacao.motivoDica' | transloco" />
-                      <span class="req-item__buttons">
-                        <button class="an-btn an-btn-md an-btn-ghost" type="button" (click)="corrigindo.set(null)">{{ 'comum.cancelar' | transloco }}</button>
-                        <button class="an-btn an-btn-md an-btn-primary" type="button" [disabled]="ocupado()" (click)="pedirCorrecao(item, motivo.value)">
-                          {{ 'solicitacao.enviarPedido' | transloco }}
-                        </button>
-                      </span>
-                    </div>
-                  }
                 }
               </li>
             }
           </ul>
+
+          @if (!encerrada() && itensDisponiveis().length > 0) {
+            <div class="req-available">
+              <button type="button" class="req-available__head" [attr.aria-expanded]="disponiveisAbertos()" aria-controls="opcionais-disponiveis"
+                      (click)="disponiveisAbertos.set(!disponiveisAbertos())">
+                <span class="req-available__title">
+                  <strong>{{ 'solicitacao.opcionaisDisponiveis' | transloco: { n: itensDisponiveis().length } }}</strong>
+                  <span class="text-sm text-muted">{{ 'solicitacao.opcionaisDisponiveisDica' | transloco }}</span>
+                </span>
+                <app-icon class="req-item__chevron" name="keyboard_arrow_down" [size]="20" />
+              </button>
+              @if (disponiveisAbertos()) {
+                <ul class="req-available__list" id="opcionais-disponiveis">
+                  @for (item of itensDisponiveis(); track item.id) {
+                    <li class="req-available__item">
+                      <span class="req-available__text">
+                        <span class="row__title">{{ item.titulo }}</span>
+                        @if (item.sensivel) {
+                          <span class="item-card__tags"><span><app-icon name="lock" [size]="14" />{{ 'solicitacao.sensivel' | transloco }}</span></span>
+                        }
+                        @if (item.porQue) {
+                          <span class="text-sm text-muted">{{ item.porQue }}</span>
+                        }
+                      </span>
+                      <button class="an-btn an-btn-md an-btn-secondary" type="button" [disabled]="ocupado()" (click)="solicitar(item)">
+                        <app-icon name="send" [size]="16" />{{ 'solicitacao.solicitarItem' | transloco }}
+                      </button>
+                    </li>
+                  }
+                </ul>
+              }
+            </div>
+          }
         </section>
 
         @switch (dialogo()) {
@@ -324,6 +413,53 @@ interface Visualizacao {
                 }
               </ol>
             </app-dialog>
+          }
+          @case ('avisar') {
+            @if (aviso(); as a) {
+              <app-dialog variant="medium" [title]="'solicitacao.aviso.titulo' | transloco" (closed)="aviso.set(null); dialogo.set(null)">
+                @if (a.intro) {
+                  <p class="aviso__intro">{{ a.intro }}</p>
+                }
+                @if (contato(); as c) {
+                  <p class="aviso__para">
+                    <strong>{{ 'solicitacao.aviso.para' | transloco: { nome: c.nome } }}</strong>
+                    <span class="text-muted">· {{ c.email || telefone(c.telefone) || '—' }}</span>
+                  </p>
+                  @if (c.recusouMensagens) {
+                    <p class="an-alert an-alert-danger" role="alert">{{ 'solicitacao.aviso.recusou' | transloco }}</p>
+                  }
+                }
+                <div class="an-field">
+                  <label class="an-field-label" for="aviso-mensagem">{{ 'solicitacao.aviso.mensagem' | transloco }}</label>
+                  <textarea id="aviso-mensagem" class="an-input aviso__texto" rows="8" readonly [value]="mensagem()"></textarea>
+                </div>
+                <label class="check--inline">
+                  <input type="checkbox" [checked]="a.incluirLink" [disabled]="!!novoLink() || a.enviando" (change)="alternarLinkAviso()" />
+                  {{ 'solicitacao.aviso.incluirLink' | transloco }}
+                </label>
+                <p class="text-sm text-muted aviso__dica">
+                  {{ (novoLink() ? 'solicitacao.aviso.linkJaGerado' : 'solicitacao.aviso.incluirLinkDica') | transloco }}
+                </p>
+                @if (a.erro) {
+                  <p class="an-alert an-alert-danger" role="alert">{{ a.erro }}</p>
+                }
+                <div dialogActions>
+                  <button class="an-btn an-btn-md an-btn-ghost" type="button" (click)="dialogo.set(null); aviso.set(null)">{{ 'comum.cancelar' | transloco }}</button>
+                  <span class="dlg__spacer"></span>
+                  <button class="an-btn an-btn-md an-btn-secondary" type="button" [disabled]="a.enviando" (click)="copiarAviso()">
+                    <app-icon [name]="avisoCopiado() ? 'check' : 'content_copy'" [size]="16" />{{ (avisoCopiado() ? 'solicitacao.aviso.copiada' : 'solicitacao.aviso.copiar') | transloco }}
+                  </button>
+                  <button class="an-btn an-btn-md an-btn-secondary" type="button" [disabled]="a.enviando || !podeWhatsapp()" (click)="abrirWhatsapp()"
+                          [attr.title]="(podeWhatsapp() || contato()?.recusouMensagens ? '' : 'solicitacao.aviso.semTelefone') | transloco">
+                    <app-icon name="chat" [size]="16" />{{ 'solicitacao.aviso.whatsapp' | transloco }}
+                  </button>
+                  <button class="an-btn an-btn-md an-btn-primary" type="button" [disabled]="a.enviando || !podeEmail()" (click)="enviarEmail()"
+                          [attr.title]="(podeEmail() || contato()?.recusouMensagens ? '' : 'solicitacao.aviso.semEmail') | transloco">
+                    <app-icon name="send" [size]="16" />{{ 'solicitacao.aviso.email' | transloco }}
+                  </button>
+                </div>
+              </app-dialog>
+            }
           }
         }
 
@@ -381,17 +517,26 @@ interface Visualizacao {
 })
 export class RequestDetailPage implements OnInit {
   private readonly api = inject(RequestsApi);
+  private readonly clientsApi = inject(ClientsApi);
   private readonly route = inject(ActivatedRoute);
   private readonly sanitizer = inject(DomSanitizer);
+  private readonly i18n = inject(TranslocoService);
 
   protected readonly solicitacao = signal<Solicitacao | null>(null);
   protected readonly novoLink = signal<SolicitacaoComLink | null>(null);
   protected readonly erro = signal('');
+  protected readonly sucesso = signal('');
   protected readonly ocupado = signal(false);
   protected readonly copiado = signal(false);
   protected readonly corrigindo = signal<string | null>(null);
   protected readonly dialogo = signal<Janela | null>(null);
   protected readonly visualizacao = signal<Visualizacao | null>(null);
+  /** Acordeão dos itens: o que a pessoa abriu ou fechou. Sem marca, o item abre, menos os já aceitos (começam fechados). */
+  protected readonly expandido = signal<Record<string, boolean>>({});
+  protected readonly disponiveisAbertos = signal(false);
+  protected readonly aviso = signal<Aviso | null>(null);
+  protected readonly avisoCopiado = signal(false);
+  protected readonly contato = signal<Contato | null>(null);
 
   protected readonly classeSolicitacao = computed(() => {
     const s = this.solicitacao();
@@ -403,9 +548,13 @@ export class RequestDetailPage implements OnInit {
   });
   protected readonly eventos = computed(() => [...(this.solicitacao()?.eventos ?? [])].reverse());
   protected readonly encerrada = computed(() => this.solicitacao()?.status === 'CONCLUIDA');
-  protected readonly temEnviados = computed(() => (this.solicitacao()?.itens ?? []).some((i) => i.status === 'ENVIADO'));
+  /** Itens que o cliente recebeu e os opcionais que ainda ficaram de fora do pedido. */
+  protected readonly itensPedidos = computed(() => (this.solicitacao()?.itens ?? []).filter((i) => i.solicitado));
+  protected readonly itensDisponiveis = computed(() => (this.solicitacao()?.itens ?? []).filter((i) => !i.solicitado));
+  protected readonly temEnviados = computed(() => this.itensPedidos().some((i) => i.status === 'ENVIADO'));
+  protected readonly temPendentes = computed(() => this.itensPedidos().some((i) => this.esperaCliente(i)));
   /** Itens que o cliente respondeu e o escritório ainda não conferiu. */
-  protected readonly paraRevisar = computed(() => (this.solicitacao()?.itens ?? []).filter((i) => this.podeDecidir(i)).length);
+  protected readonly paraRevisar = computed(() => this.itensPedidos().filter((i) => this.podeDecidir(i)).length);
   /** Pronta para concluir: completa e todo item obrigatório aceito (ou "não se aplica"). */
   protected readonly podeConcluir = computed(() => {
     const s = this.solicitacao();
@@ -425,6 +574,40 @@ export class RequestDetailPage implements OnInit {
     return url ? this.sanitizer.bypassSecurityTrustResourceUrl(url) : null;
   });
 
+  // ------------------------------------------------------------------ aviso ao cliente
+
+  protected readonly podeEmail = computed(() => {
+    const c = this.contato();
+    return !!c && !c.recusouMensagens && !!c.email;
+  });
+  protected readonly podeWhatsapp = computed(() => {
+    const c = this.contato();
+    return !!c && !c.recusouMensagens && !!c.telefone?.replace(/\D/g, '');
+  });
+  /** O texto que vai por e-mail, WhatsApp ou cópia: só o que falta (um item, ou todos) e, se pedido, o link. */
+  protected readonly mensagem = computed(() => {
+    const a = this.aviso();
+    const s = this.solicitacao();
+    if (!a || !s) return '';
+    const t = (chave: string, params?: Record<string, unknown>) => this.i18n.translate('solicitacao.aviso.' + chave, params);
+    const nome = this.contato()?.nome ?? s.contatoNome;
+    const itens = a.itemId ? s.itens.filter((i) => i.id === a.itemId) : this.itensPedidos().filter((i) => this.esperaCliente(i));
+    const linhas: string[] = [];
+    if (itens.length === 1) {
+      const item = itens[0];
+      linhas.push(
+        item.status === 'CORRECAO_PEDIDA' && item.motivoCorrecao
+          ? t('msgItemCorrecao', { nome, item: item.titulo, titulo: s.titulo, motivo: item.motivoCorrecao })
+          : t('msgItem', { nome, item: item.titulo, titulo: s.titulo }),
+      );
+    } else {
+      linhas.push(t('msgItens', { nome, titulo: s.titulo }));
+      itens.forEach((i) => linhas.push(` - ${i.titulo}${i.obrigatorio ? '' : ' (opcional)'}`));
+    }
+    linhas.push('', a.incluirLink ? t('msgComLink', { link: this.novoLink()?.link ?? t('linkNovoAqui') }) : t('msgSemLink'), '', t('msgFim'));
+    return linhas.join('\n');
+  });
+
   async ngOnInit(): Promise<void> {
     const id = this.route.snapshot.paramMap.get('id')!;
     try {
@@ -442,6 +625,11 @@ export class RequestDetailPage implements OnInit {
 
   protected podeDecidir(item: ItemSolicitacao): boolean {
     return item.status === 'ENVIADO' || item.status === 'NAO_SE_APLICA';
+  }
+
+  /** O item está esperando o cliente: nada enviado ainda ou correção pedida. */
+  private esperaCliente(item: ItemSolicitacao): boolean {
+    return item.status === 'PENDENTE' || item.status === 'CORRECAO_PEDIDA';
   }
 
   /** Tem resposta, motivo ou arquivo para mostrar no corpo do item. */
@@ -469,6 +657,60 @@ export class RequestDetailPage implements OnInit {
     return rotuloTipo(arquivo);
   }
 
+  protected telefone(valor: string | null): string {
+    return formatarTelefone(valor);
+  }
+
+  // ------------------------------------------------------------------------ acordeão
+
+  protected aberto(item: ItemSolicitacao): boolean {
+    return this.expandido()[item.id] ?? item.status !== 'ACEITO';
+  }
+
+  protected alternar(item: ItemSolicitacao): void {
+    this.expandido.update((mapa) => ({ ...mapa, [item.id]: !this.aberto(item) }));
+  }
+
+  protected abrirTodos(abrir: boolean): void {
+    this.expandido.set(Object.fromEntries(this.itensPedidos().map((i) => [i.id, abrir])));
+  }
+
+  /** O que sobra à vista quando o item está fechado: o que o cliente mandou, em poucas palavras. */
+  protected resumo(item: ItemSolicitacao): string {
+    if (item.arquivos.length > 0) {
+      return item.arquivos.length === 1
+        ? this.i18n.translate('solicitacao.resumoUmArquivo')
+        : this.i18n.translate('solicitacao.resumoArquivos', { n: item.arquivos.length });
+    }
+    if (item.status === 'NAO_SE_APLICA') return item.motivoNaoSeAplica ?? '';
+    if (item.respostaTexto) return item.respostaTexto.length > 60 ? item.respostaTexto.slice(0, 59) + '…' : item.respostaTexto;
+    if (item.respostaValor !== null) return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(item.respostaValor);
+    if (item.respostaData) return item.respostaData.split('-').reverse().join('/');
+    if (item.respostaSimNao !== null) return this.i18n.translate(item.respostaSimNao ? 'solicitacao.sim' : 'solicitacao.nao');
+    return '';
+  }
+
+  /**
+   * Guarda a solicitação nova que veio do servidor. Um item que acabou de ser aceito se fecha sozinho (já está resolvido) e um
+   * aceite desfeito volta a abrir; o resto do que a pessoa abriu ou fechou fica como estava.
+   */
+  private atualizar(nova: Solicitacao): void {
+    const antes = this.solicitacao();
+    if (antes) {
+      const mapa = { ...this.expandido() };
+      for (const item of nova.itens) {
+        const anterior = antes.itens.find((i) => i.id === item.id);
+        if (!anterior) continue;
+        if (anterior.status !== 'ACEITO' && item.status === 'ACEITO') mapa[item.id] = false;
+        else if (anterior.status === 'ACEITO' && item.status !== 'ACEITO') mapa[item.id] = true;
+      }
+      this.expandido.set(mapa);
+    }
+    this.solicitacao.set(nova);
+  }
+
+  // ------------------------------------------------------------------------ histórico
+
   /** Cor do ponto na linha do tempo: verde para o que fecha etapa, azul para envio do cliente, âmbar para alertas. */
   protected pontoEvento(evento: EventoSolicitacao): string {
     switch (evento.tipo) {
@@ -484,6 +726,7 @@ export class RequestDetailPage implements OnInit {
       case 'LINK_REVOGADO':
       case 'CORRECAO_PEDIDA':
       case 'ARQUIVO_REJEITADO':
+      case 'ITEM_TORNADO_OBRIGATORIO':
         return 'timeline__dot--warn';
       default:
         return '';
@@ -507,31 +750,51 @@ export class RequestDetailPage implements OnInit {
     }
   }
 
+  // --------------------------------------------------------------------- conferência
+
   protected abrirCorrecao(item: ItemSolicitacao): void {
     this.corrigindo.set(item.id);
   }
 
   protected aceitar(item: ItemSolicitacao): Promise<void> {
-    return this.executar(async () => this.solicitacao.set(await this.api.acceptItem(this.solicitacao()!.id, item.id)));
+    return this.executar(async () => this.atualizar(await this.api.acceptItem(this.solicitacao()!.id, item.id)));
   }
 
   protected reabrir(item: ItemSolicitacao): Promise<void> {
-    return this.executar(async () => this.solicitacao.set(await this.api.reopenItem(this.solicitacao()!.id, item.id)));
+    return this.executar(async () => this.atualizar(await this.api.reopenItem(this.solicitacao()!.id, item.id)));
   }
 
   protected pedirCorrecao(item: ItemSolicitacao, motivo: string): Promise<void> {
     return this.executar(async () => {
-      this.solicitacao.set(await this.api.requestCorrection(this.solicitacao()!.id, item.id, motivo));
+      this.atualizar(await this.api.requestCorrection(this.solicitacao()!.id, item.id, motivo));
       this.corrigindo.set(null);
     });
   }
 
   protected aceitarTodos(): Promise<void> {
-    return this.executar(async () => this.solicitacao.set(await this.api.acceptAll(this.solicitacao()!.id)));
+    return this.executar(async () => this.atualizar(await this.api.acceptAll(this.solicitacao()!.id)));
   }
 
   protected concluir(): Promise<void> {
-    return this.executar(async () => this.solicitacao.set(await this.api.conclude(this.solicitacao()!.id)));
+    return this.executar(async () => this.atualizar(await this.api.conclude(this.solicitacao()!.id)));
+  }
+
+  /** Pede ao cliente um opcional que ficou de fora e oferece avisá-lo (ele só vê o item ao abrir o link de novo). */
+  protected solicitar(item: ItemSolicitacao): Promise<void> {
+    return this.executar(async () => {
+      this.atualizar(await this.api.requestOptional(this.solicitacao()!.id, item.id));
+      this.sucesso.set(this.i18n.translate('solicitacao.itemSolicitadoMsg', { item: item.titulo }));
+      await this.abrirAviso(item, this.i18n.translate('solicitacao.aviso.introSolicitado'));
+    });
+  }
+
+  /** Um opcional pendente passa a obrigatório (a solicitação deixa de estar completa) e oferece avisar o cliente. */
+  protected tornarObrigatorio(item: ItemSolicitacao): Promise<void> {
+    return this.executar(async () => {
+      this.atualizar(await this.api.makeRequired(this.solicitacao()!.id, item.id));
+      this.sucesso.set(this.i18n.translate('solicitacao.itemObrigatorioMsg', { item: item.titulo }));
+      await this.abrirAviso(item, this.i18n.translate('solicitacao.aviso.introObrigatorio'));
+    });
   }
 
   /** Pede um link de 2 minutos (fica registrado na trilha) e baixa o arquivo, sempre como anexo. */
@@ -584,14 +847,14 @@ export class RequestDetailPage implements OnInit {
       const resultado = await this.api.renewLink(this.solicitacao()!.id);
       this.novoLink.set(resultado);
       this.copiado.set(false);
-      this.solicitacao.set(resultado.solicitacao);
+      this.atualizar(resultado.solicitacao);
     });
   }
 
   protected revogar(): Promise<void> {
     return this.executar(async () => {
       this.novoLink.set(null);
-      this.solicitacao.set(await this.api.revokeLink(this.solicitacao()!.id));
+      this.atualizar(await this.api.revokeLink(this.solicitacao()!.id));
     });
   }
 
@@ -600,9 +863,94 @@ export class RequestDetailPage implements OnInit {
     this.copiado.set(true);
   }
 
+  // ------------------------------------------------------------------ avisar o cliente
+
+  /** Abre o aviso de um item (ou, sem item, de tudo o que falta) e carrega o contato para saber por onde dá para avisar. */
+  protected async abrirAviso(item: ItemSolicitacao | null, intro = ''): Promise<void> {
+    const s = this.solicitacao()!;
+    this.aviso.set({ itemId: item?.id ?? null, intro, incluirLink: !!this.novoLink(), enviando: false, erro: '' });
+    this.avisoCopiado.set(false);
+    this.dialogo.set('avisar');
+    if (this.contato()?.id !== s.contatoId) {
+      this.contato.set(null);
+      try {
+        this.contato.set((await this.clientsApi.get(s.clienteId)).contatos.find((c) => c.id === s.contatoId) ?? null);
+      } catch (error) {
+        this.mudarAviso({ erro: (error as ApiError).detail });
+      }
+    }
+  }
+
+  protected alternarLinkAviso(): void {
+    this.mudarAviso({ incluirLink: !this.aviso()?.incluirLink });
+  }
+
+  /** Se a mensagem leva o link e ainda não há um novo nesta tela, gera agora (o anterior deixa de funcionar). */
+  private async garantirLink(): Promise<void> {
+    if (this.aviso()?.incluirLink && !this.novoLink()) {
+      const resultado = await this.api.renewLink(this.solicitacao()!.id);
+      this.novoLink.set(resultado);
+      this.copiado.set(false);
+      this.atualizar(resultado.solicitacao);
+    }
+  }
+
+  protected copiarAviso(): Promise<void> {
+    return this.executarAviso(async () => {
+      await this.garantirLink();
+      await navigator.clipboard.writeText(this.mensagem());
+      this.avisoCopiado.set(true);
+    });
+  }
+
+  protected abrirWhatsapp(): Promise<void> {
+    return this.executarAviso(async () => {
+      await this.garantirLink();
+      const digitos = this.contato()?.telefone?.replace(/\D/g, '');
+      window.open(`https://wa.me/${digitos}?text=${encodeURIComponent(this.mensagem())}`, '_blank', 'noopener');
+    });
+  }
+
+  protected enviarEmail(): Promise<void> {
+    return this.executarAviso(async () => {
+      const a = this.aviso()!;
+      const atual = this.novoLink();
+      const resultado = await this.api.notifyClient(this.solicitacao()!.id, {
+        itemId: a.itemId,
+        link: a.incluirLink && atual ? atual.link : null,
+        novoLink: a.incluirLink && !atual,
+      });
+      this.atualizar(resultado.solicitacao);
+      if (resultado.link) {
+        this.novoLink.set({ solicitacao: resultado.solicitacao, link: resultado.link, linkExpiraEm: resultado.linkExpiraEm! });
+        this.copiado.set(false);
+      }
+      this.sucesso.set(this.i18n.translate('solicitacao.avisoEnviadoMsg', { email: this.contato()?.email ?? '' }));
+      this.aviso.set(null);
+      this.dialogo.set(null);
+    });
+  }
+
+  private mudarAviso(parte: Partial<Aviso>): void {
+    const atual = this.aviso();
+    if (atual) this.aviso.set({ ...atual, ...parte });
+  }
+
+  private async executarAviso(acao: () => Promise<void>): Promise<void> {
+    this.mudarAviso({ enviando: true, erro: '' });
+    try {
+      await acao();
+    } catch (error) {
+      this.mudarAviso({ erro: (error as ApiError).detail ?? String(error) });
+    } finally {
+      this.mudarAviso({ enviando: false });
+    }
+  }
+
   private async executar(acao: () => Promise<void>): Promise<void> {
     this.ocupado.set(true);
     this.erro.set('');
+    this.sucesso.set('');
     try {
       await acao();
     } catch (error) {
