@@ -72,11 +72,17 @@ biblioteca, lembrete personalizado e prévia, conferir na página do cliente).
 |---|---|---|
 | 1. Layout padrão | Regra de largura única; cada tema em **seu cartão**, com título, descrição curta e **o próprio botão Salvar** (ativo só quando algo mudou, aviso de alterações não salvas); mesmo modelo de salvar em toda tela; botões com largura própria (largura total só no celular). | ~3 h |
 | 2. Configurações | Três cartões (Escritório, Lembretes e e-mails, Arquivos) com Salvar em cada um; fuso em português com busca ("Brasília, UTC−3"); retenção com opções prontas (30, 60, 90, 180, 365 dias) e "outro"; dicas curtas, com o detalhe em "Saiba mais"; Logo com prévia e remover no mesmo cartão; **sair o cartão "Equipe"**; cancelamento recolhido numa "zona de perigo" no fim. | ~4 h |
-| 3. Minha conta | Página própria (ou renomear Segurança): **Perfil** (nome, e-mail com selo "confirmado/pendente"), **Segurança** (2FA com título, selo ligado/desligado e botão; "Alterar senha" abre um formulário/janela em vez de ocupar a página; aparelhos), **Avisos por e-mail** (chaves liga/desliga com confirmação igual em todas). Menu em dois grupos: **Escritório** (Equipe, Assinatura, Configurações) e **Minha conta**. | ~4 h |
+| 3. Minha conta | Página própria `/minha-conta` (a rota `/seguranca` redireciona para ela): **Perfil** (nome, e-mail com selo "confirmado/pendente"), **Segurança** (2FA com título, selo ligado/desligado e botão; "Alterar senha" abre um formulário/janela em vez de ocupar a página; aparelhos), **Avisos por e-mail** (chaves liga/desliga, salvas pelo botão do cartão). Menu em dois grupos: **Escritório** (Equipe, Assinatura, Configurações) e **Minha conta**. | ~4 h |
 | 4. Detalhes | Aparelhos: "este computador" no lugar do IP de loopback, IP só quando for externo, "há 5 min" em vez de data crua; foco e rolagem ao primeiro erro; e2e (`flow.mjs`, `flow-account.mjs`, `flow-lifecycle.mjs` e `flow-office.mjs` usam esses textos e seletores). | ~1 h |
 
-**Decisões pendentes do usuário:** criar a página "Minha conta" (recomendado) ou só renomear Segurança? O cartão "Equipe" em
-Configurações sai de vez? O padrão de salvar passa a ser botão por cartão (recomendado), ou salvar automático ao alterar?
+**Decisões do usuário (18/10/2026):**
+1. **Criar a página "Minha conta"** (não só renomear Segurança). O menu passa a ter dois grupos: **Escritório** (Equipe, Assinatura,
+   Configurações) e **Minha conta**.
+2. **O cartão "Equipe" sai de Configurações de vez** (o acesso é só pelo menu).
+3. **Salvar com botão por cartão** (não salvar automático): cada cartão tem o próprio Salvar, ativo só quando algo mudou, e o mesmo
+   modelo vale para todas as telas. Os avisos por e-mail também passam a ter o botão do cartão.
+
+Sem decisões em aberto neste bloco: pode ser implementado quando for a vez.
 
 ---
 
