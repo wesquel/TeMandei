@@ -53,6 +53,9 @@ public abstract class PostgresTestBase {
         System.setProperty("coleta.rate-limit.enabled", "false");
         // O agendador de lembretes fica desligado nos testes: eles chamam o motor direto, com relogio controlado.
         System.setProperty("coleta.scheduler.enabled", "false");
+        // Cada contexto do Spring em cache tem o seu pool; com o padrao de producao (20) uns dez contextos esgotam o max_connections (100)
+        // do Postgres de teste. Quem precisa de outro tamanho (RlsIntegrationTest usa 1) diz no proprio @SpringBootTest.
+        System.setProperty("spring.datasource.hikari.maximum-pool-size", "5");
         POSTGRES.start();
     }
 

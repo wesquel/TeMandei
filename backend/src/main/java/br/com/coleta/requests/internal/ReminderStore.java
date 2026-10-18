@@ -33,7 +33,7 @@ class ReminderStore {
     }
 
     record ShipmentRow(UUID id, UUID solicitacaoId, UUID lembreteId, String tipo, UUID contatoId, UUID usuarioId,
-                       String destinatario, LocalDate dia) {
+                       String destinatario, LocalDate dia, Integer passo) {
     }
 
     /** Dono de um e-mail ja enviado, para tratar bounce e reclamacao. */
@@ -49,7 +49,8 @@ class ReminderStore {
     private static final RowMapper<ShipmentRow> SHIPMENT = (rs, n) -> new ShipmentRow(
             rs.getObject("id", UUID.class), rs.getObject("solicitacao_id", UUID.class),
             rs.getObject("lembrete_id", UUID.class), rs.getString("tipo"), rs.getObject("contato_id", UUID.class),
-            rs.getObject("usuario_id", UUID.class), rs.getString("destinatario"), rs.getObject("dia", LocalDate.class));
+            rs.getObject("usuario_id", UUID.class), rs.getString("destinatario"), rs.getObject("dia", LocalDate.class),
+            rs.getObject("passo", Integer.class));
 
     private static final Logger LOG = LoggerFactory.getLogger(ReminderStore.class);
 
@@ -81,6 +82,15 @@ class ReminderStore {
                         select escritorio_id from lembrete where status = 'PENDENTE' and programado_para <= :agora
                         union
                         select escritorio_id from notificacao_envio where status = 'PENDENTE'
+                        union
+                        select e.id from escritorio e
+                        where e.criado_em > :agora - interval '15 days'
+                          and exists (select 1 from usuario u where u.escritorio_id = e.id and u.papel = 'ADMIN' and u.dicas_inicio)
+                          and exists (select 1 from (values (0), (1), (3), (7), (12)) s(d)
+                                      where :agora >= e.criado_em + s.d * interval '1 day'
+                                        and :agora < e.criado_em + (s.d + case when s.d = 0 then 1 else 2 end) * interval '1 day'
+                                        and not exists (select 1 from notificacao_envio n where n.escritorio_id = e.id
+                                                        and n.tipo = 'ONBOARDING' and n.passo = s.d))
                         union
                         select e.id from escritorio e
                         where extract(hour from (:agora at time zone e.fuso)) >= 8
@@ -219,6 +229,16 @@ class ReminderStore {
                         on conflict do nothing""")
                 .param("id", UUID.randomUUID()).param("e", office).param("u", userId).param("dest", recipient)
                 .param("dia", day).param("status", status).update() > 0;
+    }
+
+    /** Um e-mail de onboarding por usuario e dia da sequencia; falso quando ja existe (o job pode rodar de novo sem duplicar). */
+    boolean insertOnboarding(UUID office, UUID userId, String recipient, int step) {
+        return jdbc.sql("""
+                        insert into notificacao_envio (id, escritorio_id, tipo, usuario_id, destinatario, passo, status)
+                        values (:id, :e, 'ONBOARDING', :u, :dest, :passo, 'PENDENTE')
+                        on conflict do nothing""")
+                .param("id", UUID.randomUUID()).param("e", office).param("u", userId).param("dest", recipient)
+                .param("passo", step).update() > 0;
     }
 
     record SenderRow(String nome, String responderPara) {

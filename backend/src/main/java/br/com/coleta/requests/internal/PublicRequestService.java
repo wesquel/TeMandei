@@ -129,13 +129,28 @@ class PublicRequestService {
 
     PublicRequestView completeUpload(String token, UUID itemId, UUID fileId, String ip) {
         Resolved r = resolve(token);
-        Completion completion = inOffice(r.office(), () -> tx.execute(status -> {
+        // Um "concluir" por arquivo de cada vez (clique duplo): a inspecao abaixo roda FORA de transacao e pode recodificar o
+        // arquivo no disco, entao dois ao mesmo tempo poderiam gravar bytes diferentes dos que o banco registra.
+        Entry entry = acquire(fileId);
+        try {
+            return completeSerialized(r, itemId, fileId, ip);
+        } finally {
+            release(fileId, entry);
+        }
+    }
+
+    private record Prepared(Completion done, RequestStore.FileRow file) {
+    }
+
+    private PublicRequestView completeSerialized(Resolved r, UUID itemId, UUID fileId, String ip) {
+        // 1) confere o estado e se os bytes chegaram (transacao curta)
+        Prepared prepared = inOffice(r.office(), () -> tx.execute(status -> {
             openRequest(r);
-            RequestStore.ItemRow item = item(r, itemId);
+            item(r, itemId);
             RequestStore.FileRow file = store.findFile(r.office(), itemId, fileId).orElseThrow(
                     () -> ApiException.notFound("ARQUIVO_NAO_ENCONTRADO", "Arquivo não encontrado."));
             if (file.status().equals("CONCLUIDO")) {
-                return Completion.ok(support.publicView(r.office(), r.requestId(), maxFileBytes)); // repetir nao muda nada
+                return new Prepared(Completion.ok(support.publicView(r.office(), r.requestId(), maxFileBytes)), file); // repetir nao muda nada
             }
             if (!file.status().equals("ENVIANDO")) {
                 throw ApiException.conflict("ARQUIVO_INVALIDO", "Este arquivo não pode mais ser concluído.");
@@ -147,15 +162,33 @@ class PublicRequestService {
                 store.removeFile(r.office(), fileId);
                 throw ApiException.conflict("UPLOAD_INCOMPLETO", "O arquivo chegou incompleto. Tente enviar de novo.");
             }
-            // O que chegou e conferido pelos bytes (tipo verdadeiro, PDF/planilha/imagem); imagens saem recodificadas.
-            FileInspector.Verdict verdict = inspector.inspect(file.chave(), file.nome());
+            return new Prepared(null, file);
+        }));
+        if (prepared.done() != null) {
+            return prepared.done().view();
+        }
+
+        // 2) o que chegou e conferido pelos bytes (tipo verdadeiro, PDF/planilha/imagem; imagens saem recodificadas). Pode levar
+        //    segundos num arquivo grande, por isso nao segura uma conexao do banco: o pool e pequeno e serve a todo mundo.
+        RequestStore.FileRow file = prepared.file();
+        FileInspector.Verdict verdict = inspector.inspect(file.chave(), file.nome());
+
+        // 3) grava o resultado (transacao curta); o estado e conferido de novo porque o mundo pode ter mudado
+        Completion completion = inOffice(r.office(), () -> tx.execute(status -> {
+            openRequest(r);
+            RequestStore.ItemRow item = item(r, itemId);
+            RequestStore.FileRow current = store.findFile(r.office(), itemId, fileId).orElseThrow(
+                    () -> ApiException.notFound("ARQUIVO_NAO_ENCONTRADO", "Arquivo não encontrado."));
+            if (!current.status().equals("ENVIANDO")) {
+                throw ApiException.conflict("ARQUIVO_INVALIDO", "Este arquivo não pode mais ser concluído.");
+            }
             if (verdict instanceof FileInspector.Rejected rejected) {
-                return reject(r, item, file, rejected.reason(), rejected.message(), ip);
+                return reject(r, item, current, rejected.reason(), rejected.message(), ip);
             }
             FileInspector.Accepted accepted = (FileInspector.Accepted) verdict;
             List<RequestStore.FileRow> twins = store.completedWithHash(r.office(), r.requestId(), accepted.sha256());
             if (twins.stream().anyMatch(t -> t.itemId().equals(itemId))) {
-                return reject(r, item, file, "ARQUIVO_REPETIDO", "Você já enviou este arquivo neste item.", ip);
+                return reject(r, item, current, "ARQUIVO_REPETIDO", "Você já enviou este arquivo neste item.", ip);
             }
             UUID duplicateOf = twins.isEmpty() ? null : twins.get(0).id();
             store.completeFile(r.office(), fileId, accepted.sha256(), accepted.sizeBytes(), duplicateOf);
@@ -164,7 +197,7 @@ class PublicRequestService {
             }
             reevaluate(r, itemId);
             Map<String, Object> details = new HashMap<>(Map.of("itemId", item.id().toString(),
-                    "arquivoId", fileId.toString(), "nome", file.nome(), "tamanho", accepted.sizeBytes(),
+                    "arquivoId", fileId.toString(), "nome", current.nome(), "tamanho", accepted.sizeBytes(),
                     "recodificado", accepted.recoded()));
             if (duplicateOf != null) {
                 details.put("repetidoDe", duplicateOf.toString());
@@ -177,6 +210,33 @@ class PublicRequestService {
             throw ApiException.unprocessable("ARQUIVO_REJEITADO", completion.rejection());
         }
         return completion.view();
+    }
+
+    /** Trava de um arquivo, com contagem de quem espera para sair do mapa quando ninguem mais precisa dela. */
+    private static final class Entry {
+        final java.util.concurrent.locks.ReentrantLock lock = new java.util.concurrent.locks.ReentrantLock();
+        int users;
+    }
+
+    private final Map<UUID, Entry> completing = new HashMap<>();
+
+    private Entry acquire(UUID fileId) {
+        Entry entry;
+        synchronized (completing) {
+            entry = completing.computeIfAbsent(fileId, k -> new Entry());
+            entry.users++;
+        }
+        entry.lock.lock();
+        return entry;
+    }
+
+    private void release(UUID fileId, Entry entry) {
+        entry.lock.unlock();
+        synchronized (completing) {
+            if (--entry.users == 0) {
+                completing.remove(fileId);
+            }
+        }
     }
 
     /** Registra a recusa (o evento precisa ser gravado, entao nao lanca aqui) e apaga o que foi enviado. */

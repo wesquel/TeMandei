@@ -39,6 +39,11 @@ class OfficeUsersImpl implements OfficeUsers {
     }
 
     @Override
+    public List<UserContact> forOnboarding(EscritorioId escritorioId) {
+        return list(escritorioId, "papel = 'ADMIN' and dicas_inicio");
+    }
+
+    @Override
     public Optional<UserContact> find(EscritorioId escritorioId, UUID userId) {
         return tx.execute(status -> jdbc.sql("select id, nome, email from usuario where id = :id and escritorio_id = :e")
                 .param("id", userId).param("e", escritorioId.value())

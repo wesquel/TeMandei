@@ -240,6 +240,13 @@ interface Aviso {
             }
           </header>
 
+          @if (temArquivos()) {
+            <p class="req-items__note text-sm text-muted" data-sem-antivirus>
+              {{ 'solicitacao.semAntivirus' | transloco }}
+              <a routerLink="/legal/seguranca">{{ 'solicitacao.semAntivirusLink' | transloco }}</a>
+            </p>
+          }
+
           <ul class="req-items__list">
             @for (item of itensPedidos(); track item.id; let i = $index) {
               <li class="req-item" [class.req-item--ok]="item.status === 'ACEITO'" [class.req-item--fix]="item.status === 'CORRECAO_PEDIDA'">
@@ -619,6 +626,8 @@ export class RequestDetailPage implements OnInit {
   /** Itens que o cliente recebeu e os opcionais que ainda ficaram de fora do pedido. */
   protected readonly itensPedidos = computed(() => (this.solicitacao()?.itens ?? []).filter((i) => i.solicitado));
   protected readonly itensDisponiveis = computed(() => (this.solicitacao()?.itens ?? []).filter((i) => !i.solicitado));
+  /** Há algum arquivo do cliente nesta solicitação (o aviso "sem antivírus" só faz sentido com arquivo). */
+  protected readonly temArquivos = computed(() => this.itensPedidos().some((i) => i.arquivos.length > 0));
   protected readonly temEnviados = computed(() => this.itensPedidos().some((i) => i.status === 'ENVIADO'));
   protected readonly temPendentes = computed(() => this.itensPedidos().some((i) => this.esperaCliente(i)));
   /** Itens que o cliente respondeu e o escritório ainda não conferiu. */

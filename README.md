@@ -28,7 +28,7 @@ docs/adr/    Decisões de arquitetura
 
 JDK 25 (`JAVA_HOME`), Maven 3.9+, Node 24+, Docker Desktop **ligado**, `make`.
 
-## Testar localmente (estado da semana 7)
+## Testar localmente (estado da semana 8)
 
 Até a semana 3 o sistema entrega: **cadastro, login com sessão, 2FA opcional e isolamento entre escritórios (RLS)**
 (semana 1); **equipe por convite, clientes com contatos, importação de planilha CSV e modelos de solicitação**
@@ -36,7 +36,8 @@ Até a semana 3 o sistema entrega: **cadastro, login com sessão, 2FA opcional e
 no celular** (semana 3); e **validação dos arquivos pelo conteúdo, aceitar e pedir correção, concluir, download auditado e o painel "Hoje"** (semana 4); e **lembretes automáticos por e-mail, avisos ao escritório, resumo das 8h, e-mail que devolve e recorrência mensal** (semana 5);
 e **ZIP e protocolo em PDF, retenção dos arquivos, configurações do escritório (logo, horário dos lembretes) e cancelamento com
 exclusão total** (semana 6); e **assinatura com teste grátis, limites por plano, gateway de pagamento simulado, painel do operador e páginas
-legais** (semana 7).
+legais** (semana 7); e **endurecimento (acesso cruzado com e sem o filtro do código, carga, backup com restauração conferida),
+onboarding e runbooks** (semana 8).
 
 ### 1. Subir tudo
 
@@ -199,6 +200,28 @@ Para ver a sequência andando sem esperar dias, rode o teste com relógio aceler
    `/legal/retencao` e `/legal/seguranca`. São **rascunhos** até o advogado revisar, e dizem que não há antivírus.
 6. Por baixo: `mvn -f backend/pom.xml test -Dtest='BillingIntegrationTest,SubscriptionRulesTest,OperatorIntegrationTest'`.
 
+### 2h. Percorrer onboarding, backup e carga (semana 8)
+
+1. **Primeiros passos:** uma conta nova abre o painel "Hoje" com 3 passos (cadastrar um cliente com contato, pedir os documentos,
+   ver o cliente enviar); cada um fica verde sozinho conforme o escritório faz, e o cartão some quando os 3 estão prontos (ou em
+   "Dispensar"). Os e-mails dos dias **0, 1, 3, 7 e 12** saem pelo mesmo agendador dos lembretes: a boas-vindas na hora, as dicas
+   dos dias 1 e 3 só enquanto faltar passo, e os do teste grátis (7 e 12) só para quem ainda não assinou. Quem não quer, desliga
+   "Dicas de início" na tela Segurança. Para ver cada e-mail no Mailpit sem esperar:
+   `make onboarding-preview EMAIL=demo@coleta.local DIA=7` (dias 0, 1, 3, 7 ou 12; sai em até ~45 s).
+2. **Conta de demonstração:** `make demo` cria `demo@coleta.local` com clientes e pedidos em vários estados (já existe desde a
+   semana 3; é idempotente).
+3. **Backup:** `make backup` copia o banco e os arquivos para `backups/<data-hora>`; `make restore-check` restaura o último numa base
+   temporária e confere tabelas, RLS, GRANTs, migrações e arquivos (não toca na base de verdade). Passo a passo da restauração de
+   verdade em [docs/runbooks/backup-e-restauracao.md](docs/runbooks/backup-e-restauracao.md).
+4. **Carga:** `make load-reminders` (380 lembretes vencendo juntos) e, com o backend em `COLETA_RATE_LIMIT_ENABLED=false`, `make load`
+   (k6 em Docker: clientes enviando ao mesmo tempo). Números e o que a carga encontrou em [load/README.md](load/README.md).
+5. **Segurança:** a suíte de acesso cruzado (`CrossAccessIntegrationTest` e `CrossAccessWithoutCodeFilterIntegrationTest`) tenta
+   toda rota que recebe o identificador de um recurso de outro escritório e exige 404; a segunda roda com o filtro de escritório do
+   código desligado, só o RLS do banco separando os dados. Rotas de arquivo revisadas em
+   [docs/revisao-rotas-de-arquivo.md](docs/revisao-rotas-de-arquivo.md).
+6. **Se algo der errado:** [docs/runbooks/operacao.md](docs/runbooks/operacao.md) e
+   [docs/runbooks/resposta-a-incidente.md](docs/runbooks/resposta-a-incidente.md) (primeiras 24 horas).
+
 ### 2d. Ver a landing page
 
 ```
@@ -232,11 +255,12 @@ para o Angular. Em Network, nenhuma requisição vai a domínio externo (as font
 ### 4. Testes automáticos
 
 ```
-make check      # backend (286 testes: arquitetura, TOTP, RLS, clientes, modelos, solicitações, armazenamento e
+make check      # backend (321 testes: arquitetura, TOTP, RLS, clientes, modelos, solicitações, armazenamento e
                 # limite de requisições; sobe um Postgres em contêiner, então precisa do Docker) + build de produção
                 # dos dois frontends
-make e2e        # sete fluxos no navegador (conta e 2FA, painel, solicitações com a página do cliente e revisão, lembretes e
-                # recorrências, ZIP/retenção/configurações, assinatura/simulador/operador/legal, landing); precisa de
+make e2e        # oito fluxos no navegador (conta e 2FA, painel, solicitações com a página do cliente e revisão, lembretes e
+                # recorrências, ZIP/retenção/configurações, assinatura/simulador/operador/legal, landing e a jornada completa
+                # em iPhone e Android emulados com ZIP e protocolo); precisa de
                 # make up, make backend e make fronts
 make measure    # mede a página do cliente (build de produção, 4G/3G lento, CPU 4x); falha se passar do orçamento
 make secrets    # procura segredos no histórico e nos arquivos (gitleaks via Docker)
@@ -266,4 +290,4 @@ que exigem `EscritorioId` (ou `@SystemScope`). Cada regra tem um teste que prova
 
 ## Estado atual
 
-Semanas 0 a 7 concluídas. Veja o que falta em [TAREFAS_POR_SEMANA.md](TAREFAS_POR_SEMANA.md).
+Semanas 0 a 8 concluídas (a Fase A está pronta, com as pendências externas listadas em TAREFAS_POR_SEMANA.md). Veja o que falta em [TAREFAS_POR_SEMANA.md](TAREFAS_POR_SEMANA.md).

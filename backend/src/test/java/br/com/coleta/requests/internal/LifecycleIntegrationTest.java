@@ -518,6 +518,7 @@ class LifecycleIntegrationTest extends PostgresTestBase {
         HttpResponse<byte[]> own = s.office().api().getBytes("/api/escritorio/logo");
         assertThat(own.statusCode()).isEqualTo(200);
         assertThat(own.headers().firstValue("Content-Type")).hasValue("image/png");
+        assertThat(own.headers().firstValue("X-Content-Type-Options")).hasValue("nosniff");
         assertThat(ImageIO.read(new ByteArrayInputStream(own.body()))).isNotNull();
 
         // a pagina do cliente sabe que ha logo e o busca com o token do link
@@ -526,6 +527,7 @@ class LifecycleIntegrationTest extends PostgresTestBase {
         HttpResponse<byte[]> publicLogo = new ApiClient(port).getBytes("/api/public/r/" + s.token() + "/logo");
         assertThat(publicLogo.statusCode()).isEqualTo(200);
         assertThat(publicLogo.headers().firstValue("Content-Type")).hasValue("image/png");
+        assertThat(publicLogo.headers().firstValue("X-Content-Type-Options")).hasValue("nosniff");
         assertThat(new ApiClient(port).getBytes("/api/public/r/token-que-nao-existe/logo").statusCode()).isEqualTo(404);
 
         // o logo entra no protocolo sem quebrar nada

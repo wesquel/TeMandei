@@ -64,6 +64,7 @@ class NotificationEngine {
     private final RetentionService retention;
     private final br.com.coleta.billing.PlanGuard planGuard;
     private final RetentionStore retentionStore;
+    private final OnboardingService onboarding;
     private final TransactionTemplate tx;
     private final Clock clock;
     private final int weeklyLimit;
@@ -72,7 +73,8 @@ class NotificationEngine {
     NotificationEngine(ReminderStore store, RequestStore requests, RequestSupport support, ClientDirectory clients,
                        OfficeUsers officeUsers, NoticeTexts texts, LinkTokens tokens, BusinessCalendar calendar,
                        EmailSender sender, PublicUrls urls, RecurrenceService recurrence, RetentionService retention,
-                       br.com.coleta.billing.PlanGuard planGuard, RetentionStore retentionStore, PlatformTransactionManager txManager, Clock clock,
+                       br.com.coleta.billing.PlanGuard planGuard, RetentionStore retentionStore, OnboardingService onboarding,
+                       PlatformTransactionManager txManager, Clock clock,
                        @Value("${coleta.reminders.weekly-limit:5}") int weeklyLimit,
                        @Value("${coleta.reminders.max-attempts:3}") int maxAttempts) {
         this.store = store;
@@ -89,6 +91,7 @@ class NotificationEngine {
         this.retention = retention;
         this.planGuard = planGuard;
         this.retentionStore = retentionStore;
+        this.onboarding = onboarding;
         this.tx = new TransactionTemplate(txManager);
         this.clock = clock;
         this.weeklyLimit = weeklyLimit;
@@ -117,6 +120,7 @@ class NotificationEngine {
             if (!retention.isCancelled(office) && writable) {
                 sendDueReminders(office);
                 queueDailySummary(office);
+                queueOnboarding(office);
                 recurrence.run(office);
             }
             retention.run(office);
@@ -301,6 +305,32 @@ class NotificationEngine {
         });
     }
 
+    // --------------------------------------------------------------------------------- onboarding
+
+    /**
+     * E-mails dos dias 0, 1, 3, 7 e 12 depois do cadastro, um por administrador. O dia 0 sai na hora; os demais, dentro do horario
+     * de envio do escritorio. Cada passo vale por 2 dias (a boas-vindas, por 1): se o servico ficou parado, o e-mail atrasado ainda sai, mas um muito
+     * velho nao (quem tem conta antiga nao recebe a sequencia toda de uma vez). O conteudo e decidido na hora de enviar.
+     */
+    private void queueOnboarding(UUID office) {
+        tx.executeWithoutResult(status -> {
+            Instant now = clock.instant();
+            Instant created = requests.officeCreatedAt(office);
+            ZonedDateTime local = now.atZone(requests.officeZone(office));
+            ReminderStore.Window window = store.officeWindow(office);
+            boolean inWindow = local.getHour() >= window.start() && local.getHour() < window.end();
+            for (int step : OnboardingService.EMAIL_DAYS) {
+                Instant due = created.plus(Duration.ofDays(step));
+                if (now.isBefore(due) || !now.isBefore(due.plus(Duration.ofDays(step == 0 ? 1 : 2))) || (step > 0 && !inWindow)) {
+                    continue;
+                }
+                for (OfficeUsers.UserContact user : officeUsers.forOnboarding(EscritorioId.of(office))) {
+                    store.insertOnboarding(office, user.id(), user.email(), step);
+                }
+            }
+        });
+    }
+
     // ------------------------------------------------------------------------ fila de avisos
 
     private void sendQueue(UUID office) {
@@ -373,6 +403,28 @@ class NotificationEngine {
                 boolean finalWarning = cancellation.exclusaoEm().isBefore(clock.instant().plus(java.time.Duration.ofDays(8)));
                 return texts.cancellation(user.email(), user.nome(), officeName, cancellation.exclusaoEm(), settings, finalWarning)
                         .withSender(officeName + " (Coleta)", null);
+            }
+            case "ONBOARDING": {
+                Integer step = shipment.passo();
+                boolean wanted = step != null
+                        && officeUsers.forOnboarding(officeId).stream().anyMatch(u -> u.id().equals(user.id()));
+                if (!wanted) {
+                    return null; // o administrador desligou as dicas depois de a mensagem entrar na fila
+                }
+                OnboardingService.Checklist checklist = onboarding.checklist(office);
+                java.util.OptionalInt trial = planGuard.trialDaysLeft(officeId);
+                if ((step == 1 || step == 3) && checklist.complete()) {
+                    return null; // nada a lembrar: o escritorio ja fez os tres passos
+                }
+                if ((step == 7 || step == 12) && trial.isEmpty()) {
+                    return null; // ja assinou (ou o teste acabou): a mensagem sobre o teste perdeu o sentido
+                }
+                String base = urls.officeUrl().replaceAll("/$", "");
+                boolean[] done = {checklist.steps().get(0).done(), checklist.steps().get(1).done(), checklist.steps().get(2).done()};
+                return texts.onboarding(step, user.email(), user.nome(),
+                        new NoticeTexts.Onboarding(officeName, done, checklist.nextStep(), checklist.clients(), checklist.requests(),
+                                checklist.clientSends(), trial.isPresent() ? trial.getAsInt() : null, base + "/hoje",
+                                base + "/assinatura", base + "/seguranca")).withSender(officeName + " (Coleta)", null);
             }
             case "ALERTA_CONTADOR": {
                 RequestStore.RequestRow request = requests.findRequest(office, shipment.solicitacaoId()).orElse(null);

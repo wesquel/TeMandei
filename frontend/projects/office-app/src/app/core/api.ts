@@ -624,6 +624,29 @@ export class RecurrencesApi {
 export interface PreferenciasAvisos {
   avisarConclusao: boolean;
   resumoDiario: boolean;
+  dicasInicio: boolean;
+}
+
+/** Os três primeiros passos do escritório, calculados do que ele já fez. */
+export interface PassoOnboarding {
+  numero: number;
+  codigo: 'CLIENTE' | 'SOLICITACAO' | 'ENVIO';
+  feito: boolean;
+}
+
+export interface Onboarding {
+  passos: PassoOnboarding[];
+  completo: boolean;
+  proximoPasso: number;
+}
+
+@Injectable({ providedIn: 'root' })
+export class OnboardingApi {
+  private readonly http = inject(HttpClient);
+
+  get(): Promise<Onboarding> {
+    return call(this.http.get<Onboarding>('/api/onboarding'));
+  }
 }
 
 @Injectable({ providedIn: 'root' })

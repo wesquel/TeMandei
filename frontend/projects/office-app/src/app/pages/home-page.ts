@@ -2,14 +2,15 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } 
 import { RouterLink } from '@angular/router';
 import { Icon } from '@design/icon';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { ClientsApi, Hoje, ItemHoje, RequestsApi } from '../core/api';
+import { ClientsApi, Hoje, ItemHoje, Onboarding, OnboardingApi, RequestsApi } from '../core/api';
 import { AuthService } from '../core/auth.service';
 import { iniciais } from '../shared/formato';
+import { OnboardingSteps } from '../shared/onboarding-steps';
 
 /** Painel "Hoje": o que vence, o que atrasou e o que está pronto para revisar. */
 @Component({
   selector: 'app-home-page',
-  imports: [RouterLink, TranslocoPipe, Icon],
+  imports: [RouterLink, TranslocoPipe, Icon, OnboardingSteps],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="page">
@@ -38,28 +39,21 @@ import { iniciais } from '../shared/formato';
               <h3>{{ 'hoje.boasVindasTitulo' | transloco }}</h3>
               <p>{{ 'hoje.boasVindasTexto' | transloco }}</p>
             </div>
-            <ol class="steps">
-              <li>
-                <strong>{{ 'hoje.passo1' | transloco }}</strong>
-                <span class="text-sm text-muted">{{ 'hoje.passo1Texto' | transloco }}</span>
-                <a routerLink="/clientes/novo" class="row__action">{{ 'hoje.passo1Acao' | transloco }}
-                  <app-icon name="chevron_right" [size]="16" /></a>
-              </li>
-              <li>
-                <strong>{{ 'hoje.passo2' | transloco }}</strong>
-                <span class="text-sm text-muted">{{ 'hoje.passo2Texto' | transloco }}</span>
-                <a routerLink="/modelos" class="row__action">{{ 'hoje.passo2Acao' | transloco }}
-                  <app-icon name="chevron_right" [size]="16" /></a>
-              </li>
-              <li>
-                <strong>{{ 'hoje.passo3' | transloco }}</strong>
-                <span class="text-sm text-muted">{{ 'hoje.passo3Texto' | transloco }}</span>
-                <a routerLink="/solicitacoes/nova" class="row__action">{{ 'hoje.passo3Acao' | transloco }}
-                  <app-icon name="chevron_right" [size]="16" /></a>
-              </li>
-            </ol>
+            @if (onboarding(); as o) {
+              <app-onboarding-steps [passos]="o.passos" />
+            }
           </div>
         } @else {
+          @if (mostrarChecklist(); as o) {
+            <div class="an-card stack" data-onboarding>
+              <div class="an-card-head">
+                <h2>{{ 'onboarding.titulo' | transloco }}
+                  <span class="text-sm text-muted">· {{ 'onboarding.progresso' | transloco: { feitos: feitos() } }}</span></h2>
+                <button type="button" class="an-btn an-btn-sm an-btn-ghost" (click)="dispensar()">{{ 'onboarding.dispensar' | transloco }}</button>
+              </div>
+              <app-onboarding-steps [passos]="o.passos" />
+            </div>
+          }
           <div class="stat-grid">
             <a class="an-card an-stat an-stat-warning" routerLink="/solicitacoes">
               <span class="an-stat-top">
@@ -133,12 +127,21 @@ export class HomePage implements OnInit {
   protected readonly auth = inject(AuthService);
   private readonly requests = inject(RequestsApi);
   private readonly clients = inject(ClientsApi);
+  private readonly onboardingApi = inject(OnboardingApi);
   private readonly i18n = inject(TranslocoService);
 
   protected readonly semDoisFatores = signal(false);
   protected readonly carregado = signal(false);
   protected readonly hoje = signal<Hoje | null>(null);
   protected readonly totalClientes = signal(0);
+  protected readonly onboarding = signal<Onboarding | null>(null);
+  private readonly dispensado = signal(HomePage.lerDispensado());
+  protected readonly feitos = computed(() => this.onboarding()?.passos.filter((p) => p.feito).length ?? 0);
+  /** O checklist aparece enquanto faltar passo e a pessoa não o dispensou (a preferência fica só neste navegador). */
+  protected readonly mostrarChecklist = computed(() => {
+    const o = this.onboarding();
+    return o && !o.completo && !this.dispensado() ? o : null;
+  });
   protected readonly dataExtenso = HomePage.extenso(new Date());
 
   protected readonly primeiroNome = computed(() => (this.auth.usuario()?.nome ?? '').split(' ')[0]);
@@ -167,13 +170,36 @@ export class HomePage implements OnInit {
       this.semDoisFatores.set(false);
     }
     try {
-      const [hoje, clientes] = await Promise.all([this.requests.today(), this.clients.list({ tamanho: 1 })]);
+      const [hoje, clientes, onboarding] = await Promise.all([
+        this.requests.today(),
+        this.clients.list({ tamanho: 1 }),
+        // O checklist é só um guia: se a consulta falhar, o painel segue sem ele.
+        this.onboardingApi.get().catch(() => null),
+      ]);
       this.hoje.set(hoje);
       this.totalClientes.set(clientes.total);
+      this.onboarding.set(onboarding);
     } catch {
       // Sem dados o painel mostra o estado inicial; as outras telas mostram o erro de verdade.
     } finally {
       this.carregado.set(true);
+    }
+  }
+
+  private static lerDispensado(): boolean {
+    try {
+      return localStorage.getItem('coleta.onboarding.dispensado') === '1';
+    } catch {
+      return false;
+    }
+  }
+
+  protected dispensar(): void {
+    this.dispensado.set(true);
+    try {
+      localStorage.setItem('coleta.onboarding.dispensado', '1');
+    } catch {
+      // Sem armazenamento, o checklist só volta na próxima visita.
     }
   }
 

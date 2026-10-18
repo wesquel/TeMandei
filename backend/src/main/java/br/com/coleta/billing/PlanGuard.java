@@ -21,6 +21,9 @@ public interface PlanGuard {
 
     void requireWritable(EscritorioId office);
 
+    /** Dias que faltam do teste gratis (arredondados para cima); vazio quando o escritorio nao esta mais no teste. */
+    java.util.OptionalInt trialDaysLeft(EscritorioId office);
+
     /** Antes de criar uma solicitacao: a assinatura vale e o cliente cabe na cota de clientes ativos do mes. */
     void checkNewRequest(EscritorioId office, UUID clientId, YearMonth month);
 

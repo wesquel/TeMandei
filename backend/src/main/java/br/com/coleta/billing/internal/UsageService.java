@@ -63,6 +63,15 @@ class UsageService implements PlanGuard, InvitePolicy {
     }
 
     @Override
+    public java.util.OptionalInt trialDaysLeft(EscritorioId office) {
+        return store.subscription(office.value())
+                .filter(s -> SubscriptionRules.TRIAL.equals(s.status()) && s.trialAte() != null)
+                .map(s -> java.util.OptionalInt.of((int) Math.max(0, Math.ceil(
+                        java.time.Duration.between(clock.instant(), s.trialAte()).toSeconds() / 86400.0))))
+                .orElse(java.util.OptionalInt.empty());
+    }
+
+    @Override
     public void requireWritable(EscritorioId office) {
         BillingStore.Sub sub = store.subscription(office.value()).orElse(null);
         if (sub == null || SubscriptionRules.writable(sub.status())) {

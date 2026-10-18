@@ -166,16 +166,16 @@ Detalhamento de `PLANO_DESENVOLVIMENTO.md`, com as 9 decisões fechadas. As hora
 
 ## Semana 8 — Endurecimento e ensaio local (≈ 24,5 h)
 
-- [ ] **8.1** (4) Suíte de acesso cruzado em todas as rotas, incluindo a execução **com o filtro do código desligado** para provar o RLS.
-- [ ] **8.2** (2) Revisão manual de cada rota que devolve arquivo.
-- [ ] **8.3** (3) Testes de segurança: token inválido, expirado e revogado, rate limit, URL assinada expirada, tipo falso.
-- [ ] **8.4** (2,5) Carga com k6: uploads concorrentes e job de lembretes.
-- [ ] **8.5** (1,5) Backup e restauração do Postgres local (`pg_dump`/restore), documentado.
-- [ ] **8.6** (4) E2E no Playwright: criar solicitação → abrir o link em celular emulado → enviar → escritório vê completo → ZIP.
-- [ ] **8.7** (1,5) Conta de demonstração com dados de exemplo.
-- [ ] **8.8** (2,5) Onboarding: checklist de 3 passos e e-mails dos dias 0, 1, 3, 7 e 12 (no Mailpit).
-- [ ] **8.9** (2) Runbooks e plano de resposta a incidente (primeiras 24 horas).
-- [ ] **8.10** (1,5) Conferir logs sem dados pessoais, segredos fora do git, e fechar o checklist da Fase A.
+- [x] **8.1** (4) Suíte de acesso cruzado em todas as rotas, incluindo a execução **com o filtro do código desligado** para provar o RLS. — *feito: `CrossAccessSuite` (+ versão sem filtro, que troca `escritorio_id = ?` por uma condição sempre verdadeira antes de a consulta chegar ao banco); um teste de cobertura falha se uma rota nova não entrar na lista; com o RLS de `cliente` desligado de propósito a suíte falha (provado)*
+- [x] **8.2** (2) Revisão manual de cada rota que devolve arquivo. — *feito: `docs/revisao-rotas-de-arquivo.md`; sem correção necessária; cabeçalhos travados por teste*
+- [x] **8.3** (3) Testes de segurança: token inválido, expirado e revogado, rate limit, URL assinada expirada, tipo falso. — *feito: `SecurityIntegrationTest` (link expirado, cada parâmetro adulterado das URLs assinadas, validade de 2 e 10 min, cabeçalhos de todas as rotas de arquivo); inválido/revogado, rate limit e tipo falso já tinham teste e seguem verdes*
+- [x] **8.4** (2,5) Carga com k6: uploads concorrentes e job de lembretes. — *feito: `load/uploads.js` (k6) e `ReminderLoadTest`; a carga achou a conexão do banco presa durante a inspeção do arquivo (corrigido) e o pool pequeno demais (agora 20); números em `load/README.md`*
+- [x] **8.5** (1,5) Backup e restauração do Postgres local (`pg_dump`/restore), documentado. — *feito: `make backup` e `make restore-check` (confere tabelas, RLS, GRANTs, migrações e arquivos) + `docs/runbooks/backup-e-restauracao.md`*
+- [x] **8.6** (4) E2E no Playwright: criar solicitação → abrir o link em celular emulado → enviar → escritório vê completo → ZIP. — *feito: `e2e/flow-journey.mjs` (iPhone 13 e Pixel 7 emulados, ZIP e protocolo baixados)*
+- [x] **8.7** (1,5) Conta de demonstração com dados de exemplo. — *feito desde a semana 3 (`make demo`, idempotente); conferida na semana 8 e usada pelo `make onboarding-preview`*
+- [x] **8.8** (2,5) Onboarding: checklist de 3 passos e e-mails dos dias 0, 1, 3, 7 e 12 (no Mailpit). — *feito: V14, `OnboardingService`, cartão no painel "Hoje", e-mails pelo agendador (decididos na hora do envio) e opção "Dicas de início"; `make onboarding-preview`*
+- [x] **8.9** (2) Runbooks e plano de resposta a incidente (primeiras 24 horas). — *feito: `docs/runbooks/` (operação, backup, incidente); contatos e advogado ficam em colchetes até existirem*
+- [x] **8.10** (1,5) Conferir logs sem dados pessoais, segredos fora do git, e fechar o checklist da Fase A. — *feito: `LogHygieneIntegrationTest` (achou o e-mail do convidado vazando pela mensagem do SMTP, corrigido), gitleaks e Trivy limpos; checklist em `PLANO_DESENVOLVIMENTO.md` seção 9*
 
 **Pronto quando:** `make up`, `make check` e `make e2e` verdes de ponta a ponta e o checklist da Fase A (seção 9 do plano) completo.
 

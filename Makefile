@@ -1,4 +1,4 @@
-.PHONY: help up down logs reset-db backend fronts fronts-stop fronts-status front build test front-install front-build front-client landing leads check e2e measure demo secrets scan hooks
+.PHONY: help load load-reminders onboarding-preview backup restore-check up down logs reset-db backend fronts fronts-stop fronts-status front build test front-install front-build front-client landing leads check e2e measure demo secrets scan hooks
 
 help:
 	@echo "make up        sobe Postgres, Mailpit e o gateway Nginx (requer Docker em execucao)"
@@ -18,6 +18,11 @@ help:
 	@echo "make leads     lista quem entrou na lista de espera da landing"
 	@echo "make demo      cria um escritorio de demonstracao com clientes e pedidos em varios estados (demo@coleta.local)"
 	@echo "make measure   mede a pagina do cliente final com rede e CPU reduzidas (requer make up e backend)"
+	@echo "make load      carga com k6: clientes enviando arquivos ao mesmo tempo (backend com COLETA_RATE_LIMIT_ENABLED=false; veja load/README.md)"
+	@echo "make load-reminders  carga do job de lembretes (380 lembretes vencendo juntos)"
+	@echo "make onboarding-preview EMAIL=x DIA=7   ve o e-mail de onboarding do dia 0, 1, 3, 7 ou 12 no Mailpit"
+	@echo "make backup    copia o banco e os arquivos para backups/<data-hora>"
+	@echo "make restore-check   restaura o ultimo backup numa base de teste e confere (nao toca na base de verdade)"
 	@echo "make secrets   procura segredos no historico e nos arquivos (gitleaks via Docker)"
 	@echo "make scan      varre dependencias (Maven e npm) com Trivy via Docker; falha se houver HIGH/CRITICAL"
 	@echo "make hooks     ativa o hook de pre-commit do repositorio"
@@ -63,6 +68,23 @@ landing:
 leads:
 	docker compose exec -T postgres psql -U postgres -d coleta -c "select criado_em::date as dia, nome, email, whatsapp, tamanho_equipe as equipe, faixa_clientes as clientes, como_cobra, ferramenta, origem from lista_espera order by criado_em desc"
 
+# Carga (semana 8). O backend precisa estar de pe com COLETA_RATE_LIMIT_ENABLED=false (todos os clientes simulados saem do mesmo IP).
+# Perfil padrao: 8 clientes enviando ao mesmo tempo e 2 usuarios no painel; use VUS=25 para estresse.
+load:
+	docker run --rm -i -v "$(CURDIR)/load:/load" -e BASE_URL=$${BASE_URL:-http://host.docker.internal:8080} -e VUS=$${VUS:-8} -e CLIENTS=$${CLIENTS:-120} grafana/k6 run /load/uploads.js
+
+load-reminders:
+	mvn -f backend/pom.xml -B -ntp test -Dtest=ReminderLoadTest -Dcoleta.load.reminders=380
+
+onboarding-preview:
+	node tools/onboarding-preview.mjs $(EMAIL) $(DIA)
+
+backup:
+	node tools/db-backup.mjs backup
+
+restore-check:
+	node tools/db-backup.mjs verify
+
 measure:
 	cd frontend && npx ng build client-page
 	cd e2e && node measure-client-page.mjs
@@ -85,7 +107,7 @@ check:
 	$(MAKE) front-build
 
 e2e:
-	cd e2e && npm install --no-audit --no-fund && npx playwright install chromium && node flow.mjs && node flow-office.mjs && node flow-requests.mjs && node flow-reminders.mjs && node flow-lifecycle.mjs && node flow-billing.mjs && node flow-landing.mjs
+	cd e2e && npm install --no-audit --no-fund && npx playwright install chromium && node flow.mjs && node flow-office.mjs && node flow-requests.mjs && node flow-reminders.mjs && node flow-lifecycle.mjs && node flow-billing.mjs && node flow-landing.mjs && node flow-journey.mjs
 
 secrets:
 	docker run --rm -v "$(CURDIR):/repo" zricethezav/gitleaks:latest detect --source /repo --no-banner --redact

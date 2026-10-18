@@ -315,14 +315,14 @@ Aprovações do SES (saída do sandbox), da conta do gateway e do domínio levam
 ## 9. Checklists de "pronto"
 
 **Fase A — pronto localmente**
-- [ ] `make up`, `make check`, `make e2e` verdes de ponta a ponta
-- [ ] Testes de acesso cruzado verdes e rotas de arquivo revisadas à mão
-- [ ] Validações estruturais de arquivo (seção 4.9) cobertas por testes; aviso "sem antivírus" na interface e nos Termos
-- [ ] Retenção e exclusão testadas ponta a ponta
-- [ ] Limites por plano, trial e inadimplência verificados com o `FakeGateway`
-- [ ] Logs sem dados pessoais; segredos fora do git
-- [ ] Termos, Privacidade, DPA e suboperadores publicados no app; modelos revisados por contador
-- [ ] Backup/restauração local e runbooks documentados
+- [x] `make up`, `make check`, `make e2e` verdes de ponta a ponta
+- [x] Testes de acesso cruzado verdes e rotas de arquivo revisadas à mão
+- [x] Validações estruturais de arquivo (seção 4.9) cobertas por testes; aviso "sem antivírus" na interface e nos Termos
+- [x] Retenção e exclusão testadas ponta a ponta
+- [x] Limites por plano, trial e inadimplência verificados com o `FakeGateway`
+- [x] Logs sem dados pessoais; segredos fora do git
+- [~] Termos, Privacidade, DPA e suboperadores publicados no app (**como rascunho**); modelos revisados por contador *(falta a revisão do advogado e do contador, que é externa)*
+- [x] Backup/restauração local e runbooks documentados
 
 **Fase B — pronto para produção**
 - [ ] Nenhum bucket público; bloqueio de acesso público na conta; verificação diária

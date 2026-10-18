@@ -136,7 +136,8 @@
     "avisosDica": "O que o sistema manda para você. Escolha o que quer receber.",
     "avisarConclusao": "Avisar na hora quando um cliente terminar de enviar",
     "resumoDiario": "Receber um resumo às 8h, nos dias úteis, com o que pede atenção",
-    "avisosSalvos": "Preferências salvas."
+    "avisosSalvos": "Preferências salvas.",
+    "dicasInicio": "Dicas de início: e-mails nos primeiros dias de uso, com o próximo passo"
   },
   "setup2fa": {
     "titulo": "Ative a verificação em duas etapas",
@@ -604,7 +605,9 @@
     "baixarZip": "Baixar ZIP",
     "protocolo": "Protocolo (PDF)",
     "arquivosApagados": "Os arquivos desta solicitação foram apagados em {{ data }} pelo prazo de retenção. O protocolo e o histórico continuam disponíveis.",
-    "arquivosSeraoApagados": "Os arquivos serão apagados em {{ data }} pelo prazo de retenção. Baixe o ZIP antes, se precisar."
+    "arquivosSeraoApagados": "Os arquivos serão apagados em {{ data }} pelo prazo de retenção. Baixe o ZIP antes, se precisar.",
+    "semAntivirus": "Os arquivos dos clientes não passam por antivírus. Abra-os num computador protegido e com o antivírus atualizado.",
+    "semAntivirusLink": "Saiba mais"
   },
   "hoje": {
     "bomDia": "Bom dia, {{nome}}.",
@@ -628,16 +631,7 @@
     "venceEm1": "Vence em {{dias}} dia · {{feitos}} de {{total}}",
     "venceEmN": "Vence em {{dias}} dias · {{feitos}} de {{total}}",
     "boasVindasTitulo": "Vamos pedir o primeiro documento",
-    "boasVindasTexto": "Em três passos o seu cliente recebe um link e envia tudo pelo celular. O que faltar, o sistema cobra.",
-    "passo1": "Cadastre um cliente",
-    "passo1Texto": "Com e-mail ou WhatsApp de quem vai enviar. Dá para importar uma planilha.",
-    "passo1Acao": "Novo cliente",
-    "passo2": "Escolha um modelo",
-    "passo2Texto": "A biblioteca já traz IRPF, fechamento mensal, admissão e abertura de empresa.",
-    "passo2Acao": "Ver modelos",
-    "passo3": "Envie o link",
-    "passo3Texto": "Copie o link ou mande pelo WhatsApp com a mensagem pronta.",
-    "passo3Acao": "Nova solicitação"
+    "boasVindasTexto": "Em três passos o seu cliente recebe um link e envia tudo pelo celular. O que faltar, o sistema cobra."
   },
   "tema": {
     "claro": "Usar tema claro",
@@ -1084,6 +1078,29 @@
           "titulo": "Cópias de segurança e incidentes",
           "texto": "[Política de cópias de segurança, plano de resposta a incidentes e canal para relatar vulnerabilidades: a definir.]"
         }
+      }
+    }
+  },
+  "onboarding": {
+    "titulo": "Primeiros passos",
+    "progresso": "{{feitos}} de 3 feitos",
+    "dispensar": "Dispensar",
+    "feito": "Feito",
+    "passos": {
+      "CLIENTE": {
+        "titulo": "Cadastre um cliente com contato",
+        "texto": "Com e-mail ou WhatsApp de quem vai enviar. Dá para importar uma planilha.",
+        "acao": "Novo cliente"
+      },
+      "SOLICITACAO": {
+        "titulo": "Peça os documentos",
+        "texto": "Escolha um modelo (a biblioteca traz IRPF, fechamento mensal, admissão e abertura de empresa) e crie a solicitação.",
+        "acao": "Nova solicitação"
+      },
+      "ENVIO": {
+        "titulo": "Veja o cliente enviar",
+        "texto": "Mande o link pelo WhatsApp ou por e-mail. O cliente abre no celular, sem criar conta.",
+        "acao": "Ver solicitações"
       }
     }
   }

@@ -20,6 +20,9 @@ public interface OfficeUsers {
     /** Administradores: recebem o que nao pode ser silenciado (apagar arquivos, cancelamento). */
     List<UserContact> admins(EscritorioId escritorioId);
 
+    /** Administradores que querem as dicas dos primeiros dias de uso (checklist e e-mails de onboarding). */
+    List<UserContact> forOnboarding(EscritorioId escritorioId);
+
     Optional<UserContact> find(EscritorioId escritorioId, UUID userId);
 
     record UserContact(UUID id, String nome, String email) {

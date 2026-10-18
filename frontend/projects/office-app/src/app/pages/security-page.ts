@@ -82,6 +82,11 @@ import { PasswordInput } from '../shared/password-input';
                    (change)="alterarAviso('resumoDiario', $any($event.target).checked)" />
             {{ 'seguranca.resumoDiario' | transloco }}
           </label>
+          <label class="check--inline">
+            <input type="checkbox" [checked]="p.dicasInicio" [disabled]="salvandoAvisos()"
+                   (change)="alterarAviso('dicasInicio', $any($event.target).checked)" />
+            {{ 'seguranca.dicasInicio' | transloco }}
+          </label>
           @if (avisosSalvos()) {
             <p class="an-alert an-alert-success" role="status">{{ 'seguranca.avisosSalvos' | transloco }}</p>
           }

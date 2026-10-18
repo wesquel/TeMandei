@@ -121,6 +121,48 @@ class NoticeTexts {
                 text("office.summary.body", userName, lines.toString(), panelLink), null, Map.of());
     }
 
+    /** O que o e-mail de onboarding precisa saber: onde o escritorio esta e para onde levar. */
+    record Onboarding(String office, boolean[] done, int nextStep, long clients, long requests, long clientSends,
+                      Integer trialDaysLeft, String panelLink, String subscriptionLink, String settingsLink) {
+    }
+
+    /** E-mails dos dias 0, 1, 3, 7 e 12 depois do cadastro. Texto puro, com a lista dos 3 passos marcada como esta agora. */
+    EmailMessage onboarding(int step, String to, String userName, Onboarding o) {
+        StringBuilder checklist = new StringBuilder();
+        for (int i = 0; i < 3; i++) {
+            checklist.append(o.done()[i] ? " [x] " : " [ ] ").append(text("onboarding.step." + (i + 1))).append('\n');
+        }
+        String next = o.nextStep() == 0 ? "" : text("onboarding.next." + o.nextStep());
+        String subject;
+        String body;
+        switch (step) {
+            case 0 -> {
+                subject = text("onboarding.d0.subject");
+                body = text("onboarding.d0.body", userName, o.office(), checklist.toString(), o.panelLink());
+            }
+            case 1 -> {
+                subject = text("onboarding.d1.subject", next);
+                body = text("onboarding.d1.body", userName, next, checklist.toString(), o.panelLink());
+            }
+            case 3 -> {
+                subject = text("onboarding.d3.subject", next);
+                body = text("onboarding.d3.body", userName, next, checklist.toString(), o.panelLink());
+            }
+            case 7 -> {
+                subject = text("onboarding.d7.subject");
+                body = text("onboarding.d7.body", userName, o.clients(), o.requests(), o.clientSends(),
+                        o.trialDaysLeft() == null ? 0 : o.trialDaysLeft(), o.nextStep() == 0 ? "" : text("onboarding.d7.next", next),
+                        o.panelLink());
+            }
+            default -> {
+                int days = o.trialDaysLeft() == null ? 0 : o.trialDaysLeft();
+                subject = text("onboarding.d12.subject", days);
+                body = text("onboarding.d12.body", userName, days, o.subscriptionLink());
+            }
+        }
+        return new EmailMessage(to, subject, body + text("onboarding.footer", o.settingsLink()), null, Map.of());
+    }
+
     /** Ultimo passo da sequencia: o cliente nao respondeu nem depois de todos os lembretes. */
     EmailMessage silentClient(String to, String userName, String clientName, String requestTitle, LocalDate deadline,
                               String officeLink) {

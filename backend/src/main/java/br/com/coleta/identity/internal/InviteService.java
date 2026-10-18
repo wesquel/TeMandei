@@ -181,7 +181,8 @@ class InviteService {
             return true;
         } catch (MailException e) {
             // O convite existe e o link volta na resposta; o administrador pode reenviar.
-            LOG.warn("Nao foi possivel enviar o e-mail de convite: {}", e.getMessage());
+            // So a classe do erro: a mensagem do SMTP costuma trazer o endereco do destinatario, que e dado pessoal.
+            LOG.warn("Nao foi possivel enviar o e-mail de convite: {}", e.getClass().getSimpleName());
             return false;
         }
     }

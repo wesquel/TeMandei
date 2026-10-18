@@ -140,7 +140,9 @@ class ReminderFlowIntegrationTest extends PostgresTestBase {
     }
 
     private static List<EmailMessage> mailTo(String address) {
-        return RecordingEmailConfig.SENT.stream().filter(m -> m.to().equalsIgnoreCase(address)).toList();
+        // os e-mails de onboarding (boas-vindas e dicas) tem teste proprio (OnboardingIntegrationTest)
+        return RecordingEmailConfig.SENT.stream().filter(m -> m.to().equalsIgnoreCase(address))
+                .filter(m -> !m.textBody().contains("Dicas de início")).toList();
     }
 
     // ------------------------------------------------------------------ banco (papel do sistema, ignora o RLS)

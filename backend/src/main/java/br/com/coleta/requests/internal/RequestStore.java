@@ -255,6 +255,19 @@ class RequestStore {
         return params;
     }
 
+    /** Quanto o cliente final ja fez (enviou arquivo, respondeu ou marcou "nao se aplica"): o terceiro passo do onboarding. */
+    long clientActivityCount(UUID office) {
+        return jdbc.sql("""
+                        select count(*) from evento where escritorio_id = :e and ator = 'CLIENTE'
+                          and tipo in ('ARQUIVO_ENVIADO', 'RESPOSTA_ENVIADA', 'ITEM_NAO_SE_APLICA')""")
+                .param("e", office).query(Long.class).single();
+    }
+
+    Instant officeCreatedAt(UUID office) {
+        return jdbc.sql("select criado_em from escritorio where id = :id").param("id", office)
+                .query((rs, n) -> rs.getObject(1, OffsetDateTime.class).toInstant()).single();
+    }
+
     long countAll(UUID office) {
         return jdbc.sql("select count(*) from solicitacao where escritorio_id = :e").param("e", office)
                 .query(Long.class).single();
