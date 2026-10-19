@@ -1,4 +1,4 @@
-.PHONY: help load load-reminders onboarding-preview backup restore-check up down logs reset-db backend fronts fronts-stop fronts-status front build test front-install front-build front-client landing leads check e2e measure demo secrets scan hooks
+.PHONY: help load load-reminders onboarding-preview backup backup-agendar backup-desagendar backup-teste restore-check restore-office-teste up down logs reset-db backend fronts fronts-stop fronts-status front build test front-install front-build front-client landing leads check e2e measure demo secrets scan hooks
 
 help:
 	@echo "make up        sobe Postgres, Mailpit e o gateway Nginx (requer Docker em execucao)"
@@ -22,6 +22,10 @@ help:
 	@echo "make load-reminders  carga do job de lembretes (380 lembretes vencendo juntos)"
 	@echo "make onboarding-preview EMAIL=x DIA=7   ve o e-mail de onboarding do dia 0, 1, 3, 7 ou 12 no Mailpit"
 	@echo "make backup    copia o banco e os arquivos para backups/<data-hora>"
+	@echo "make backup-agendar   agenda o backup diario (02:00, com rotacao 7 diarios + 4 semanais); HORA=03:30 muda a hora, COPIA=D:/pasta tambem copia para fora da maquina"
+	@echo "make backup-desagendar   tira o agendamento do backup diario"
+	@echo "make backup-teste      ensaia a rotacao dos backups (nao precisa de Docker)"
+	@echo "make restore-office-teste   ensaio da volta de UM escritorio (exclui e restaura o de mais dados da base local)"
 	@echo "make restore-check   restaura o ultimo backup numa base de teste e confere (nao toca na base de verdade)"
 	@echo "make secrets   procura segredos no historico e nos arquivos (gitleaks via Docker)"
 	@echo "make scan      varre dependencias (Maven e npm) com Trivy via Docker; falha se houver HIGH/CRITICAL"
@@ -82,8 +86,20 @@ onboarding-preview:
 backup:
 	node tools/db-backup.mjs backup
 
+backup-agendar:
+	node tools/db-backup.mjs agendar --hora $(or $(HORA),02:00) $(if $(COPIA),--copiar-para "$(COPIA)")
+
+backup-desagendar:
+	node tools/db-backup.mjs agendar --remover
+
+backup-teste:
+	node tools/check-rotation.mjs
+
 restore-check:
 	node tools/db-backup.mjs verify
+
+restore-office-teste:
+	node tools/check-restore-office.mjs
 
 measure:
 	cd frontend && npx ng build client-page

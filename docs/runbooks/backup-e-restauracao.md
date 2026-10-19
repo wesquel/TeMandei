@@ -21,10 +21,29 @@ contrário, banco novo e arquivos velhos, deixaria linhas apontando para arquivo
 make backup           # node tools/db-backup.mjs backup
 ```
 
-Para rodar todo dia, agende o comando no Agendador de Tarefas do Windows (ou `cron`) com a pasta do repositório como diretório
-de trabalho. Sugestão: 1 por dia, guardar os 7 últimos diários e 4 semanais, e **copiar para fora desta máquina** (disco externo
-ou armazenamento em nuvem com criptografia): um backup na mesma máquina não protege da perda da máquina. Os backups têm dados de
-clientes finais; trate-os como tal (senha no disco, acesso restrito) e apague os antigos.
+### Todo dia, sozinho
+
+```
+make backup-agendar               # agenda às 02:00 (HORA=03:30 muda a hora)
+make backup-desagendar            # tira o agendamento
+```
+
+No Windows cria a tarefa "Coleta backup diario" no Agendador de Tarefas; em outros sistemas imprime a linha do `crontab`. A tarefa
+roda `backup --rotacionar`: faz o backup e **apaga os antigos**, ficando com os **7 mais recentes e 1 por semana nas 4 semanas
+seguintes** (`make backup-teste` ensaia essa regra). O resultado de cada execução vai para `backups/agendado.log`. **O Docker precisa
+estar ligado** na hora agendada: se não estiver, o backup daquele dia falha e o log diz (confira o log de vez em quando).
+
+### Para fora desta máquina
+
+Um backup na mesma máquina não protege da perda da máquina. Aponte uma pasta que seja sincronizada ou um disco externo:
+
+```
+node tools/db-backup.mjs backup --rotacionar --copiar-para "D:\copias-coleta"
+```
+
+(para a tarefa diária: `make backup-agendar COPIA=D:/copias-coleta`; a cópia **não é rotacionada**, apague as velhas à mão). Se
+a pasta for sincronizada com a nuvem, use uma conta com verificação em duas etapas. Os backups têm dados de clientes finais; trate-os como
+tal (senha no disco, acesso restrito, apague os antigos). `--conferir` roda a restauração de conferência logo depois do backup.
 
 ## Conferir que o backup serve (não toca na base de verdade)
 
@@ -55,12 +74,21 @@ restaure como acima.
 ## Recuperar um único escritório (exclusão por engano)
 
 Cancelar um escritório dá 30 dias de arrependimento (Configurações, "Reativar"). **Depois da exclusão definitiva só o backup
-resolve**, e não há ferramenta pronta para restaurar um escritório só:
+resolve.** A ferramenta devolve **um escritório só**, sem mexer nos outros:
 
-1. `node tools/db-backup.mjs restore backups/<data-hora>` (cria `coleta_restore`, sem tocar na base viva).
-2. Com o contador e o advogado de acordo, copie as linhas do escritório (todas as tabelas com `escritorio_id`) e os arquivos
-   correspondentes (chaves em `arquivo.chave`) para a base viva. Faça num ambiente de teste primeiro.
-3. Registre o que foi feito na trilha de incidentes (`docs/runbooks/resposta-a-incidente.md`).
+1. **Simule** (não altera nada): `node tools/db-backup.mjs restore-office <id-do-escritório | e-mail de um usuário dele> [backups/<data-hora>]`.
+   Ela restaura o backup numa base temporária e mostra, tabela a tabela, quantas linhas o escritório tem no backup e na base viva. Sem
+   a pasta, usa o backup mais recente.
+2. Com o contador e o advogado de acordo (e o dono do escritório sabendo que **o que foi criado depois do backup se perde**), pare o
+   backend e **aplique**: o mesmo comando com `--aplicar`. Ele faz um backup de segurança da base viva, apaga as linhas atuais do
+   escritório e copia as do backup **numa única transação** (se algo falhar, nada muda), e devolve os arquivos enviados a
+   `backend/data/files` a partir de `arquivos.tar.gz`.
+3. As sessões não voltam (as pessoas entram de novo). Suba o backend, entre com uma conta do escritório e abra uma solicitação com arquivo.
+4. Registre o que foi feito na trilha de incidentes (`docs/runbooks/resposta-a-incidente.md`).
+
+`make restore-office-teste` ensaia tudo isso na base local (exclui o escritório com mais dados, restaura e confere que voltou igual e
+que os outros não mudaram). Se o backup for **mais antigo** que a base viva, colunas novas ficam no valor padrão; se a coluna nova for
+obrigatória sem padrão, a transação falha e nada muda: restaure num ambiente de teste e migre antes.
 
 ## Fase B
 

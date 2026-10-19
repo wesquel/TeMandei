@@ -94,8 +94,9 @@ Sem decisões em aberto neste bloco: pode ser implementado quando for a vez.
 ## 2. Pendências de produto antes de um piloto real
 
 - **Revisão externa:** advogado nos textos legais (hoje rascunho) e contador nos modelos; preços e limites dos planos são provisórios.
-- **Backup agendado:** `make backup` existe, mas ninguém o roda sozinho; a cópia para fora da máquina é manual; restaurar **um único
-  escritório** não tem ferramenta pronta (`docs/runbooks/backup-e-restauracao.md`).
+- ~~**Backup agendado**~~ — feito: `make backup-agendar` (Agendador de Tarefas, rotação 7 diários + 4 semanais, `COPIA=` para fora da
+  máquina) e `restore-office` (devolve um escritório só, com simulação, transação única e arquivos). **Falta você rodar `make backup-agendar`
+  uma vez** (não instalei a tarefa na sua máquina) e escolher o destino da cópia externa. Runbook: `docs/runbooks/backup-e-restauracao.md`.
 - **HEIC em iPhone de verdade:** só a assinatura do arquivo e o fluxo emulado foram testados.
 - ~~**Troca de e-mail pela tela**~~ — feito (Minha conta, V17).
 - **Plano de incidente:** preencher contatos, advogado e encarregado (hoje entre colchetes) e ensaiar o cenário "link vazado".
