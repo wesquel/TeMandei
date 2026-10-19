@@ -1,10 +1,14 @@
 package br.com.coleta.shared.web;
 
+import java.sql.SQLException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
@@ -20,6 +24,28 @@ import org.springframework.web.multipart.support.MissingServletRequestPartExcept
 @RestControllerAdvice
 @Order(Ordered.HIGHEST_PRECEDENCE)
 class SharedExceptionAdvice {
+
+    private static final Logger LOG = LoggerFactory.getLogger(SharedExceptionAdvice.class);
+
+    /**
+     * Erro de banco que ninguem tratou: responde 500 e registra SO a classe do erro e o SQLState. A mensagem do Postgres traz
+     * valores de linha ("Detail: Key (email)=(fulano@x.com) already exists"), e um rastro completo os levaria para o log.
+     */
+    @ExceptionHandler({DataAccessException.class, SQLException.class})
+    ResponseEntity<ProblemDetail> handleDatabase(Exception e) {
+        Throwable root = e;
+        String sqlState = null;
+        for (Throwable t = e; t != null; t = t.getCause()) {
+            root = t;
+            if (t instanceof SQLException sql && sql.getSQLState() != null) {
+                sqlState = sql.getSQLState();
+            }
+        }
+        LOG.error("Erro de banco de dados nao tratado: {} (causa: {}, SQLState {}). A mensagem do banco fica fora do log porque traz valores de linha.",
+                e.getClass().getSimpleName(), root.getClass().getSimpleName(), sqlState);
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(
+                problem(HttpStatus.INTERNAL_SERVER_ERROR, "ERRO_INTERNO", "Algo deu errado do nosso lado. Tente de novo em instantes."));
+    }
 
     @ExceptionHandler(ApiException.class)
     ResponseEntity<ProblemDetail> handleApi(ApiException e) {

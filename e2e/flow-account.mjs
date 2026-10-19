@@ -84,6 +84,26 @@ await admin.reload();
 await admin.getByRole('heading', { name: /(Bom dia|Boa tarde|Boa noite), Cris./ }).waitFor();
 check('depois de confirmar, o aviso some do painel', (await admin.locator('[data-email-pendente]').count()) === 0);
 
+// ------------------------------------------------------------------ "Dispensar" o checklist vale na conta, não só no navegador
+// o checklist só aparece depois do primeiro cliente (antes disso a tela inicial é a de boas-vindas)
+await admin.evaluate(async () => {
+  const xsrf = decodeURIComponent(document.cookie.split('; ').find((c) => c.startsWith('XSRF-TOKEN='))?.split('=')[1] ?? '');
+  await fetch('/api/clientes', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': xsrf },
+    body: JSON.stringify({ nome: 'Cliente do checklist', etiquetas: [], contatos: [{ nome: 'Rita', email: 'rita-checklist@teste.com' }] }) });
+});
+await admin.goto(BASE + '/hoje');
+await admin.locator('[data-onboarding]').waitFor();
+await admin.locator('[data-onboarding]').getByRole('button', { name: 'Dispensar' }).click();
+check('"Dispensar" esconde o checklist', (await admin.locator('[data-onboarding]').count()) === 0);
+await admin.waitForTimeout(600);
+const otherBrowser = await newPage(); // contexto novo: não tem o localStorage do outro
+await loginVia(otherBrowser, adminEmail, password);
+await otherBrowser.getByRole('heading', { name: /(Bom dia|Boa tarde|Boa noite), Cris./ }).waitFor();
+await otherBrowser.waitForLoadState('networkidle');
+check('em outro navegador o checklist continua dispensado (a escolha ficou na conta)', (await otherBrowser.locator('[data-onboarding]').count()) === 0);
+await otherBrowser.getByRole('button', { name: 'Sair' }).click(); // sai de novo para não mexer na lista de aparelhos que o fluxo confere depois
+await otherBrowser.waitForURL(/\/entrar/);
+
 // ------------------------------------------------------------------ esqueci a senha
 await admin.getByRole('button', { name: 'Sair' }).click();
 await admin.waitForURL(/\/entrar/);

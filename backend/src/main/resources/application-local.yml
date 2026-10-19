@@ -24,6 +24,7 @@ coleta:
       auto-deliver: true   # o job entrega sozinho a fila do gateway de mentira
   operator:
     token: operador-local-so-para-desenvolvimento
+    email: operador@coleta.local   # recebe o aviso de cada pessoa nova na lista de espera (Mailpit)
   requests:
     # SEGREDO SOMENTE PARA DESENVOLVIMENTO LOCAL (minimo 32 caracteres): deriva o token dos links dos clientes.
     link-secret: segredo-local-so-para-desenvolvimento-dos-links-0123456789

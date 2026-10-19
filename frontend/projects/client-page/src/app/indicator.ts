@@ -32,7 +32,9 @@ interface BlockView {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Icon],
   template: `
-    <button type="button" class="steps-indicator" aria-haspopup="dialog" aria-label="Ver todas as etapas" (click)="session.openSheet()">
+    <button type="button" class="steps-indicator" aria-haspopup="dialog" (click)="session.openSheet()">
+      <!-- o nome acessível começa pela ação e inclui o texto visível (WCAG 2.5.3, "rótulo no nome") -->
+      <span class="sr-only">Ver todas as etapas. </span>
       <span class="steps-indicator__blocks">
         @for (block of blocks(); track block.key) {
           <span class="block" [class.block--on]="block.active" [attr.data-block]="block.key" [attr.aria-current]="block.active ? 'step' : null">

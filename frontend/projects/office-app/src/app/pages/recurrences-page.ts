@@ -4,6 +4,7 @@ import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { ApiError } from '../core/api-error';
 import { ClientsApi, ModeloResumo, Recorrencia, RecurrencesApi, TemplatesApi } from '../core/api';
 import { Dialog } from '../shared/dialog';
+import { ModelCombobox } from '../shared/model-combobox';
 
 /** Formulário em edição: `id` nulo = recorrência nova. */
 interface Edicao {
@@ -22,7 +23,7 @@ interface Edicao {
  */
 @Component({
   selector: 'app-recurrences-page',
-  imports: [TranslocoPipe, Icon, Dialog],
+  imports: [TranslocoPipe, Icon, Dialog, ModelCombobox],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="page">
@@ -100,21 +101,16 @@ interface Edicao {
             </div>
             <div class="an-field">
               <label class="an-field-label" for="rec-modelo">{{ 'recorrencias.modelo' | transloco }}</label>
-              <select id="rec-modelo" class="an-input" [value]="e.modeloId" (change)="mudar('modeloId', $any($event.target).value)">
-                <option value="">{{ 'recorrencias.escolhaModelo' | transloco }}</option>
-                @if (proprios().length > 0) {
-                  <optgroup [label]="'solicitacaoNova.meusModelos' | transloco">
-                    @for (m of proprios(); track m.id) {
-                      <option [value]="m.id" [selected]="m.id === e.modeloId">{{ m.nome }}</option>
-                    }
-                  </optgroup>
-                }
-                <optgroup [label]="'solicitacaoNova.biblioteca' | transloco">
-                  @for (m of biblioteca(); track m.id) {
-                    <option [value]="m.id" [selected]="m.id === e.modeloId">{{ m.nome }}</option>
-                  }
-                </optgroup>
-              </select>
+              <app-model-combobox
+                inputId="rec-modelo"
+                [rotuloAria]="'recorrencias.modelo' | transloco"
+                [placeholder]="'recorrencias.escolhaModelo' | transloco"
+                [proprios]="proprios()"
+                [biblioteca]="biblioteca()"
+                [selecionadoId]="e.modeloId"
+                (escolher)="mudar('modeloId', $event)"
+                (limpar)="mudar('modeloId', '')"
+              />
             </div>
             <div class="an-field">
               <label class="an-field-label" for="rec-etiqueta">{{ 'recorrencias.etiqueta' | transloco }}</label>

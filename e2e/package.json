@@ -2,6 +2,11 @@
   "name": "coleta-e2e",
   "private": true,
   "type": "module",
-  "scripts": { "test": "node flow.mjs" },
-  "devDependencies": { "playwright": "^1.64.0" }
+  "scripts": {
+    "test": "node flow.mjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.0",
+    "playwright": "^1.64.0"
+  }
 }

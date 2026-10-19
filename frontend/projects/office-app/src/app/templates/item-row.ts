@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, effect, inject, input, output, signal } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { Icon } from '@design/icon';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
@@ -189,6 +189,7 @@ const SUGESTOES_OPCOES = ['modelos.opcaoSugestao1', 'modelos.opcaoSugestao2', 'm
 export class ItemRow {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly i18n = inject(TranslocoService);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   readonly form = input.required<ItemForm>();
   readonly indice = input.required<number>();
@@ -212,6 +213,14 @@ export class ItemRow {
   protected readonly menuAberto = signal(false);
   protected readonly arrastavel = signal(false);
   protected readonly soltando = signal(false);
+
+  constructor() {
+    // Mudança feita de fora (o pai marca vários como opcionais, por exemplo) também atualiza os selos da linha.
+    effect((onCleanup) => {
+      const subscription = this.form().valueChanges.subscribe(() => this.cdr.markForCheck());
+      onCleanup(() => subscription.unsubscribe());
+    });
+  }
 
   /** Abre "Mais opções" (por exemplo, para mostrar um campo com problema). */
   expandir(): void {

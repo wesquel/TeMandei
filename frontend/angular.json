@@ -118,6 +118,17 @@
             ],
             "proxyConfig": "projects/office-app/proxy.conf.json"
           }
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "tsConfig": "projects/office-app/tsconfig.spec.json",
+            "runner": "vitest",
+            "buildTarget": "office-app:build:development",
+            "include": [
+              "projects/office-app/src/**/*.spec.ts"
+            ]
+          }
         }
       }
     },
@@ -182,7 +193,13 @@
               "shared/design/anil/extensions.css",
               "projects/client-page/src/styles.scss"
             ],
-            "baseHref": "/r/"
+            "baseHref": "/r/",
+            "fileReplacements": [
+              {
+                "replace": "shared/design/icons.ts",
+                "with": "shared/design/icons.client.ts"
+              }
+            ]
           },
           "configurations": {
             "production": {

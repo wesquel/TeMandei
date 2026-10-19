@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } 
 import { RouterLink } from '@angular/router';
 import { Icon } from '@design/icon';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { ClientsApi, Hoje, ItemHoje, Onboarding, OnboardingApi, RequestsApi } from '../core/api';
+import { ClientsApi, Hoje, ItemHoje, NoticePreferencesApi, Onboarding, OnboardingApi, PreferenciasAvisos, RequestsApi } from '../core/api';
 import { AuthService } from '../core/auth.service';
 import { iniciais } from '../shared/formato';
 import { OnboardingSteps } from '../shared/onboarding-steps';
@@ -128,6 +128,7 @@ export class HomePage implements OnInit {
   private readonly requests = inject(RequestsApi);
   private readonly clients = inject(ClientsApi);
   private readonly onboardingApi = inject(OnboardingApi);
+  private readonly noticesApi = inject(NoticePreferencesApi);
   private readonly i18n = inject(TranslocoService);
 
   protected readonly semDoisFatores = signal(false);
@@ -136,8 +137,9 @@ export class HomePage implements OnInit {
   protected readonly totalClientes = signal(0);
   protected readonly onboarding = signal<Onboarding | null>(null);
   private readonly dispensado = signal(HomePage.lerDispensado());
+  private readonly avisos = signal<PreferenciasAvisos | null>(null);
   protected readonly feitos = computed(() => this.onboarding()?.passos.filter((p) => p.feito).length ?? 0);
-  /** O checklist aparece enquanto faltar passo e a pessoa não o dispensou (a preferência fica só neste navegador). */
+  /** O checklist aparece enquanto faltar passo e a pessoa não o dispensou (a preferência fica na conta, não no navegador). */
   protected readonly mostrarChecklist = computed(() => {
     const o = this.onboarding();
     return o && !o.completo && !this.dispensado() ? o : null;
@@ -170,15 +172,22 @@ export class HomePage implements OnInit {
       this.semDoisFatores.set(false);
     }
     try {
-      const [hoje, clientes, onboarding] = await Promise.all([
+      const [hoje, clientes, onboarding, avisos] = await Promise.all([
         this.requests.today(),
         this.clients.list({ tamanho: 1 }),
         // O checklist é só um guia: se a consulta falhar, o painel segue sem ele.
         this.onboardingApi.get().catch(() => null),
+        this.noticesApi.get().catch(() => null),
       ]);
       this.hoje.set(hoje);
       this.totalClientes.set(clientes.total);
       this.onboarding.set(onboarding);
+      this.avisos.set(avisos);
+      if (avisos?.checklistDispensado) {
+        this.dispensado.set(true);
+      } else if (avisos && this.dispensado()) {
+        void this.guardarDispensado(avisos); // quem dispensou antes, só neste navegador, passa a valer na conta
+      }
     } catch {
       // Sem dados o painel mostra o estado inicial; as outras telas mostram o erro de verdade.
     } finally {
@@ -200,6 +209,19 @@ export class HomePage implements OnInit {
       localStorage.setItem('coleta.onboarding.dispensado', '1');
     } catch {
       // Sem armazenamento, o checklist só volta na próxima visita.
+    }
+    const avisos = this.avisos();
+    if (avisos) {
+      void this.guardarDispensado(avisos);
+    }
+  }
+
+  /** Grava na conta (sem mexer nas outras preferências: elas vão como estão). Se falhar, vale ao menos neste navegador. */
+  private async guardarDispensado(avisos: PreferenciasAvisos): Promise<void> {
+    try {
+      this.avisos.set(await this.noticesApi.save({ ...avisos, checklistDispensado: true }));
+    } catch {
+      // o checklist já sumiu da tela; só não ficou gravado na conta
     }
   }
 

@@ -2,8 +2,17 @@ package br.com.coleta.identity.internal;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.sql.Connection;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 import br.com.coleta.support.ApiClient;
 import br.com.coleta.support.PostgresTestBase;
@@ -110,6 +119,49 @@ class UserDeactivationIntegrationTest extends PostgresTestBase {
         assertThat(member.api().post("/api/usuarios/" + adminId + "/desativar", null).status()).isEqualTo(403);
         assertThat(member.api().post("/api/usuarios/" + member.id() + "/desativar", null).status()).isEqualTo(403);
         assertThat(office.api().get("/api/auth/me").status()).isEqualTo(200);
+    }
+
+    private long activeAdmins(String someMemberEmail) throws SQLException {
+        try (Connection db = connectAs("coleta_system", SYSTEM_PASSWORD); Statement s = db.createStatement();
+             ResultSet rows = s.executeQuery("select count(*) from usuario where papel = 'ADMIN' and desativado_em is null and escritorio_id = "
+                     + "(select escritorio_id from usuario where lower(email) = lower('" + someMemberEmail + "'))")) {
+            rows.next();
+            return rows.getLong(1);
+        }
+    }
+
+    /** O guarda do "ultimo administrador ativo" so e alcancavel quando dois administradores se desativam ao mesmo tempo. */
+    @Test
+    void twoAdministratorsDeactivatingEachOtherAtTheSameTimeNeverLeaveTheOfficeWithoutOne() throws Exception {
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            for (int round = 0; round < 6; round++) {
+                Office office = TestOffices.newOffice(port);
+                assertThat(office.api().post("/api/assinatura/plano", Map.of("plano", "PROFISSIONAL")).status()).isEqualTo(200);
+                Member second = addMember(office, "ADMIN");
+                String firstId = office.api().get("/api/auth/me").body().path("usuario").path("id").asString("");
+                CountDownLatch go = new CountDownLatch(1);
+                Future<Integer> firstOnSecond = pool.submit(() -> {
+                    go.await();
+                    return office.api().post("/api/usuarios/" + second.id() + "/desativar", null).status();
+                });
+                Future<ApiClient.Response> secondOnFirst = pool.submit(() -> {
+                    go.await();
+                    return second.api().post("/api/usuarios/" + firstId + "/desativar", null);
+                });
+                go.countDown();
+                int a = firstOnSecond.get();
+                ApiClient.Response b = secondOnFirst.get();
+
+                assertThat(List.of(a, b.status())).as("round " + round + ": nunca os dois dão certo").isNotEqualTo(List.of(204, 204));
+                assertThat(activeAdmins(office.email())).as("round " + round + ": sobra pelo menos um administrador").isGreaterThanOrEqualTo(1);
+                if (b.status() == 409) {
+                    assertThat(b.text("code")).isEqualTo("ULTIMO_ADMINISTRADOR");
+                }
+            }
+        } finally {
+            pool.shutdownNow();
+        }
     }
 
     @Test

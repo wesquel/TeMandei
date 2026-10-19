@@ -22,9 +22,15 @@ import br.com.coleta.shared.tenant.TenantContext;
 @RequestMapping("/api/conta/notificacoes")
 class NotificationPreferencesController {
 
-    /** {@code dicasInicio}: omitido = nao muda (clientes antigos nao conhecem o campo). */
-    record Preferences(@NotNull Boolean avisarConclusao, @NotNull Boolean resumoDiario, Boolean dicasInicio) {
+    /**
+     * {@code dicasInicio} e {@code checklistDispensado}: omitidos = nao mudam (clientes antigos nao conhecem os campos).
+     * {@code checklistDispensado} so esconde o checklist da tela inicial; {@code dicasInicio} e o que liga os e-mails de onboarding.
+     */
+    record Preferences(@NotNull Boolean avisarConclusao, @NotNull Boolean resumoDiario, Boolean dicasInicio, Boolean checklistDispensado) {
     }
+
+    private static final String SELECT = "select avisar_conclusao, resumo_diario, dicas_inicio, checklist_dispensado from usuario "
+            + "where id = :id and escritorio_id = :e";
 
     private final JdbcClient jdbc;
     private final TransactionTemplate tx;
@@ -37,10 +43,9 @@ class NotificationPreferencesController {
     @GetMapping
     Preferences get(@AuthenticationPrincipal AuthenticatedUser user) {
         return inOffice(user, () -> tx.execute(status -> jdbc
-                .sql("select avisar_conclusao, resumo_diario, dicas_inicio from usuario where id = :id and escritorio_id = :e")
+                .sql(SELECT)
                 .param("id", user.userId()).param("e", user.escritorioId())
-                .query((rs, n) -> new Preferences(rs.getBoolean("avisar_conclusao"), rs.getBoolean("resumo_diario"),
-                        rs.getBoolean("dicas_inicio")))
+                .query(NotificationPreferencesController::row)
                 .single()));
     }
 
@@ -48,17 +53,23 @@ class NotificationPreferencesController {
     Preferences update(@AuthenticationPrincipal AuthenticatedUser user, @Valid @RequestBody Preferences input) {
         return inOffice(user, () -> tx.execute(status -> {
             jdbc.sql("""
-                            update usuario set avisar_conclusao = :a, resumo_diario = :r, dicas_inicio = coalesce(:d, dicas_inicio)
+                            update usuario set avisar_conclusao = :a, resumo_diario = :r, dicas_inicio = coalesce(:d, dicas_inicio),
+                                               checklist_dispensado = coalesce(:c, checklist_dispensado)
                             where id = :id and escritorio_id = :e""")
                     .param("a", input.avisarConclusao()).param("r", input.resumoDiario())
                     .param("d", input.dicasInicio(), java.sql.Types.BOOLEAN)
+                    .param("c", input.checklistDispensado(), java.sql.Types.BOOLEAN)
                     .param("id", user.userId()).param("e", user.escritorioId()).update();
-            return jdbc.sql("select avisar_conclusao, resumo_diario, dicas_inicio from usuario where id = :id and escritorio_id = :e")
+            return jdbc.sql(SELECT)
                     .param("id", user.userId()).param("e", user.escritorioId())
-                    .query((rs, n) -> new Preferences(rs.getBoolean("avisar_conclusao"), rs.getBoolean("resumo_diario"),
-                            rs.getBoolean("dicas_inicio")))
+                    .query(NotificationPreferencesController::row)
                     .single();
         }));
+    }
+
+    private static Preferences row(java.sql.ResultSet rs, int n) throws java.sql.SQLException {
+        return new Preferences(rs.getBoolean("avisar_conclusao"), rs.getBoolean("resumo_diario"), rs.getBoolean("dicas_inicio"),
+                rs.getBoolean("checklist_dispensado"));
     }
 
     private static <T> T inOffice(AuthenticatedUser user, java.util.function.Supplier<T> action) {

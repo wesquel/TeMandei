@@ -52,6 +52,13 @@ function insideBusinessHours() {
   return !['Sat', 'Sun'].includes(weekday) && hour >= 8 && hour < 20;
 }
 
+/** O modelo é um campo que lista e busca: digita parte do nome e toca na opção. */
+async function pickModel(page, name, input = '#modelo') {
+  await page.locator(input).click();
+  await page.locator(input).fill(name);
+  await page.locator('.combo__option', { hasText: name }).first().click();
+}
+
 const browser = await chromium.launch();
 const errors = [];
 const admin = await (await browser.newContext({ viewport: { width: 1200, height: 900 } })).newPage();
@@ -149,7 +156,7 @@ await admin.goto(BASE + '/solicitacoes/nova');
 await admin.locator('#cliente').click();
 await admin.getByRole('option', { name: 'Mercado Lembrete' }).click();
 await admin.locator('#contato').waitFor();
-await admin.locator('#modelo').selectOption(template.body.id);
+await pickModel(admin, 'Fechamento de teste');
 const reminderBox = admin.getByLabel('Enviar lembretes automáticos por e-mail');
 check('a opção de lembretes automáticos vem marcada ao criar', await reminderBox.isChecked());
 await reminderBox.uncheck();
@@ -184,7 +191,7 @@ await dialog.waitFor();
 await dialog.getByRole('button', { name: 'Criar recorrência' }).click();
 check('criar sem escolher o modelo é recusado com mensagem', await eventually(() => dialog.locator('.an-alert-danger').innerText().catch(() => ''), (t) => t.includes('Escolha o modelo')));
 await dialog.getByLabel('Nome (opcional)').fill('Fechamento mensal');
-await dialog.getByLabel('Modelo').selectOption({ label: 'Fechamento de teste' });
+await pickModel(admin, 'Fechamento de teste', '#rec-modelo');
 await dialog.getByLabel('Dia do mês').fill('28');
 await dialog.getByLabel('Prazo (dias)').fill('7');
 await dialog.getByRole('button', { name: 'Criar recorrência' }).click();

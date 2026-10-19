@@ -5,12 +5,13 @@ import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { ApiError } from '../core/api-error';
 import { Cliente, ClienteResumo, ClientsApi, ItemModelo, Modelo, ModeloResumo, RequestsApi, SolicitacaoComLink, TemplatesApi } from '../core/api';
 import { Combobox, OpcaoCombo } from '../shared/combobox';
+import { ModelCombobox } from '../shared/model-combobox';
 import { formatarTelefone } from '../shared/phone';
 
 /** Nova solicitação: cliente, contato, modelo e prazo. Ao criar, mostra o link para copiar ou mandar pelo WhatsApp. */
 @Component({
   selector: 'app-request-new-page',
-  imports: [RouterLink, TranslocoPipe, Icon, Combobox],
+  imports: [RouterLink, TranslocoPipe, Icon, Combobox, ModelCombobox],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="page">
@@ -92,21 +93,16 @@ import { formatarTelefone } from '../shared/phone';
 
           <div class="an-field">
             <label class="an-field-label" for="modelo">{{ 'solicitacaoNova.modelo' | transloco }}</label>
-            <select id="modelo" class="an-input" (change)="escolherModelo($any($event.target).value)">
-              <option value="" [selected]="!modeloId()">{{ 'solicitacaoNova.escolhaModelo' | transloco }}</option>
-              @if (proprios().length > 0) {
-                <optgroup [label]="'solicitacaoNova.meusModelos' | transloco">
-                  @for (m of proprios(); track m.id) {
-                    <option [value]="m.id" [selected]="modeloId() === m.id">{{ m.nome }} ({{ m.totalItens }})</option>
-                  }
-                </optgroup>
-              }
-              <optgroup [label]="'solicitacaoNova.biblioteca' | transloco">
-                @for (m of biblioteca(); track m.id) {
-                  <option [value]="m.id" [selected]="modeloId() === m.id">{{ m.nome }} ({{ m.totalItens }})</option>
-                }
-              </optgroup>
-            </select>
+            <app-model-combobox
+              inputId="modelo"
+              [rotuloAria]="'solicitacaoNova.modelo' | transloco"
+              [placeholder]="'solicitacaoNova.escolhaModelo' | transloco"
+              [proprios]="proprios()"
+              [biblioteca]="biblioteca()"
+              [selecionadoId]="modeloId()"
+              (escolher)="escolherModelo($event)"
+              (limpar)="escolherModelo('')"
+            />
             @if (modelo(); as m) {
               <span class="an-field-hint">{{ 'solicitacaoNova.prazoPadrao' | transloco: { dias: m.prazoPadraoDias } }}</span>
             }

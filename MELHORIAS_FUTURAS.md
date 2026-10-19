@@ -103,18 +103,30 @@ Sem decisões em aberto neste bloco: pode ser implementado quando for a vez.
 
 ## 3. Pequenas lacunas conhecidas
 
-- E-mail ao operador quando alguém entra na lista de espera; texto de LGPD no formulário da landing.
-- "Dispensar" o checklist de onboarding vale só para aquele navegador; o onboarding só vai aos administradores que existiam quando a
-  mensagem entrou na fila.
-- O pacote da `client-page` cresceu ~4 KB com os ícones: dá para separar os ícones do pacote.
-- Rastros de exceção de erro de banco podem trazer valores de linha no log (documentado, não mitigado).
-- O combobox (campo único que lista e busca) cobre cliente e etiqueta; os selects de modelo e de recorrência ainda são nativos.
-- A proteção do "último administrador ativo" ao desativar usuário não tem teste (só alcançável pelo próprio administrador, que já é barrado).
-- Imagem de pré-visualização para compartilhar links (WhatsApp, redes): depende do endereço público definitivo.
+Feitas em 19/10/2026 (exceto a última):
+
+- ~~E-mail ao operador na lista de espera; texto de LGPD no formulário da landing~~ — `coleta.operator.email` (cada pessoa NOVA avisa o
+  operador; repetida e robô não) e aviso de LGPD ao lado do consentimento, com link para a política.
+- ~~"Dispensar" o checklist só no navegador~~ — agora fica na conta (`usuario.checklist_dispensado`, V19; quem já tinha dispensado no
+  navegador é migrado sozinho). **O onboarding só chegar a quem já era administrador na hora** ficou **por decisão**: o administrador que
+  entra depois recebe os passos seguintes (a avaliação é feita a cada passo), não a sequência inteira desde o dia 0.
+- ~~Ícones no pacote da `client-page`~~ — `icons.client.ts` gerado só com os 36 ícones que ela cita (o `angular.json` troca `icons.ts` por ele
+  no build dela): 287 kB → 250 kB sem compressão (74,5 → 68 kB transferidos).
+- ~~Rastros de exceção de erro de banco com valores de linha~~ — o `SharedExceptionAdvice` responde 500 genérico e registra só a classe,
+  a causa e o SQLState (teste `DatabaseErrorLoggingTest`). Erros de banco dentro dos jobs já só registravam a classe.
+- ~~Combobox só em cliente e etiqueta~~ — modelo (nova solicitação, recorrência e "copiar um modelo") agora usa `app-model-combobox`. Os
+  selects restantes (contato, fuso, retenção, horários, situação, papel) têm poucas opções e ficam nativos de propósito.
+- ~~Proteção do "último administrador ativo" sem teste~~ — era alcançável (dois administradores se desativando ao mesmo tempo, sem trava).
+  `countActiveAdmins` agora trava as linhas (`FOR UPDATE`) e há teste de concorrência (6 rodadas).
+- **Falta:** imagem de pré-visualização para compartilhar links (WhatsApp, redes): depende do endereço público definitivo.
 
 ## 4. Qualidade que ainda não foi coberta
 
-- Testes de componente do Angular (hoje só e2e).
-- Auditoria de acessibilidade com leitor de tela de verdade (NVDA/VoiceOver); o padrão ARIA foi seguido, mas não testado com eles.
+- ~~Testes de componente do Angular~~ — feito: Vitest + jsdom (`make front-test`, dentro do `make check`), 48 testes em 8 arquivos
+  (combobox, chips, cartão de configuração, passos do onboarding, lembretes, linha de item, busca/colar lista e formatos). Os demais
+  componentes ainda só têm cobertura de e2e.
+- ~~Acessibilidade automática~~ — feito: `e2e/flow-a11y.mjs` (axe-core, WCAG 2.x A/AA) em ~25 telas e janelas, nos temas claro e escuro. Achou e
+  corrigiu 2 problemas reais (contraste do item ativo do menu no escuro e "rótulo no nome" do indicador de etapas do cliente).
+- **Falta (precisa de pessoa):** auditoria com leitor de tela de verdade (NVDA/VoiceOver); o axe só pega o que máquina pega.
 - Repetir o k6 fora da máquina de desenvolvimento: os números de estresse (25 clientes) são pouco confiáveis ali.
 - Ensaio completo do plano de incidente de 24 horas (entra no checklist da Fase B).

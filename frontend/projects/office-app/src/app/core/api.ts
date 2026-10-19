@@ -735,6 +735,8 @@ export interface PreferenciasAvisos {
   avisarConclusao: boolean;
   resumoDiario: boolean;
   dicasInicio: boolean;
+  /** Esconder o checklist de primeiros passos da tela inicial (vale em qualquer navegador). */
+  checklistDispensado?: boolean;
 }
 
 /** Os três primeiros passos do escritório, calculados do que ele já fez. */

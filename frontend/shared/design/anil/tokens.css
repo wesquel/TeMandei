@@ -20,7 +20,7 @@
   --primary: var(--blue-500);
   --primary-hover: #3A4DF2;
   --on-primary: #FFFFFF;
-  --primary-text: var(--blue-300);
+  --primary-text: #9ba4ff; /* um tom acima do blue-300: o item ativo do menu (#8b96fd sobre #2c326b) dava 4,43:1, abaixo dos 4,5:1 do WCAG AA */
   --primary-soft: #262C66;
   --focus: var(--blue-300);
   --success: #4ADE9A;

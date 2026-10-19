@@ -59,6 +59,7 @@ coleta:
   # billing.gateway: fake (padrao na Fase A) ou, na Fase B, asaas
   # billing.fake.enabled: liga a tela de simulacao do gateway (/api/simulacao/gateway); NUNCA em producao
   # operator.token: token do painel do operador (/api/operador); vazio = painel desligado
+  # operator.email: quem recebe o aviso de cada pessoa nova na lista de espera da landing; vazio = sem aviso
   scheduler:
     enabled: true             # lembretes, avisos ao escritorio e recorrencia; a trava entre instancias e o ShedLock
     poll-interval: PT30S

@@ -229,8 +229,8 @@ check('"Continuar o rascunho" traz tudo de volta (nome, itens, lembretes)', (awa
 await admin.locator('#salvar-e-pedir').click();
 await admin.waitForURL(/\/solicitacoes\/nova\?modelo=/);
 const modeloId = new URL(admin.url()).searchParams.get('modelo');
-await admin.waitForFunction(() => document.querySelector('select#modelo')?.value !== '');
-check('"Salvar e pedir agora" abre a nova solicitação já com o modelo escolhido', (await admin.locator('select#modelo').evaluate((s) => s.options[s.selectedIndex].text)).includes('Declaração de imposto de renda'));
+await admin.waitForFunction(() => document.querySelector('input#modelo')?.value.includes('Declaração de imposto de renda'));
+check('"Salvar e pedir agora" abre a nova solicitação já com o modelo escolhido', (await admin.locator('input#modelo').inputValue()).includes('Declaração de imposto de renda'));
 check('o rascunho some depois de salvar', await admin.evaluate(() => localStorage.getItem('coleta.modelo.rascunho') === null));
 
 // ------------------------------------------------------------------ editar e aviso de alterações não salvas
@@ -255,8 +255,9 @@ check('depois de salvar, sair não pergunta nada', true);
 // ------------------------------------------------------------------ copiar um modelo existente
 await admin.goto(BASE + '/modelos/novo');
 await admin.locator('#copiar-de').waitFor();
-await admin.waitForFunction(() => document.querySelectorAll('#copiar-de option').length > 3);
-await admin.locator('#copiar-de').selectOption({ label: 'Declaração de IR (nome novo)' });
+await admin.locator('#copiar-de').click();
+await admin.locator('#copiar-de').fill('Declaração de IR');
+await admin.locator('.combo__option', { hasText: 'Declaração de IR (nome novo)' }).first().click();
 await admin.locator('#copiar-modelo').click();
 await admin.locator('#nome').waitFor();
 check('"Copiar" traz itens e lembretes e marca o nome como cópia', (await admin.locator('#nome').inputValue()) === 'Declaração de IR (nome novo) (cópia)'

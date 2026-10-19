@@ -26,6 +26,13 @@ function check(name, ok, extra = '') {
   console.log(`${ok ? 'OK  ' : 'FALHA'}  ${name}${extra ? '  -> ' + extra : ''}`);
 }
 
+/** O modelo é um campo que lista e busca: digita parte do nome e toca na opção. */
+async function pickModel(page, name, input = '#modelo') {
+  await page.locator(input).click();
+  await page.locator(input).fill(name);
+  await page.locator('.combo__option', { hasText: name }).first().click();
+}
+
 const browser = await chromium.launch();
 const errors = [];
 const watch = (page) => {
@@ -102,10 +109,7 @@ async function createRequest(clientName) {
   await admin.locator('#cliente').click();
   await admin.getByRole('option', { name: clientName }).click();
   await admin.locator('#contato').waitFor();
-  await admin.locator('#modelo').selectOption({ label: 'Fechamento da jornada' }).catch(async () => {
-    const value = await admin.locator('#modelo option', { hasText: 'Fechamento da jornada' }).first().getAttribute('value');
-    await admin.locator('#modelo').selectOption(value);
-  });
+  await pickModel(admin, 'Fechamento da jornada');
   await admin.getByRole('button', { name: 'Criar solicitação' }).click();
   await admin.getByText('Solicitação criada.').waitFor();
   const link = (await admin.locator('.copy-box code').innerText()).trim();

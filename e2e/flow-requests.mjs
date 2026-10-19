@@ -25,6 +25,13 @@ function check(name, ok, extra = '') {
   console.log(`${ok ? 'OK  ' : 'FALHA'}  ${name}${extra ? '  -> ' + extra : ''}`);
 }
 
+/** O modelo é um campo que lista e busca: digita parte do nome e toca na opção. */
+async function pickModel(page, name, input = '#modelo') {
+  await page.locator(input).click();
+  await page.locator(input).fill(name);
+  await page.locator('.combo__option', { hasText: name }).first().click();
+}
+
 const browser = await chromium.launch();
 const errors = [];
 const watch = (page) => {
@@ -75,7 +82,8 @@ await admin.getByRole('link', { name: 'Nova solicitação' }).first().click();
 await admin.getByRole('heading', { name: 'Nova solicitação' }).waitFor();
 check('não dá para criar sem escolher cliente e modelo', await admin.getByRole('button', { name: 'Criar solicitação' }).isDisabled());
 await admin.locator('#cliente').click();
-check('um único campo lista os clientes ao focar', (await admin.getByRole('option').count()) >= 1);
+await admin.locator('.combo__option').first().waitFor();
+check('um único campo lista os clientes ao focar', (await admin.locator('.combo__option').count()) >= 1);
 await admin.locator('#cliente').fill('padaria');
 await admin.getByRole('option', { name: 'Padaria Pão Nosso' }).waitFor();
 check('digitar no mesmo campo filtra a lista', (await admin.getByRole('option').count()) >= 1);
@@ -92,8 +100,7 @@ check('mexer no texto desfaz a escolha (o campo nunca mostra um cliente e vale o
 await admin.locator('#cliente').fill('Padaria');
 await admin.getByRole('option', { name: 'Padaria Pão Nosso' }).click();
 await admin.locator('#contato').waitFor();
-const irpf = await admin.locator('#modelo option', { hasText: 'IRPF 2027' }).first().getAttribute('value');
-await admin.locator('#modelo').selectOption(irpf);
+await pickModel(admin, 'IRPF 2027');
 await admin.getByText(/Prazo padrão deste modelo/).waitFor();
 await admin.locator('.pick__row').first().waitFor();
 check('ao escolher o modelo, a tela lista os itens: obrigatórios travados e opcionais marcados', (await admin.locator('.pick__row--locked').count()) === 5 && (await admin.locator('.pick__row input[type="checkbox"]:checked').count()) === 7);
@@ -435,7 +442,7 @@ await admin.goto(BASE + '/solicitacoes/nova');
 await admin.locator('#cliente').click();
 await admin.getByRole('option', { name: 'Padaria Pão Nosso' }).click();
 await admin.locator('#contato').waitFor();
-await admin.locator('#modelo').selectOption(modelId);
+await pickModel(admin, 'Cadastro rápido');
 await admin.getByLabel('Título (opcional)').fill('Cadastro de março');
 await admin.getByRole('button', { name: 'Criar solicitação' }).click();
 await admin.getByText('Solicitação criada.').waitFor();
@@ -614,7 +621,7 @@ await admin.goto(BASE + '/solicitacoes/nova');
 await admin.locator('#cliente').click();
 await admin.getByRole('option', { name: 'Padaria Pão Nosso' }).click();
 await admin.locator('#contato').waitFor();
-await admin.locator('#modelo').selectOption(optionalModel);
+await pickModel(admin, 'Complemento do IRPF');
 await admin.locator('.pick__row').first().waitFor();
 await admin.locator('.pick__row', { hasText: 'Previdência privada' }).getByRole('checkbox').uncheck();
 check('ao criar, o contador desmarca o opcional que não quer pedir agora', (await admin.locator('.pick__row input[type="checkbox"]:checked').count()) === 1);

@@ -17,6 +17,7 @@ import {
 import { TemAlteracoes } from '../core/unsaved.guard';
 import { BackLink } from '../shared/back-link';
 import { Combobox, OpcaoCombo } from '../shared/combobox';
+import { ModelCombobox } from '../shared/model-combobox';
 import { tempoRelativo } from '../shared/formato';
 import { ClientPreviewDialog } from '../templates/client-preview-dialog';
 import { ItemLibraryDialog } from '../templates/item-library-dialog';
@@ -74,9 +75,15 @@ interface Sugerido {
     ItemLibraryDialog,
     PasteListDialog,
     ClientPreviewDialog,
+    ModelCombobox,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '(keydown.control.enter)': 'atalhoSalvar($event)', '(keydown.meta.enter)': 'atalhoSalvar($event)' },
+  host: {
+    '(keydown.control.enter)': 'atalhoSalvar($event)',
+    '(keydown.meta.enter)': 'atalhoSalvar($event)',
+    // recarregar ou fechar a aba logo depois de mexer não perde o rascunho (o salvamento normal espera a pessoa parar de digitar)
+    '(window:pagehide)': 'guardarRascunhoAgora()',
+  },
   template: `
     <section class="page page--editor">
       <header class="page-header">
@@ -183,23 +190,18 @@ interface Sugerido {
                 <div class="an-field">
                   <label class="an-field-label" for="copiar-de">{{ 'modelos.comecar.copiarTitulo' | transloco }}</label>
                   <div class="chooser__copy">
-                    <select id="copiar-de" class="an-input" [value]="copiarId()" (change)="copiarId.set($any($event.target).value)">
-                      <option value="">{{ 'modelos.comecar.copiarEscolha' | transloco }}</option>
-                      @if (modelosProntos().length > 0) {
-                        <optgroup [label]="'modelos.comecar.grupoProntos' | transloco">
-                          @for (m of modelosProntos(); track m.id) {
-                            <option [value]="m.id">{{ m.nome }}</option>
-                          }
-                        </optgroup>
-                      }
-                      @if (meusModelos().length > 0) {
-                        <optgroup [label]="'modelos.comecar.grupoMeus' | transloco">
-                          @for (m of meusModelos(); track m.id) {
-                            <option [value]="m.id">{{ m.nome }}</option>
-                          }
-                        </optgroup>
-                      }
-                    </select>
+                    <div class="chooser__copy-field">
+                      <app-model-combobox
+                        inputId="copiar-de"
+                        [rotuloAria]="'modelos.comecar.copiarTitulo' | transloco"
+                        [placeholder]="'modelos.comecar.copiarEscolha' | transloco"
+                        [proprios]="meusModelos()"
+                        [biblioteca]="modelosProntos()"
+                        [selecionadoId]="copiarId()"
+                        (escolher)="copiarId.set($event)"
+                        (limpar)="copiarId.set('')"
+                      />
+                    </div>
                     <button type="button" class="an-btn an-btn-md an-btn-secondary" id="copiar-modelo" [disabled]="!copiarId() || enviando()" (click)="copiar()">
                       <app-icon name="content_copy" [size]="16" />{{ 'modelos.comecar.copiar' | transloco }}
                     </button>
@@ -494,15 +496,21 @@ export class TemplateEditPage implements OnInit, TemAlteracoes {
       const novoComConteudo = !this.modelo() && !this.carregando() && !this.iniciando() && this.alterado();
       clearTimeout(this.timerRascunho);
       if (novoComConteudo) {
-        this.timerRascunho = setTimeout(() => {
-          const entrada = this.entrada();
-          if (entradaTemConteudo(entrada)) {
-            guardarRascunho(entrada);
-          }
-        }, 600);
+        this.timerRascunho = setTimeout(() => this.guardarRascunhoAgora(), 600);
       }
     });
     this.destroyRef.onDestroy(() => clearTimeout(this.timerRascunho));
+  }
+
+  /** Só guarda modelo novo com alguma alteração e algum conteúdo (nome ou itens). */
+  protected guardarRascunhoAgora(): void {
+    if (this.modelo() || this.carregando() || this.iniciando() || !this.alterado()) {
+      return;
+    }
+    const entrada = this.entrada();
+    if (entradaTemConteudo(entrada)) {
+      guardarRascunho(entrada);
+    }
   }
 
   protected get itens(): FormArray<ItemForm> {

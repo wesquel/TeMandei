@@ -1,4 +1,4 @@
-.PHONY: help load load-reminders onboarding-preview backup backup-agendar backup-desagendar backup-teste restore-check restore-office-teste up down logs reset-db backend fronts fronts-stop fronts-status front build test front-install front-build front-client landing leads check e2e measure demo secrets scan hooks
+.PHONY: help load load-reminders onboarding-preview backup backup-agendar backup-desagendar backup-teste restore-check restore-office-teste up down logs reset-db backend fronts fronts-stop fronts-status front build test front-install front-build front-test front-client landing leads check e2e measure demo secrets scan hooks
 
 help:
 	@echo "make up        sobe Postgres, Mailpit e o gateway Nginx (requer Docker em execucao)"
@@ -11,7 +11,8 @@ help:
 	@echo "make front      sobe so o painel em primeiro plano (http://localhost:4200)"
 	@echo "make build     compila o backend"
 	@echo "make test      roda os testes do backend"
-	@echo "make check     build + testes + regras de arquitetura (use antes de cada commit)"
+	@echo "make check     build + testes do backend + testes de componente do painel + regras de arquitetura (use antes de cada commit)"
+	@echo "make front-test    so os testes de componente do painel (Vitest, sem navegador)"
 	@echo "make front-client  sobe a pagina do cliente final (http://localhost:4201/r/<token>)"
 	@echo "make e2e       fluxos completos no navegador (requer make up, make backend e make fronts)"
 	@echo "make landing   monta e serve a landing page (http://localhost:4300); o formulario grava na lista de espera"
@@ -114,16 +115,21 @@ test:
 front-install:
 	npm --prefix frontend install
 
+# Testes de componente do painel (Vitest + jsdom): combobox, chips, cartao de configuracao, lembretes, linha de item...
+front-test:
+	cd frontend && npx ng test office-app --watch=false
+
 # Build de producao: falha se a client-page passar do orcamento de tamanho (angular.json).
 front-build:
 	cd frontend && npm run i18n:check && npx ng build client-page && npx ng build office-app
 
 check:
 	mvn -f backend/pom.xml -B -ntp verify
+	$(MAKE) front-test
 	$(MAKE) front-build
 
 e2e:
-	cd e2e && npm install --no-audit --no-fund && npx playwright install chromium && node flow.mjs && node flow-office.mjs && node flow-templates.mjs && node flow-requests.mjs && node flow-reminders.mjs && node flow-lifecycle.mjs && node flow-billing.mjs && node flow-landing.mjs && node flow-journey.mjs && node flow-account.mjs
+	cd e2e && npm install --no-audit --no-fund && npx playwright install chromium && node flow.mjs && node flow-office.mjs && node flow-templates.mjs && node flow-requests.mjs && node flow-reminders.mjs && node flow-lifecycle.mjs && node flow-billing.mjs && node flow-landing.mjs && node flow-journey.mjs && node flow-account.mjs && node flow-a11y.mjs
 
 secrets:
 	docker run --rm -v "$(CURDIR):/repo" zricethezav/gitleaks:latest detect --source /repo --no-banner --redact

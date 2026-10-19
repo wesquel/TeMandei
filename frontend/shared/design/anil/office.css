@@ -374,7 +374,7 @@ a.an-stat:hover { border-color: var(--border-strong); background: var(--surface-
 .chooser__list li { break-inside: avoid; padding: 4px 0; }
 .chooser__sep { border: 0; border-top: 1px solid var(--border); margin: var(--space-2) 0; width: 100%; }
 .chooser__copy { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.chooser__copy select { flex: 1 1 260px; min-width: 0; }
+.chooser__copy-field { flex: 1 1 260px; min-width: 0; }
 .draft-banner { justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--space-3); }
 .draft-banner__text { flex: 1 1 260px; }
 

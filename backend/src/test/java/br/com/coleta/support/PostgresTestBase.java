@@ -40,6 +40,9 @@ public abstract class PostgresTestBase {
             .withUsername("postgres")
             .withPassword("postgres_dev")
             .withDatabaseName("postgres")
+            // cada contexto do Spring em cache segura as suas conexoes (um pool para a aplicacao e outro para o papel do sistema);
+            // com dezenas de classes de teste o padrao de 100 acaba. O banco de teste e descartavel, 300 nao custa nada.
+            .withCommand("postgres", "-c", "max_connections=300")
             .withEnv("COLETA_OWNER_PASSWORD", OWNER_PASSWORD)
             .withEnv("COLETA_APP_PASSWORD", APP_PASSWORD)
             .withEnv("COLETA_SYSTEM_PASSWORD", SYSTEM_PASSWORD)
@@ -55,6 +58,7 @@ public abstract class PostgresTestBase {
         System.setProperty("coleta.scheduler.enabled", "false");
         // Os e-mails da conta (redefinir senha etc.) saem na propria thread nos testes, para ficarem deterministicos.
         System.setProperty("coleta.identity.async-mail", "false");
+        System.setProperty("coleta.waitlist.async-mail", "false");
         // Cada contexto do Spring em cache tem o seu pool; com o padrao de producao (20) uns dez contextos esgotam o max_connections (100)
         // do Postgres de teste. Quem precisa de outro tamanho (RlsIntegrationTest usa 1) diz no proprio @SpringBootTest.
         System.setProperty("spring.datasource.hikari.maximum-pool-size", "5");

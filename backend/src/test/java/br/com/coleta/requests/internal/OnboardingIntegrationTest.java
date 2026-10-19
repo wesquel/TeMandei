@@ -22,6 +22,8 @@ import br.com.coleta.support.RecordingEmailConfig;
 import br.com.coleta.support.TestOffices;
 import br.com.coleta.support.TestOffices.Office;
 
+import tools.jackson.databind.JsonNode;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -316,6 +318,25 @@ class OnboardingIntegrationTest extends PostgresTestBase {
         Scenario keep = signUp();
         assertThat(keep.office().api().put("/api/conta/notificacoes", Map.of("avisarConclusao", false, "resumoDiario", false)).status()).isEqualTo(200);
         assertThat(keep.office().api().get("/api/conta/notificacoes").body().path("dicasInicio").asBoolean(false)).isTrue();
+    }
+
+    @Test
+    void dismissingTheChecklistIsPerUserOnTheServerAndDoesNotTouchTheTipEmails() {
+        Scenario s = signUp();
+        assertThat(s.office().api().get("/api/conta/notificacoes").body().path("checklistDispensado").asBoolean(true)).isFalse();
+
+        assertThat(s.office().api().put("/api/conta/notificacoes", Map.of("avisarConclusao", true, "resumoDiario", true, "dicasInicio", true,
+                "checklistDispensado", true)).status()).isEqualTo(200);
+        JsonNode saved = s.office().api().get("/api/conta/notificacoes").body();
+        assertThat(saved.path("checklistDispensado").asBoolean()).isTrue();
+        assertThat(saved.path("dicasInicio").asBoolean()).as("esconder o checklist não desliga os e-mails").isTrue();
+
+        // quem manda a preferência antiga (sem o campo) não desfaz a dispensa
+        assertThat(s.office().api().put("/api/conta/notificacoes", Map.of("avisarConclusao", false, "resumoDiario", false)).status()).isEqualTo(200);
+        assertThat(s.office().api().get("/api/conta/notificacoes").body().path("checklistDispensado").asBoolean()).isTrue();
+
+        // a dispensa fica na linha do usuário que pediu (um colega do escritório continuaria vendo o checklist)
+        assertThat(query("select count(*) from usuario where escritorio_id = ? and checklist_dispensado", s.officeId(), Long.class)).isEqualTo(1L);
     }
 
     @Test

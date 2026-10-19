@@ -110,9 +110,14 @@ class UserStore {
                 .param("id", userId).param("escritorio", escritorioId).update();
     }
 
+    /**
+     * Quantos administradores ativos o escritorio tem, TRAVANDO as linhas deles ate o fim da transacao: dois administradores que se
+     * desativam ao mesmo tempo (cada um ve "ainda ha outro") esperam um pelo outro e o segundo ja encontra um so, entao nunca sobra
+     * escritorio sem administrador.
+     */
     int countActiveAdmins(UUID escritorioId) {
-        return jdbc.sql("select count(*) from usuario where escritorio_id = :e and papel = 'ADMIN' and desativado_em is null")
-                .param("e", escritorioId).query(Integer.class).single();
+        return jdbc.sql("select id from usuario where escritorio_id = :e and papel = 'ADMIN' and desativado_em is null for update")
+                .param("e", escritorioId).query(UUID.class).list().size();
     }
 
     boolean emailVerified(UUID escritorioId, UUID userId) {

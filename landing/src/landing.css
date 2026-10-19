@@ -199,3 +199,5 @@ html { scroll-behavior: smooth; scroll-padding-top: 88px; }
 .waitlist__icon { display: block; width: 64px; height: 64px; margin-bottom: var(--space-5); border-radius: 15px; box-shadow: var(--shadow-md); }
 @media (max-width: 1100px) { .hero__icon { right: 6%; } }
 @media (max-width: 520px) { .hero__icon { width: 64px; height: 64px; border-radius: 15px; right: 2%; top: -14px; } }
+.lgpd-note { margin: 0; font: 400 13px/20px var(--font-sans); color: var(--text-muted); }
+.lgpd-note a { color: var(--primary-text); }
