@@ -90,6 +90,13 @@ class AccountController {
         return ResponseEntity.noContent().build();
     }
 
+    /** A credencial e o token do link (enviado ao endereco NOVO). */
+    @PostMapping("/email/trocar/{token}")
+    ResponseEntity<Void> confirmEmailChange(@PathVariable String token) {
+        accounts.confirmEmailChange(token);
+        return ResponseEntity.noContent().build();
+    }
+
     @PostMapping("/email/reenviar")
     ResponseEntity<Void> resend(@AuthenticationPrincipal AuthenticatedUser user) {
         accounts.resendVerification(user);

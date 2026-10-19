@@ -147,10 +147,10 @@ export class SetupTwoFactorPage implements OnInit {
   }
 
   protected async continuar(): Promise<void> {
-    await this.router.navigateByUrl('/seguranca');
+    await this.router.navigateByUrl('/minha-conta');
   }
 
   protected async cancelar(): Promise<void> {
-    await this.router.navigateByUrl('/seguranca');
+    await this.router.navigateByUrl('/minha-conta');
   }
 }

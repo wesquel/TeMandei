@@ -174,6 +174,82 @@ class AccountService {
         }));
     }
 
+    // ------------------------------------------------------------------------------- perfil e troca de e-mail
+
+    record Profile(String nome, String email, boolean emailVerificado, String papel, String novoEmail) {
+    }
+
+    Profile profile(AuthenticatedUser principal) {
+        UserRecord user = inOffice(principal.escritorioId(), () -> tx.execute(status ->
+                users.findById(principal.escritorioId(), principal.userId()))).orElseThrow(InvalidCredentialsException::new);
+        return new Profile(user.nome(), user.email(), user.emailVerified(), user.papel().name(), null);
+    }
+
+    AuthenticatedUser updateName(AuthenticatedUser principal, String name) {
+        String trimmed = name.trim();
+        inOffice(principal.escritorioId(), () -> tx.execute(status -> {
+            users.updateName(principal.escritorioId(), principal.userId(), trimmed);
+            return null;
+        }));
+        return new AuthenticatedUser(principal.userId(), principal.escritorioId(), trimmed, principal.email(), principal.papel());
+    }
+
+    /** Pede a troca: o link vai para o endereco NOVO e o atual recebe um aviso. Exige a senha. */
+    void requestEmailChange(AuthenticatedUser principal, String newEmail, String password) {
+        String normalized = newEmail.trim().toLowerCase(Locale.ROOT);
+        auth.requirePassword(principal, password);
+        if (normalized.equalsIgnoreCase(principal.email())) {
+            throw ApiException.conflict("EMAIL_IGUAL", "Este já é o e-mail da sua conta.");
+        }
+        boolean taken = inScope(TenantContext.Scope.ofLogin(normalized), () -> tx.execute(status ->
+                users.findByEmail(normalized).isPresent()));
+        if (taken) {
+            throw new EmailAlreadyRegisteredException();
+        }
+        Instant now = clock.instant();
+        Instant last = inOffice(principal.escritorioId(), () -> tx.execute(status ->
+                tokens.lastCreatedAt(principal.escritorioId(), principal.userId(), AccountTokenStore.CHANGE_EMAIL)));
+        if (last != null && last.isAfter(now.minus(MIN_GAP))) {
+            throw ApiException.tooManyRequests("Aguarde um minuto para pedir outra troca.",
+                    Math.max(1, Duration.between(now, last.plus(MIN_GAP)).toSeconds()));
+        }
+        String token = Tokens.newToken();
+        inOffice(principal.escritorioId(), () -> tx.execute(status -> {
+            tokens.closeOpen(principal.escritorioId(), principal.userId(), AccountTokenStore.CHANGE_EMAIL, now);
+            tokens.insert(principal.escritorioId(), principal.userId(), AccountTokenStore.CHANGE_EMAIL, Tokens.hash(token), now,
+                    now.plus(VERIFY_VALIDITY), normalized);
+            return null;
+        }));
+        mailer.sendEmailChange(normalized, principal.nome(), token);
+        mailer.sendEmailChangeNotice(principal.email(), principal.nome(), normalized);
+    }
+
+    /** Abriu o link do endereco novo: a conta passa a usar o endereco novo, ja confirmado, e todas as sessoes caem. */
+    void confirmEmailChange(String token) {
+        AccountTokenStore.TokenRecord record = validToken(token, AccountTokenStore.CHANGE_EMAIL);
+        if (record.novoEmail() == null) {
+            throw invalidLink();
+        }
+        Instant now = clock.instant();
+        UserRecord user = inOffice(record.escritorioId(), () -> tx.execute(status ->
+                users.findById(record.escritorioId(), record.usuarioId()))).filter(UserRecord::active)
+                .orElseThrow(AccountService::invalidLink);
+        try {
+            inOffice(record.escritorioId(), () -> tx.execute(status -> {
+                if (!tokens.markUsed(record.escritorioId(), record.id(), now)) {
+                    throw invalidLink();
+                }
+                users.updateEmail(record.escritorioId(), record.usuarioId(), record.novoEmail(), now);
+                tokens.closeOpen(record.escritorioId(), record.usuarioId(), AccountTokenStore.CHANGE_EMAIL, now);
+                return null;
+            }));
+        } catch (org.springframework.dao.DuplicateKeyException e) {
+            throw new EmailAlreadyRegisteredException(); // alguem cadastrou este endereco enquanto o link esperava
+        }
+        sessions.revokeAllExcept(user.id(), null);
+        mailer.sendEmailChanged(user.email(), user.nome(), record.novoEmail());
+    }
+
     boolean isEmailVerified(AuthenticatedUser principal) {
         return inOffice(principal.escritorioId(), () -> tx.execute(status ->
                 users.emailVerified(principal.escritorioId(), principal.userId())));

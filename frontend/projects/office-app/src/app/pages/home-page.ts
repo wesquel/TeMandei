@@ -27,7 +27,7 @@ import { OnboardingSteps } from '../shared/onboarding-steps';
       @if (semDoisFatores()) {
         <p class="an-alert an-alert-warning">
           {{ 'inicio.protejaConta' | transloco }}
-          <a routerLink="/seguranca">{{ 'inicio.ativarAgora' | transloco }}</a>
+          <a routerLink="/minha-conta">{{ 'inicio.ativarAgora' | transloco }}</a>
         </p>
       }
 

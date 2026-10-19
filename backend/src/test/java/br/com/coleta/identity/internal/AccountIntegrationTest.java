@@ -336,6 +336,74 @@ class AccountIntegrationTest extends PostgresTestBase {
         assertThat(anonymous().post("/api/auth/sessoes/encerrar-outras", null).status()).isEqualTo(401);
     }
 
+    // -------------------------------------------------------------------------------- perfil e troca de e-mail
+
+    @Test
+    void theProfileShowsTheNameAndEmailStateAndTheNameCanBeChangedWithoutLoggingOutAgain() {
+        Office office = TestOffices.newOffice(port);
+        ApiClient.Response profile = office.api().get("/api/conta/perfil");
+        assertThat(profile.status()).isEqualTo(200);
+        assertThat(profile.text("email")).isEqualTo(office.email());
+        assertThat(profile.body().path("emailVerificado").asBoolean()).isTrue();
+        assertThat(profile.text("papel")).isEqualTo("ADMIN");
+
+        ApiClient.Response renamed = office.api().put("/api/conta/perfil", Map.of("nome", "  Ana da Silva  "));
+        assertThat(renamed.status()).isEqualTo(200);
+        assertThat(renamed.text("nome")).isEqualTo("Ana da Silva");
+        assertThat(office.api().get("/api/auth/me").body().path("usuario").path("nome").asString("")).isEqualTo("Ana da Silva");
+        assertThat(office.api().put("/api/conta/perfil", Map.of("nome", "   ")).status()).isEqualTo(400);
+        assertThat(anonymous().get("/api/conta/perfil").status()).isEqualTo(401);
+    }
+
+    @Test
+    void changingTheEmailNeedsThePasswordAndOnlyHappensWhenTheNewAddressOpensTheLink() {
+        Office office = TestOffices.newOffice(port);
+        Office other = TestOffices.newOffice(port);
+        String fresh = "novo-" + UUID.randomUUID() + "@teste.com";
+
+        assertThat(office.api().post("/api/conta/email", Map.of("novoEmail", fresh, "senha", "errada-errada-1")).status()).isEqualTo(401);
+        assertThat(office.api().post("/api/conta/email", Map.of("novoEmail", office.email(), "senha", TestOffices.PASSWORD)).status()).isEqualTo(409);
+        ApiClient.Response taken = office.api().post("/api/conta/email", Map.of("novoEmail", other.email(), "senha", TestOffices.PASSWORD));
+        assertThat(taken.status()).isEqualTo(409);
+        assertThat(taken.text("code")).isEqualTo("EMAIL_JA_CADASTRADO");
+
+        assertThat(office.api().post("/api/conta/email", Map.of("novoEmail", fresh, "senha", TestOffices.PASSWORD)).status()).isEqualTo(202);
+        assertThat(office.api().get("/api/conta/perfil").text("email")).as("nada muda antes do link").isEqualTo(office.email());
+        EmailMessage toNew = mailsTo(fresh, "novo e-mail").getFirst();
+        assertThat(toNew.textBody()).contains("/confirmar-novo-email/").contains("3 dias");
+        EmailMessage notice = mailsTo(office.email(), "trocar o e-mail").getFirst();
+        assertThat(notice.textBody()).contains("n***@teste.com").doesNotContain(fresh);
+        assertThat(office.api().post("/api/conta/email", Map.of("novoEmail", "outro-" + UUID.randomUUID() + "@teste.com", "senha", TestOffices.PASSWORD))
+                .status()).as("um pedido por minuto").isEqualTo(429);
+
+        String token = tokenIn(toNew, "/confirmar-novo-email/");
+        ApiClient stillLoggedIn = office.api();
+        assertThat(anonymous().post("/api/auth/email/trocar/" + token, null).status()).isEqualTo(204);
+
+        assertThat(stillLoggedIn.get("/api/auth/me").status()).as("todas as sessoes caem").isEqualTo(401);
+        assertThat(login(office.email(), TestOffices.PASSWORD).status()).as("o e-mail antigo nao entra mais").isEqualTo(401);
+        ApiClient.Response login = login(fresh, TestOffices.PASSWORD);
+        assertThat(login.status()).isEqualTo(200);
+        assertThat(login.body().path("usuario").path("emailVerificado").asBoolean()).isTrue();
+        assertThat(anonymous().post("/api/auth/email/trocar/" + token, null).status()).as("uso unico").isEqualTo(404);
+        assertThat(mailsTo(office.email(), "foi alterado")).hasSize(1);
+    }
+
+    @Test
+    void anEmailTakenWhileTheChangeLinkWaitedMakesTheLinkFailWithoutChangingAnything() {
+        Office office = TestOffices.newOffice(port);
+        String wanted = "disputado-" + UUID.randomUUID() + "@teste.com";
+        assertThat(office.api().post("/api/conta/email", Map.of("novoEmail", wanted, "senha", TestOffices.PASSWORD)).status()).isEqualTo(202);
+        String token = tokenIn(mailsTo(wanted, "novo e-mail").getFirst(), "/confirmar-novo-email/");
+        // outro escritorio se cadastra com esse endereco antes de o link ser aberto
+        ApiClient squatter = anonymous();
+        assertThat(squatter.post("/api/auth/register", Map.of("nomeEscritorio", "Outro", "nome", "Outro", "email", wanted,
+                "senha", TestOffices.PASSWORD)).status()).isEqualTo(201);
+
+        assertThat(anonymous().post("/api/auth/email/trocar/" + token, null).status()).isEqualTo(409);
+        assertThat(office.api().get("/api/conta/perfil").text("email")).isEqualTo(office.email());
+    }
+
     @Test
     void deviceDescriptionsAreShortAndReadable() {
         assertThat(SessionService.describeDevice("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0 Safari/537.36"))

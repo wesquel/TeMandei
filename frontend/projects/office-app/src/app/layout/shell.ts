@@ -27,7 +27,7 @@ import { iniciais } from '../shared/formato';
             <app-icon name="checklist" [fill]="ativo_modelos.isActive" /><span>{{ 'nav.modelos' | transloco }}</span></a>
           <a class="an-nav" routerLink="/recorrencias" routerLinkActive ariaCurrentWhenActive="page" #ativo_recorrencias="routerLinkActive">
             <app-icon name="event_repeat" [fill]="ativo_recorrencias.isActive" /><span>{{ 'nav.recorrencias' | transloco }}</span></a>
-          <span class="an-sidebar-group">{{ 'nav.grupoConta' | transloco }}</span>
+          <span class="an-sidebar-group">{{ 'nav.grupoEscritorio' | transloco }}</span>
           @if (admin()) {
             <a class="an-nav" routerLink="/equipe" routerLinkActive ariaCurrentWhenActive="page" #ativo_equipe="routerLinkActive">
               <app-icon name="group" [fill]="ativo_equipe.isActive" /><span>{{ 'nav.equipe' | transloco }}</span></a>
@@ -36,8 +36,9 @@ import { iniciais } from '../shared/formato';
             <app-icon name="credit_card" [fill]="ativo_assinatura.isActive" /><span>{{ 'nav.assinatura' | transloco }}</span></a>
           <a class="an-nav" routerLink="/configuracoes" routerLinkActive ariaCurrentWhenActive="page" #ativo_configuracoes="routerLinkActive">
             <app-icon name="settings" [fill]="ativo_configuracoes.isActive" /><span>{{ 'nav.configuracoes' | transloco }}</span></a>
-          <a class="an-nav" routerLink="/seguranca" routerLinkActive ariaCurrentWhenActive="page" #ativo_seguranca="routerLinkActive">
-            <app-icon name="verified_user" [fill]="ativo_seguranca.isActive" /><span>{{ 'nav.seguranca' | transloco }}</span></a>
+          <span class="an-sidebar-group">{{ 'nav.grupoMinhaConta' | transloco }}</span>
+          <a class="an-nav" routerLink="/minha-conta" routerLinkActive ariaCurrentWhenActive="page" #ativo_conta="routerLinkActive">
+            <app-icon name="account_circle" [fill]="ativo_conta.isActive" /><span>{{ 'nav.minhaConta' | transloco }}</span></a>
           <a class="an-nav" routerLink="/legal/termos" target="_blank" rel="noopener">
             <app-icon name="gavel" /><span>{{ 'nav.legal' | transloco }}</span></a>
         </nav>

@@ -103,12 +103,12 @@ check('login sem 2FA ativo entra direto', true);
 
 // 5. Ativar o 2FA pela tela de Segurança
 await page.getByRole('link', { name: 'Ativar agora' }).click();
-await page.waitForURL('**/seguranca');
+await page.waitForURL('**/minha-conta');
 await page.getByText(/está desativada/).waitFor();
-check('tela de Segurança mostra o 2FA desativado', true);
+check('Minha conta mostra o 2FA desativado', true);
 await shot('04-seguranca-desativado');
 await page.getByRole('button', { name: 'Ativar verificação em duas etapas' }).click();
-await page.waitForURL('**/seguranca/ativar-2fa');
+await page.waitForURL('**/minha-conta/ativar-2fa');
 await page.locator('img[alt^="Código QR"]').waitFor();
 const secret = (await page.locator('.mono').first().innerText()).trim();
 check('QR e chave exibidos', /^[A-Z2-7]{32}$/.test(secret), secret.slice(0, 6) + '…');
@@ -133,9 +133,9 @@ const continuar = page.getByRole('button', { name: 'Continuar' });
 check('"Continuar" começa desabilitado', await continuar.isDisabled());
 await page.getByLabel('Guardei os códigos').check();
 await continuar.click();
-await page.waitForURL('**/seguranca');
+await page.waitForURL('**/minha-conta');
 await page.getByText(/ativada\. Códigos de recuperação restantes: 8/).waitFor();
-check('Segurança mostra o 2FA ativado com 8 códigos restantes', true);
+check('Minha conta mostra o 2FA ativado com 8 códigos restantes', true);
 await shot('07-seguranca-ativado');
 
 // 6. Cookies: sessão HttpOnly, CSRF legível
@@ -148,7 +148,7 @@ check('cookie XSRF-TOKEN existe', cookies.some((c) => c.name === 'XSRF-TOKEN'));
 
 // 7. Recarregar mantém a sessão
 await page.reload();
-await page.getByRole('heading', { name: 'Segurança' }).waitFor();
+await page.getByRole('heading', { name: 'Minha conta', level: 1 }).waitFor();
 check('recarregar a página mantém a sessão', true);
 
 // 8. Com 2FA ativo, entrar exige o código
@@ -163,9 +163,9 @@ await page.getByRole('button', { name: 'Entrar', exact: true }).click();
 await page.waitForURL('**/verificacao');
 check('com 2FA ativo, o login pede o código', true);
 await shot('08-verificacao');
-await page.goto(BASE + '/seguranca');
+await page.goto(BASE + '/minha-conta');
 await page.waitForURL('**/verificacao');
-check('sem o código, a tela de Segurança continua fechada', true);
+check('sem o código, a tela Minha conta continua fechada', true);
 
 // 9. Código reutilizado é recusado; o do passo seguinte entra
 await page.getByLabel('Código do aplicativo').fill(totp(secret, confirmStep));
@@ -188,20 +188,23 @@ await page.getByRole('heading', { name: /(Bom dia|Boa tarde|Boa noite), Ana./ })
 check('código de recuperação entra', true);
 
 // 11. Desativar o 2FA exige senha e código
-await page.getByRole('link', { name: 'Segurança' }).click();
-await page.waitForURL('**/seguranca');
+await page.getByRole('link', { name: 'Minha conta' }).click();
+await page.waitForURL('**/minha-conta');
 await page.getByText(/restantes: 7/).waitFor();
 check('um código de recuperação a menos depois do uso', true);
-await page.getByLabel('Senha', { exact: true }).fill('senha-errada-123');
-await page.locator('form', { has: page.locator('#senha') }).getByRole('button', { name: 'Mostrar senha' }).click();
+await page.locator('[data-desativar-2fa]').click();
+const desativar = page.getByRole('dialog');
+await desativar.waitFor();
+await desativar.getByLabel('Senha', { exact: true }).fill('senha-errada-123');
+await desativar.getByRole('button', { name: 'Mostrar senha' }).click();
 await page.locator('#senha[type="text"]').waitFor();
-check('na tela de Segurança a senha também tem o olho', true);
-await page.getByLabel('Código', { exact: true }).fill(recovery[1]);
-await page.getByRole('button', { name: 'Desativar verificação' }).click();
-await page.getByText('Senha incorreta.').waitFor();
+check('na tela Minha conta a senha também tem o olho', true);
+await desativar.getByLabel('Código', { exact: true }).fill(recovery[1]);
+await desativar.getByRole('button', { name: 'Desativar verificação', exact: true }).click();
+await desativar.getByText('Senha incorreta.').waitFor();
 check('desativar com senha errada é recusado', true);
-await page.getByLabel('Senha', { exact: true }).fill(password);
-await page.getByRole('button', { name: 'Desativar verificação' }).click();
+await desativar.getByLabel('Senha', { exact: true }).fill(password);
+await desativar.getByRole('button', { name: 'Desativar verificação', exact: true }).click();
 await page.getByText('Verificação em duas etapas desativada.').waitFor();
 await page.getByText(/está desativada/).waitFor();
 check('desativar com senha e código certos funciona', true);

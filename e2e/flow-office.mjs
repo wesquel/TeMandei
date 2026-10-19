@@ -57,7 +57,7 @@ await admin.getByLabel('E-mail').fill(adminEmail);
 await admin.getByLabel('Senha', { exact: true }).fill(password);
 await admin.getByRole('button', { name: 'Criar conta' }).click();
 await admin.getByRole('heading', { name: /(Bom dia|Boa tarde|Boa noite), Ana./ }).waitFor();
-check('menu lateral com as áreas do painel', (await admin.locator('.an-nav').allInnerTexts()).join('|') === 'Início|Solicitações|Clientes|Modelos|Recorrências|Equipe|Assinatura|Configurações|Segurança|Termos e privacidade');
+check('menu lateral com as áreas do painel', (await admin.locator('.an-nav').allInnerTexts()).join('|') === 'Início|Solicitações|Clientes|Modelos|Recorrências|Equipe|Assinatura|Configurações|Minha conta|Termos e privacidade');
 check('título da aba é traduzido', (await admin.title()) === 'Início · Coleta', await admin.title());
 
 // ------------------------------------------------------------------------- equipe e convite

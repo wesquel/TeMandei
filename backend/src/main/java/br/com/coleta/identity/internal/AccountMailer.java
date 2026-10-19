@@ -45,6 +45,29 @@ class AccountMailer {
                 new Object[] {name, urls.emailVerificationLink(token)});
     }
 
+    /** Vai para o endereco NOVO: o e-mail da conta so muda quando este link for aberto. */
+    void sendEmailChange(String newAddress, String name, String token) {
+        send(newAddress, "account.emailChange.subject", new Object[] {}, "account.emailChange.body",
+                new Object[] {name, urls.emailChangeLink(token)});
+    }
+
+    /** Vai para o endereco ATUAL: avisa do pedido para quem nao pediu poder reagir (trocar a senha). */
+    void sendEmailChangeNotice(String currentAddress, String name, String newAddress) {
+        send(currentAddress, "account.emailChangeNotice.subject", new Object[] {}, "account.emailChangeNotice.body",
+                new Object[] {name, mask(newAddress), urls.officeUrl().replaceAll("/$", "") + "/esqueci-senha"});
+    }
+
+    void sendEmailChanged(String oldAddress, String name, String newAddress) {
+        send(oldAddress, "account.emailChanged.subject", new Object[] {}, "account.emailChanged.body",
+                new Object[] {name, mask(newAddress)});
+    }
+
+    /** "m***@dominio.com": o aviso mostra pra onde foi, sem entregar o endereco inteiro. */
+    static String mask(String address) {
+        int at = address.indexOf('@');
+        return at <= 1 ? address : address.charAt(0) + "***" + address.substring(at);
+    }
+
     void sendPasswordChanged(String to, String name) {
         send(to, "account.changed.subject", new Object[] {}, "account.changed.body",
                 new Object[] {name, urls.officeUrl().replaceAll("/$", "") + "/esqueci-senha"});

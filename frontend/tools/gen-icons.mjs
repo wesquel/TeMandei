@@ -18,6 +18,8 @@ const names = [
   'warning', 'work', 'attach_money', 'event', 'help', 'edit_note', 'radio_button_unchecked', 'task_alt', 'celebration',
   'chevron_left', 'flag', 'waving_hand', 'keyboard_arrow_down', 'fact_check', 'visibility_off', 'history', 'open_in_new',
   'pause', 'play_arrow', 'event_repeat', 'credit_card', 'science', 'admin_panel_settings', 'gavel',
+  'account_circle', 'devices', 'drag_indicator', 'more_vert', 'library_add', 'playlist_add', 'content_paste', 'keyboard_arrow_up',
+  'tune', 'add_circle', 'bolt', 'content_copy',
 ];
 
 const dir = join(root, 'node_modules/@material-symbols/svg-400/outlined');
@@ -26,7 +28,7 @@ const inner = (file) =>
 
 const plain = [];
 const filled = [];
-for (const name of names) {
+for (const name of [...new Set(names)]) { // sem repetir: um nome repetido quebraria o objeto gerado
   plain.push(`  '${name}': '${inner(`${name}.svg`)}',`);
   const fillFile = `${name}-fill.svg`;
   filled.push(`  '${name}': '${inner(existsSync(join(dir, fillFile)) ? fillFile : `${name}.svg`)}',`);
@@ -39,4 +41,4 @@ writeFileSync(
     `export const ICONS: Record<string, string> = {\n${plain.join('\n')}\n};\n\n` +
     `export const ICONS_FILL: Record<string, string> = {\n${filled.join('\n')}\n};\n`,
 );
-console.log(`${names.length} ícones gerados`);
+console.log(`${new Set(names).size} ícones gerados`);

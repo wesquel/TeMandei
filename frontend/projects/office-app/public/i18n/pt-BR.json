@@ -19,7 +19,10 @@
     "fechar": "Fechar",
     "nenhumResultado": "Nenhum resultado.",
     "opcoesExistentes": "Opções existentes",
-    "criarNova": "Criar \"{{nome}}\""
+    "criarNova": "Criar \"{{nome}}\"",
+    "alteracoesNaoSalvas": "Alterações não salvas",
+    "sairSemSalvar": "Você tem alterações que ainda não foram salvas. Sair mesmo assim?",
+    "saibaMais": "Saiba mais"
   },
   "nav": {
     "principal": "Navegação principal",
@@ -28,13 +31,14 @@
     "clientes": "Clientes",
     "modelos": "Modelos",
     "equipe": "Equipe",
-    "seguranca": "Segurança",
     "grupoOperacao": "Operação",
-    "grupoConta": "Conta",
     "recorrencias": "Recorrências",
     "configuracoes": "Configurações",
     "assinatura": "Assinatura",
-    "legal": "Termos e privacidade"
+    "legal": "Termos e privacidade",
+    "grupoEscritorio": "Escritório",
+    "grupoMinhaConta": "Minha conta",
+    "minhaConta": "Minha conta"
   },
   "titulos": {
     "entrar": "Entrar · Coleta",
@@ -50,7 +54,6 @@
     "modeloNovo": "Novo modelo · Coleta",
     "modelo": "Modelo · Coleta",
     "equipe": "Equipe · Coleta",
-    "seguranca": "Segurança · Coleta",
     "ativar2fa": "Ativar verificação em duas etapas · Coleta",
     "solicitacoes": "Solicitações · Coleta",
     "solicitacaoNova": "Nova solicitação · Coleta",
@@ -63,7 +66,9 @@
     "legal": "Termos e privacidade · Coleta",
     "esqueciSenha": "Esqueci a senha",
     "redefinirSenha": "Nova senha",
-    "verificarEmail": "Confirmar e-mail"
+    "verificarEmail": "Confirmar e-mail",
+    "minhaConta": "Minha conta",
+    "confirmarNovoEmail": "Confirmar novo e-mail"
   },
   "auth": {
     "login": {
@@ -121,8 +126,6 @@
     "ativarAgora": "Ativar agora"
   },
   "seguranca": {
-    "titulo": "Segurança",
-    "subtitulo": "Proteja o acesso ao painel e aos documentos dos seus clientes.",
     "ativada": "Verificação em duas etapas ativada. Códigos de recuperação restantes: {{n}}.",
     "desativarTitulo": "Desativar",
     "desativarDica": "Para desativar, confirme a sua senha e digite um código do aplicativo ou um código de recuperação.",
@@ -713,9 +716,6 @@
     "removerLogo": "Remover logo",
     "logoSalvo": "Logo salvo.",
     "logoRemovido": "Logo removido.",
-    "equipe": "Equipe",
-    "equipeDica": "Convide colegas e veja quem tem acesso ao painel.",
-    "gerenciarEquipe": "Gerenciar equipe",
     "cancelarTitulo": "Cancelar o escritório",
     "cancelarTexto": "Depois do cancelamento você tem 30 dias para exportar tudo (ZIP e protocolo de cada solicitação). Nesse período não dá para criar solicitações nem os lembretes saem. Passados os 30 dias, todos os dados do escritório são apagados de forma definitiva.",
     "cancelar": "Cancelar o escritório",
@@ -725,7 +725,14 @@
     "canceladoTitulo": "Cancelamento pedido",
     "canceladoTexto": "Exporte o que precisar até {{ data }}. Depois dessa data, todos os dados do escritório serão apagados de forma definitiva.",
     "reativar": "Reativar o escritório",
-    "reativado": "Escritório reativado."
+    "reativado": "Escritório reativado.",
+    "escritorioDica": "Como o escritório aparece e em que horário vale o dia.",
+    "emailsDica": "Quando os lembretes saem e como os e-mails aparecem para o cliente.",
+    "arquivosDica": "Por quanto tempo os arquivos dos clientes ficam guardados.",
+    "retencaoDias": "{{n}} dias",
+    "retencaoOutro": "Outro prazo…",
+    "retencaoDicaCurta": "Depois desse prazo os arquivos são apagados; o protocolo e o histórico ficam.",
+    "zonaDePerigo": "Zona de perigo"
   },
   "assinatura": {
     "titulo": "Assinatura",
@@ -1162,9 +1169,38 @@
       "titulo": "Aparelhos conectados",
       "dica": "Onde a sua conta está aberta agora. Se algum não for seu, encerre e troque a senha.",
       "esta": "Este aparelho",
-      "detalhe": "IP {{ip}}",
       "encerrar": "Encerrar",
-      "encerrarOutras": "Encerrar todos os outros"
+      "encerrarOutras": "Encerrar todos os outros",
+      "agora": "agora mesmo"
+    }
+  },
+  "minhaConta": {
+    "titulo": "Minha conta",
+    "subtitulo": "O que é seu: perfil, senha, verificação em duas etapas, aparelhos e avisos por e-mail.",
+    "perfil": {
+      "titulo": "Perfil",
+      "dica": "Como você aparece para a equipe e para onde vão os avisos.",
+      "nome": "Seu nome",
+      "email": "E-mail",
+      "confirmado": "Confirmado",
+      "pendente": "Não confirmado",
+      "reenviar": "Reenviar e-mail de confirmação",
+      "trocarEmail": "Alterar e-mail",
+      "emailNovo": "E-mail novo",
+      "enviarLink": "Enviar link de confirmação",
+      "trocarDica": "Enviamos um link para o endereço novo; o e-mail da conta só muda quando você abrir esse link. Depois da troca, todos os aparelhos saem da conta.",
+      "linkEnviado": "Link enviado para {{email}}. O e-mail da conta só muda depois que você abrir o link.",
+      "salvo": "Perfil salvo."
+    },
+    "doisFatores": {
+      "titulo": "Verificação em duas etapas",
+      "ligada": "Ligada",
+      "desligada": "Desligada"
+    },
+    "trocaEmail": {
+      "titulo": "Confirmar novo e-mail",
+      "ok": "E-mail alterado. Entre com o endereço novo.",
+      "invalido": "Este link é inválido ou já expirou. Peça a troca de novo em Minha conta."
     }
   }
 }

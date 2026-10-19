@@ -96,6 +96,20 @@ class UserStore {
                 .param("id", userId).param("escritorio", escritorioId).update() > 0;
     }
 
+    void updateName(UUID escritorioId, UUID userId, String nome) {
+        jdbc.sql("update usuario set nome = :nome where id = :id and escritorio_id = :escritorio")
+                .param("nome", nome).param("id", userId).param("escritorio", escritorioId).update();
+    }
+
+    /** Muda o e-mail da conta (ja confirmado: quem abriu o link do endereco novo e dono dele). */
+    void updateEmail(UUID escritorioId, UUID userId, String email, Instant now) {
+        jdbc.sql("""
+                        update usuario set email = :email, email_verificado_em = :agora
+                        where id = :id and escritorio_id = :escritorio""")
+                .param("email", email).param("agora", OffsetDateTime.ofInstant(now, ZoneOffset.UTC))
+                .param("id", userId).param("escritorio", escritorioId).update();
+    }
+
     int countActiveAdmins(UUID escritorioId) {
         return jdbc.sql("select count(*) from usuario where escritorio_id = :e and papel = 'ADMIN' and desativado_em is null")
                 .param("e", escritorioId).query(Integer.class).single();

@@ -329,3 +329,26 @@ a.an-stat:hover { border-color: var(--border-strong); background: var(--surface-
 /* Conta: aviso de e-mail nao confirmado e usuario desativado */
 .verify-banner { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-bottom: var(--space-4); }
 .row--off { opacity: .6; }
+
+/* Cartoes de configuracao (um tema por cartao, cada um com o seu Salvar) */
+.cards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: var(--space-6); align-items: start; }
+.cards-grid > .cards-grid__wide { grid-column: 1 / -1; }
+.section-card { display: flex; flex-direction: column; gap: var(--space-4); }
+.section-card__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.section-card__head h2 { font: 500 20px/28px var(--font-sans); }
+.section-card__badge:empty { display: none; }
+.section-card__desc { margin: calc(var(--space-2) * -1) 0 0; }
+.section-card__body { display: flex; flex-direction: column; gap: var(--space-4); }
+.section-card__body:empty { display: none; }
+.section-card__foot { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--border); }
+.hint-more > summary { cursor: pointer; color: var(--primary-text); font: 500 13px/20px var(--font-sans); }
+.hint-more p { margin: var(--space-2) 0 0; }
+.danger-details > summary { cursor: pointer; color: var(--text-muted); font: 500 14px/20px var(--font-sans); padding: var(--space-2) 0; }
+.danger-details[open] > summary { margin-bottom: var(--space-3); }
+.profile-email { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.device-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.device { display: flex; align-items: center; gap: var(--space-4); padding: var(--space-3) 0; border-top: 1px solid var(--border); }
+.device:first-child { border-top: 0; padding-top: 0; }
+.device__main { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.device__title { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-weight: 500; }
+.dlg__inline-actions { justify-content: flex-end; }

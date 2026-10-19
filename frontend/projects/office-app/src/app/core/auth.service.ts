@@ -32,6 +32,14 @@ export interface TwoFactorStatus {
   codigosRecuperacaoRestantes: number;
 }
 
+/** O perfil de quem está logado. */
+export interface Perfil {
+  nome: string;
+  email: string;
+  emailVerificado: boolean;
+  papel: 'ADMIN' | 'COLAB';
+}
+
 export interface RegisterData {
   nomeEscritorio: string;
   nome: string;
@@ -109,6 +117,26 @@ export class AuthService {
 
   resendVerification(): Promise<void> {
     return this.call(this.http.post<void>('/api/auth/email/reenviar', {}));
+  }
+
+  profile(): Promise<Perfil> {
+    return this.call(this.http.get<Perfil>('/api/conta/perfil'));
+  }
+
+  /** Muda o nome e atualiza o menu (a sessão em uso já leva o nome novo). */
+  async updateProfile(nome: string): Promise<Perfil> {
+    const perfil = await this.call(this.http.put<Perfil>('/api/conta/perfil', { nome }));
+    await this.refresh();
+    return perfil;
+  }
+
+  /** O link de confirmação vai para o endereço NOVO; o da conta só muda quando ele for aberto. */
+  requestEmailChange(novoEmail: string, senha: string): Promise<void> {
+    return this.call(this.http.post<void>('/api/conta/email', { novoEmail, senha }));
+  }
+
+  confirmEmailChange(token: string): Promise<void> {
+    return this.call(this.http.post<void>(`/api/auth/email/trocar/${token}`, {}));
   }
 
   /** Relê a sessão no servidor (por exemplo, depois de confirmar o e-mail em outra aba). */

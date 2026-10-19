@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { requireAdmin, requireStatus } from './core/auth.guards';
+import { semAlteracoesPerdidas } from './core/unsaved.guard';
 import { Shell } from './layout/shell';
 
 /** Os `title` são chaves de tradução (ver `TranslatedTitleStrategy`). */
@@ -26,6 +27,11 @@ export const routes: Routes = [
     path: 'redefinir-senha/:token',
     loadComponent: () => import('./pages/reset-password-page').then((m) => m.ResetPasswordPage),
     title: 'titulos.redefinirSenha',
+  },
+  {
+    path: 'confirmar-novo-email/:token',
+    loadComponent: () => import('./pages/confirm-email-change-page').then((m) => m.ConfirmEmailChangePage),
+    title: 'titulos.confirmarNovoEmail',
   },
   {
     path: 'verificar-email/:token',
@@ -123,6 +129,7 @@ export const routes: Routes = [
       {
         path: 'configuracoes',
         loadComponent: () => import('./pages/settings-page').then((m) => m.SettingsPage),
+        canDeactivate: [semAlteracoesPerdidas],
         title: 'titulos.configuracoes',
       },
       {
@@ -147,15 +154,19 @@ export const routes: Routes = [
         title: 'titulos.equipe',
       },
       {
-        path: 'seguranca',
-        loadComponent: () => import('./pages/security-page').then((m) => m.SecurityPage),
-        title: 'titulos.seguranca',
+        path: 'minha-conta',
+        loadComponent: () => import('./pages/account-page').then((m) => m.AccountPage),
+        canDeactivate: [semAlteracoesPerdidas],
+        title: 'titulos.minhaConta',
       },
       {
-        path: 'seguranca/ativar-2fa',
+        path: 'minha-conta/ativar-2fa',
         loadComponent: () => import('./pages/setup-two-factor-page').then((m) => m.SetupTwoFactorPage),
         title: 'titulos.ativar2fa',
       },
+      // os enderecos antigos (links de e-mails e favoritos) continuam funcionando
+      { path: 'seguranca', pathMatch: 'full', redirectTo: 'minha-conta' },
+      { path: 'seguranca/ativar-2fa', pathMatch: 'full', redirectTo: 'minha-conta/ativar-2fa' },
     ],
   },
   { path: '**', redirectTo: '' },

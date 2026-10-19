@@ -225,7 +225,7 @@ abstract class CrossAccessSuite extends PostgresTestBase {
             "POST /api/clientes/importacao", "GET /api/modelos", "GET /api/modelos/biblioteca", "POST /api/modelos",
             "GET /api/recorrencias", "POST /api/recorrencias", "GET /api/solicitacoes", "GET /api/painel/hoje",
             "GET /api/usuarios", "POST /api/usuarios/convites", "GET /api/onboarding", "POST /api/auth/senha/alterar",
-            "POST /api/auth/email/reenviar", "GET /api/auth/sessoes", "POST /api/auth/sessoes/encerrar-outras", "GET /api/escritorio", "PUT /api/escritorio",
+            "POST /api/auth/email/reenviar", "GET /api/conta/perfil", "PUT /api/conta/perfil", "POST /api/conta/email", "GET /api/auth/sessoes", "POST /api/auth/sessoes/encerrar-outras", "GET /api/escritorio", "PUT /api/escritorio",
             "GET /api/escritorio/logo", "POST /api/escritorio/logo", "DELETE /api/escritorio/logo",
             "POST /api/escritorio/cancelamento", "POST /api/escritorio/reativacao", "GET /api/conta/notificacoes",
             "PUT /api/conta/notificacoes", "GET /api/assinatura", "POST /api/assinatura/plano", "POST /api/assinatura/reativar",
@@ -238,7 +238,7 @@ abstract class CrossAccessSuite extends PostgresTestBase {
     private static final Set<String> NOT_OFFICE_ROUTES = Set.of(
             "GET /api/auth/csrf", "POST /api/auth/register", "POST /api/auth/login", "POST /api/auth/2fa/verify",
             "POST /api/auth/senha/esqueci", "GET /api/auth/senha/redefinir/{token}", "POST /api/auth/senha/redefinir/{token}",
-            "POST /api/auth/email/verificar/{token}",
+            "POST /api/auth/email/verificar/{token}", "POST /api/auth/email/trocar/{token}",
             "GET /api/convites/{token}", "POST /api/convites/{token}/aceitar",
             "GET /api/public/r/{token}", "GET /api/public/r/{token}/logo", "POST /api/public/r/{token}/itens/{itemId}/envios",
             "POST /api/public/r/{token}/itens/{itemId}/envios/{fileId}/concluir",

@@ -61,7 +61,8 @@ class RateLimitFilter extends OncePerRequestFilter {
             blocked = limiter.tryAcquire("wait-ip:" + ip, properties.authPerIpPerMinute(), WINDOW_MILLIS);
         } else if (path.equals("/api/auth/login") || path.equals("/api/auth/register")
                 || path.startsWith("/api/convites/") || path.startsWith("/api/auth/senha/esqueci")
-                || path.startsWith("/api/auth/senha/redefinir/") || path.startsWith("/api/auth/email/verificar/")) {
+                || path.startsWith("/api/auth/senha/redefinir/") || path.startsWith("/api/auth/email/verificar/")
+                || path.startsWith("/api/auth/email/trocar/")) {
             blocked = limiter.tryAcquire("auth-ip:" + ip, properties.authPerIpPerMinute(), WINDOW_MILLIS);
         } else if (path.startsWith("/api/storage/")) {
             blocked = limiter.tryAcquire("storage-ip:" + ip, properties.publicPerIpPerMinute() * 2, WINDOW_MILLIS);

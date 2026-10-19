@@ -424,7 +424,7 @@ class NotificationEngine {
                 return texts.onboarding(step, user.email(), user.nome(),
                         new NoticeTexts.Onboarding(officeName, done, checklist.nextStep(), checklist.clients(), checklist.requests(),
                                 checklist.clientSends(), trial.isPresent() ? trial.getAsInt() : null, base + "/hoje",
-                                base + "/assinatura", base + "/seguranca")).withSender(officeName + " (Coleta)", null);
+                                base + "/assinatura", base + "/minha-conta")).withSender(officeName + " (Coleta)", null);
             }
             case "ALERTA_CONTADOR": {
                 RequestStore.RequestRow request = requests.findRequest(office, shipment.solicitacaoId()).orElse(null);

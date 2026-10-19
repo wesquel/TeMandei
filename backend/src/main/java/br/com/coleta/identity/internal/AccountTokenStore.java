@@ -15,8 +15,10 @@ class AccountTokenStore {
 
     static final String RESET = "REDEFINIR_SENHA";
     static final String VERIFY = "VERIFICAR_EMAIL";
+    static final String CHANGE_EMAIL = "TROCAR_EMAIL";
 
-    record TokenRecord(UUID id, UUID escritorioId, UUID usuarioId, String tipo, Instant expiraEm, Instant usadoEm) {
+    record TokenRecord(UUID id, UUID escritorioId, UUID usuarioId, String tipo, Instant expiraEm, Instant usadoEm,
+                       String novoEmail) {
 
         boolean validAt(Instant now) {
             return usadoEm == null && expiraEm.isAfter(now);
@@ -30,11 +32,16 @@ class AccountTokenStore {
     }
 
     void insert(UUID officeId, UUID userId, String type, String tokenHash, Instant createdAt, Instant expiresAt) {
+        insert(officeId, userId, type, tokenHash, createdAt, expiresAt, null);
+    }
+
+    void insert(UUID officeId, UUID userId, String type, String tokenHash, Instant createdAt, Instant expiresAt, String newEmail) {
         jdbc.sql("""
-                        insert into token_conta (id, escritorio_id, usuario_id, tipo, token_hash, expira_em, criado_em)
-                        values (:id, :e, :u, :tipo, :hash, :expira, :criado)""")
+                        insert into token_conta (id, escritorio_id, usuario_id, tipo, token_hash, expira_em, criado_em, novo_email)
+                        values (:id, :e, :u, :tipo, :hash, :expira, :criado, :novo)""")
                 .param("id", UUID.randomUUID()).param("e", officeId).param("u", userId).param("tipo", type)
-                .param("hash", tokenHash).param("expira", odt(expiresAt)).param("criado", odt(createdAt)).update();
+                .param("hash", tokenHash).param("expira", odt(expiresAt)).param("criado", odt(createdAt))
+                .param("novo", newEmail, java.sql.Types.VARCHAR).update();
     }
 
     /** Exige o escopo de busca por hash ({@code Scope.ofLookup}) ou o do proprio escritorio. */
@@ -43,7 +50,7 @@ class AccountTokenStore {
                 .query((rs, n) -> new TokenRecord(rs.getObject("id", UUID.class), rs.getObject("escritorio_id", UUID.class),
                         rs.getObject("usuario_id", UUID.class), rs.getString("tipo"),
                         rs.getObject("expira_em", OffsetDateTime.class).toInstant(),
-                        instant(rs.getObject("usado_em", OffsetDateTime.class))))
+                        instant(rs.getObject("usado_em", OffsetDateTime.class)), rs.getString("novo_email")))
                 .optional();
     }
 

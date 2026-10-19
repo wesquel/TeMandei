@@ -73,7 +73,8 @@ class SecurityConfig {
                         // esqueci a senha e confirmar e-mail: a credencial e o token do link
                         .requestMatchers(HttpMethod.POST, "/api/auth/senha/esqueci").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/auth/senha/redefinir/*").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/auth/senha/redefinir/*", "/api/auth/email/verificar/*").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/senha/redefinir/*", "/api/auth/email/verificar/*",
+                                "/api/auth/email/trocar/*").permitAll()
                         .requestMatchers("/api/usuarios/**").hasRole("ADMIN")
                         // configuracoes do escritorio: todos consultam, so administradores alteram (logo, cancelamento...)
                         .requestMatchers(HttpMethod.GET, "/api/escritorio", "/api/escritorio/logo").hasAnyRole("ADMIN", "COLAB")

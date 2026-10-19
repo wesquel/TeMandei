@@ -125,27 +125,34 @@ check('a tela avisa quando os arquivos serão apagados', /\d{2}\/\d{2}\/\d{4}/.t
 await admin.getByRole('link', { name: 'Configurações' }).click();
 await admin.getByRole('heading', { name: 'Configurações', level: 1 }).waitFor();
 await admin.locator('#cfg-retencao').waitFor();
+const salvarCartao = (nome) => admin.locator(`[data-cartao="${nome}"]`).getByRole('button', { name: 'Salvar' });
 check('as configurações mostram os padrões (retenção de 90 dias, lembretes das 8h às 20h)', (await admin.locator('#cfg-retencao').inputValue()) === '90'
   && (await admin.locator('#cfg-inicio').inputValue()) === '8' && (await admin.locator('#cfg-fim').inputValue()) === '20');
-await admin.locator('#cfg-retencao').fill('30');
+check('sem alteração, nenhum cartão deixa salvar', (await salvarCartao('escritorio').isDisabled()) && (await salvarCartao('emails').isDisabled()) && (await salvarCartao('arquivos').isDisabled()));
+check('o fuso aparece com o nome que a pessoa reconhece', (await admin.locator('#cfg-fuso option:checked').innerText()).includes('Brasília'));
+await admin.locator('#cfg-retencao').selectOption('30');
+check('mexer na retenção só habilita o Salvar do cartão de arquivos', (await salvarCartao('arquivos').isEnabled()) && (await salvarCartao('emails').isDisabled()));
+await salvarCartao('arquivos').click();
+await admin.getByText('Configurações salvas.').waitFor();
 await admin.locator('#cfg-remetente').fill('Contabilidade Ciclo');
 await admin.locator('#cfg-fim').selectOption('18');
-await admin.getByRole('button', { name: 'Salvar' }).click();
+await salvarCartao('emails').click();
 await admin.getByText('Configurações salvas.').waitFor();
 await admin.reload();
 await admin.locator('#cfg-retencao').waitFor();
 check('as configurações ficam salvas depois de recarregar', (await admin.locator('#cfg-retencao').inputValue()) === '30'
   && (await admin.locator('#cfg-remetente').inputValue()) === 'Contabilidade Ciclo' && (await admin.locator('#cfg-fim').inputValue()) === '18');
-await admin.locator('#cfg-retencao').fill('3');
-await admin.getByRole('button', { name: 'Salvar' }).click();
+await admin.locator('#cfg-retencao').selectOption('outro');
+await admin.locator('#cfg-retencao-outro').fill('3');
+await salvarCartao('arquivos').click();
 check('retenção abaixo de 7 dias é recusada com mensagem', await eventually(() => admin.locator('.an-alert-danger').innerText().catch(() => ''), (t) => t.includes('7 dias')));
-await admin.locator('#cfg-retencao').fill('30');
+await admin.locator('#cfg-retencao').selectOption('30');
 await admin.locator('#cfg-inicio').selectOption('19');
-await admin.getByRole('button', { name: 'Salvar' }).click();
+await salvarCartao('emails').click();
 check('hora final antes da inicial é recusada', await eventually(() => admin.locator('.an-alert-danger').innerText().catch(() => ''), (t) => t.includes('depois da inicial')));
 await admin.locator('#cfg-inicio').selectOption('8');
-await admin.getByRole('button', { name: 'Salvar' }).click();
-await admin.getByText('Configurações salvas.').waitFor();
+check('voltar ao valor gravado desfaz a alteração: o Salvar do cartão volta a ficar desabilitado', await eventually(() => salvarCartao('emails').isDisabled(), (v) => v === true));
+check('a equipe não aparece mais nas configurações (o acesso é pelo menu)', (await admin.locator('[data-cartao="equipe"]').count()) === 0 && (await admin.getByRole('link', { name: 'Gerenciar equipe' }).count()) === 0);
 
 // logo
 const dir = mkdtempSync(join(tmpdir(), 'coleta-ciclo-'));
@@ -179,7 +186,8 @@ await admin.getByText('Logo removido.').waitFor();
 check('removido o logo, a pré-visualização some', (await admin.locator('img.logo-preview').count()) === 0);
 
 // ------------------------------------------------------------------ cancelamento e reativação
-check('o cartão de cancelamento explica os 30 dias', (await admin.locator('.danger-zone').innerText()).includes('30 dias'));
+await admin.locator('.danger-details summary').click();
+check('o cancelamento fica recolhido numa zona de perigo e, aberto, explica os 30 dias', (await admin.locator('.danger-zone').innerText()).includes('30 dias'));
 await admin.getByRole('button', { name: 'Cancelar o escritório' }).click();
 const dialog = admin.getByRole('dialog');
 await dialog.waitFor();

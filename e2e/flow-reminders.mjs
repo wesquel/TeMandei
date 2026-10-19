@@ -1,6 +1,6 @@
 /*
  * Fluxo da semana 5 no navegador: lembretes automáticos na tela da solicitação (passos, pausa e retomada, solicitação criada
- * já pausada), avisos por e-mail em Segurança e a tela de Recorrências. Se estiver em dia útil, entre 8h e 20h em São Paulo, também
+ * já pausada), avisos por e-mail em Minha conta e a tela de Recorrências. Se estiver em dia útil, entre 8h e 20h em São Paulo, também
  * espera o primeiro lembrete chegar de verdade no Mailpit (o job roda a cada 30 s); fora desse horário esse trecho é pulado,
  * porque o sistema, de propósito, não manda e-mail à noite nem no fim de semana.
  *
@@ -159,13 +159,16 @@ await admin.getByRole('link', { name: 'Ver solicitação' }).click();
 await admin.locator('section.reminders').waitFor();
 check('desmarcar a opção cria a solicitação com os lembretes pausados', (await admin.locator('section.reminders .an-badge', { hasText: 'Pausados' }).count()) === 1);
 
-// ------------------------------------------------------------------ avisos por e-mail em Segurança
-await admin.goto(BASE + '/seguranca');
+// ------------------------------------------------------------------ avisos por e-mail em Minha conta
+await admin.goto(BASE + '/minha-conta');
 await admin.getByRole('heading', { name: 'Avisos por e-mail' }).waitFor();
 const summaryBox = admin.getByLabel('Receber um resumo às 8h, nos dias úteis, com o que pede atenção');
 const completionBox = admin.getByLabel('Avisar na hora quando um cliente terminar de enviar');
 check('os dois avisos por e-mail vêm ligados', (await summaryBox.isChecked()) && (await completionBox.isChecked()));
 await summaryBox.uncheck();
+await admin.locator('[data-cartao="avisos"] [data-nao-salvo]').waitFor();
+check('o cartão de avisos mostra que há alteração não salva e só salva com o botão', true);
+await admin.locator('[data-cartao="avisos"]').getByRole('button', { name: 'Salvar' }).click();
 await admin.getByText('Preferências salvas.').waitFor();
 await admin.reload();
 await admin.getByRole('heading', { name: 'Avisos por e-mail' }).waitFor();

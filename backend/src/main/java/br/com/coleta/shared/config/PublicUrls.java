@@ -29,6 +29,11 @@ public record PublicUrls(
         return trim(officeUrl) + "/verificar-email/" + token;
     }
 
+    /** Link do e-mail de confirmacao do endereco novo (troca de e-mail). */
+    public String emailChangeLink(String token) {
+        return trim(officeUrl) + "/confirmar-novo-email/" + token;
+    }
+
     public String requestLink(String token) {
         return trim(clientUrl) + "/r/" + token;
     }
