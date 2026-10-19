@@ -251,6 +251,78 @@ export class TemplatesApi {
   restore(id: string): Promise<Modelo> {
     return call(this.http.post<Modelo>(`/api/modelos/${id}/restaurar`, {}));
   }
+
+  /** Itens prontos para montar modelos: os do escritório (guardados e já usados) vêm primeiro, depois os de base. */
+  itemsBase(filtro: { categoria?: string; busca?: string; sugeridos?: boolean }): Promise<ItemBase[]> {
+    const params: Record<string, string | boolean> = {};
+    if (filtro.categoria) {
+      params['categoria'] = filtro.categoria;
+    }
+    if (filtro.busca) {
+      params['busca'] = filtro.busca;
+    }
+    if (filtro.sugeridos) {
+      params['sugeridos'] = true;
+    }
+    return call(this.http.get<ItemBase[]>('/api/modelos/itens-base', { params }));
+  }
+
+  /** "Guardar nos meus itens". */
+  saveOwnItem(item: ItemModelo): Promise<ItemBase> {
+    return call(this.http.post<ItemBase>('/api/modelos/itens-base/proprios', item));
+  }
+
+  deleteOwnItem(id: string): Promise<void> {
+    return call(this.http.delete<void>(`/api/modelos/itens-base/proprios/${id}`));
+  }
+}
+
+export type OrigemItem = 'BASE' | 'PROPRIO' | 'USADO';
+
+export interface ItemBase {
+  id: string;
+  origem: OrigemItem;
+  categoria: string | null;
+  titulo: string;
+  instrucao: string | null;
+  porQue: string | null;
+  exemplo: string | null;
+  tipo: TipoItem;
+  obrigatorio: boolean;
+  sensivel: boolean;
+  pedeArquivoSeSim: boolean;
+  opcoesNaoSeAplica: string[];
+  sugerido: boolean;
+  revisadoPorContador: boolean;
+}
+
+export interface PassoPrevia {
+  ordem: number;
+  ref: 'INICIO' | 'PRAZO';
+  dias: number;
+  alertaContador: boolean;
+  data: string;
+  hora: number;
+  ajuste: 'NENHUM' | 'DIA_UTIL_ANTERIOR' | 'DIA_UTIL_SEGUINTE';
+  pulado: 'MESMO_DIA' | 'JA_PASSOU' | null;
+}
+
+export interface PreviaLembretes {
+  criadaEm: string;
+  prazo: string;
+  janelaInicio: number;
+  janelaFim: number;
+  passos: PassoPrevia[];
+}
+
+/** Datas reais dos lembretes de um modelo (mesmo planejador da criação de verdade; não grava nada). */
+@Injectable({ providedIn: 'root' })
+export class ReminderPreviewApi {
+  private readonly http = inject(HttpClient);
+
+  preview(prazoDias: number, sequencia: PassoLembrete[], criadaEm?: string): Promise<PreviaLembretes> {
+    return call(this.http.post<PreviaLembretes>('/api/lembretes/previa', { prazoDias, sequencia, criadaEm: criadaEm ?? null }));
+  }
 }
 
 // ------------------------------------------------------------------ equipe

@@ -49,3 +49,10 @@ export function ipAmigavel(ip: string): string {
   const loopback = ['::1', '0:0:0:0:0:0:0:1', '127.0.0.1', '::ffff:127.0.0.1'];
   return !ip ? '' : loopback.includes(ip) ? 'este computador' : ip;
 }
+
+/** "seg 19/10": o dia da semana ajuda a pessoa a conferir a data de um aviso. */
+export function diaCurto(iso: string): string {
+  const [ano, mes, dia] = iso.split('-').map(Number);
+  const semana = new Date(ano, mes - 1, dia).toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '');
+  return `${semana} ${String(dia).padStart(2, '0')}/${String(mes).padStart(2, '0')}`;
+}

@@ -1,54 +1,87 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
-import {
-  FormArray,
-  FormControl,
-  FormGroup,
-  NonNullableFormBuilder,
-  ReactiveFormsModule,
-  Validators,
-} from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, effect, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormArray, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
+import { Icon } from '@design/icon';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { ApiError } from '../core/api-error';
-import { ChipsInput } from '../shared/chips-input';
-import { ItemModelo, Modelo, ModeloEntrada, PassoLembrete, TemplatesApi, TipoItem } from '../core/api';
+import {
+  ItemBase,
+  ItemModelo,
+  Modelo,
+  ModeloEntrada,
+  ModeloResumo,
+  PassoLembrete,
+  TemplatesApi,
+} from '../core/api';
+import { TemAlteracoes } from '../core/unsaved.guard';
+import { BackLink } from '../shared/back-link';
+import { Combobox, OpcaoCombo } from '../shared/combobox';
+import { tempoRelativo } from '../shared/formato';
+import { ClientPreviewDialog } from '../templates/client-preview-dialog';
+import { ItemLibraryDialog } from '../templates/item-library-dialog';
+import { ItemRow } from '../templates/item-row';
+import {
+  CATEGORIAS,
+  ItemForm,
+  MAX_ITENS,
+  PRAZO_DA_CATEGORIA,
+  Rascunho,
+  apagarRascunho,
+  entradaTemConteudo,
+  filtrarCatalogo,
+  guardarRascunho,
+  itemDoCatalogo,
+  itemDoForm,
+  lerRascunho,
+  normalizar,
+  novoItemForm,
+  passosDa,
+} from '../templates/modelo-form';
+import { PasteListDialog } from '../templates/paste-list-dialog';
+import { RemindersEditor } from '../templates/reminders-editor';
 
-type ItemForm = FormGroup<{
-  titulo: FormControl<string>;
-  instrucao: FormControl<string>;
-  porQue: FormControl<string>;
-  exemplo: FormControl<string>;
-  opcoesNaoSeAplica: FormControl<string[]>;
-  tipo: FormControl<TipoItem>;
-  obrigatorio: FormControl<boolean>;
-  sensivel: FormControl<boolean>;
-  pedeArquivoSeSim: FormControl<boolean>;
-}>;
+const NOVO = '__novo__';
+const ICONE_CATEGORIA: Record<string, string> = {
+  IRPF: 'attach_money',
+  FECHAMENTO_MENSAL: 'calendar_month',
+  ADMISSAO: 'person_add',
+  ABERTURA_EMPRESA: 'work',
+  OUTRO: 'edit_note',
+};
 
-type LembreteForm = FormGroup<{
-  ref: FormControl<'INICIO' | 'PRAZO'>;
-  dias: FormControl<number>;
-  alertaContador: FormControl<boolean>;
-}>;
-
-const CATEGORIAS = ['IRPF', 'FECHAMENTO_MENSAL', 'ADMISSAO', 'ABERTURA_EMPRESA', 'OUTRO'];
-const TIPOS: TipoItem[] = ['ARQUIVO', 'TEXTO', 'VALOR', 'DATA', 'SIM_NAO'];
-const MAX_OPCOES = 6;
-const SUGESTOES_OPCOES = ['modelos.opcaoSugestao1', 'modelos.opcaoSugestao2', 'modelos.opcaoSugestao3'];
+interface Sugerido {
+  item: ItemBase;
+  marcado: boolean;
+}
 
 /**
- * Cria (`/modelos/novo`) ou edita (`/modelos/:id`) um modelo. Os modelos da biblioteca abrem somente para leitura,
- * com o botão "Usar este modelo", que cria a cópia editável.
+ * Cria (`/modelos/novo`) ou edita (`/modelos/:id`) um modelo. Começar é escolher o tipo de pedido (traz prazo, lembretes e uma lista
+ * de documentos já marcada), copiar um modelo ou partir do zero. Os itens entram por uma linha de adição rápida, pela biblioteca
+ * de itens ou colando uma lista, e ficam compactos (uma linha cada). Os modelos da biblioteca abrem só para leitura, com o botão
+ * "Usar este modelo", que cria a cópia editável.
  */
 @Component({
   selector: 'app-template-edit-page',
-  imports: [ReactiveFormsModule, RouterLink, TranslocoPipe, ChipsInput],
+  imports: [
+    ReactiveFormsModule,
+    TranslocoPipe,
+    Icon,
+    BackLink,
+    Combobox,
+    ItemRow,
+    RemindersEditor,
+    ItemLibraryDialog,
+    PasteListDialog,
+    ClientPreviewDialog,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(keydown.control.enter)': 'atalhoSalvar($event)', '(keydown.meta.enter)': 'atalhoSalvar($event)' },
   template: `
-    <section class="page page--narrow">
+    <section class="page page--editor">
       <header class="page-header">
         <div class="page-header__text">
-          <a routerLink="/modelos" class="text-sm">{{ 'modelos.voltar' | transloco }}</a>
+          <app-back-link to="/modelos" [label]="'modelos.voltar' | transloco" />
           <h1>{{ (modelo() ? (somenteLeitura() ? 'modelos.ver' : 'modelos.editar') : 'modelos.novo') | transloco }}</h1>
           @if (modelo()?.arquivado) {
             <span class="an-badge an-badge-dotted an-badge-neutral">{{ 'modelos.arquivado' | transloco }}</span>
@@ -65,214 +98,411 @@ const SUGESTOES_OPCOES = ['modelos.opcaoSugestao1', 'modelos.opcaoSugestao2', 'm
         @if (aviso()) {
           <p class="an-alert an-alert-success" role="status">{{ aviso() }}</p>
         }
-        @if (erro()) {
-          <p class="an-alert an-alert-danger" role="alert">{{ erro() }}</p>
+        @if (erroCarga()) {
+          <p class="an-alert an-alert-danger" role="alert">{{ erroCarga() }}</p>
         }
         @if (somenteLeitura()) {
           <p class="an-alert an-alert-warning">{{ 'modelos.somenteLeituraAviso' | transloco }}</p>
         }
 
-        <form class="stack" [formGroup]="form" (ngSubmit)="salvar()" novalidate>
-          <fieldset class="an-card stack" [disabled]="somenteLeitura()" style="border: 1px solid var(--border)">
-            <div class="an-field" [class.an-field-error]="form.controls.nome.invalid && form.controls.nome.touched">
-              <label class="an-field-label" for="nome">{{ 'modelos.nome' | transloco }}</label>
-              <input id="nome" class="an-input" type="text" formControlName="nome" autocomplete="off" />
-              @if (form.controls.nome.invalid && form.controls.nome.touched) {
-                <span class="an-field-hint an-field-hint-error">{{ 'modelos.nomeObrigatorio' | transloco }}</span>
+        @if (!erroCarga()) {
+          <form class="stack editor" [formGroup]="form" (ngSubmit)="salvar(false)" (keydown.enter)="bloquearEnter($event)" novalidate>
+            @if (iniciando()) {
+              @if (rascunho(); as r) {
+                <div class="an-alert an-alert-info draft-banner" role="status" data-rascunho>
+                  <span class="draft-banner__text">
+                    {{ 'modelos.rascunho.achou' | transloco: { nome: r.entrada.nome || ('modelos.rascunho.semNome' | transloco), n: r.entrada.itens.length, quando: quando(r) } }}
+                  </span>
+                  <span class="actions">
+                    <button type="button" class="an-btn an-btn-sm an-btn-primary" (click)="continuarRascunho()">{{ 'modelos.rascunho.continuar' | transloco }}</button>
+                    <button type="button" class="an-btn an-btn-sm an-btn-secondary" (click)="descartarRascunho()">{{ 'modelos.rascunho.descartar' | transloco }}</button>
+                  </span>
+                </div>
               }
-            </div>
-            <div class="an-field">
-              <label class="an-field-label" for="descricao">{{ 'modelos.descricao' | transloco }}</label>
-              <textarea id="descricao" class="an-input" formControlName="descricao" rows="2"></textarea>
-            </div>
-            <div class="grid-2">
-              <div class="an-field">
-                <label class="an-field-label" for="categoria">{{ 'modelos.categoria' | transloco }}</label>
-                <select id="categoria" class="an-input" formControlName="categoria">
-                  @for (c of categorias; track c) {
-                    <option [value]="c">{{ 'modelos.categorias.' + c | transloco }}</option>
-                  }
-                </select>
-              </div>
-              <div class="an-field">
-                <label class="an-field-label" for="prazo">{{ 'modelos.prazoPadrao' | transloco }}</label>
-                <span class="an-field-hint">{{ 'modelos.prazoPadraoDica' | transloco }}</span>
-                <input id="prazo" class="an-input" type="number" min="1" max="90" formControlName="prazoPadraoDias" />
-              </div>
-            </div>
-            <label class="check--inline">
-              <input type="checkbox" formControlName="revisadoPorContador" /> {{ 'modelos.revisadoPorContador' | transloco }}
-            </label>
-          </fieldset>
 
-          <h2>{{ 'modelos.lembretes' | transloco }}</h2>
-          <p class="text-muted text-sm">{{ 'modelos.lembretesDica' | transloco }}</p>
-          <fieldset class="stack" [disabled]="somenteLeitura()" style="border: 0; padding: 0; margin: 0" formArrayName="lembretes">
-            @for (passo of lembretes.controls; track passo; let i = $index) {
-              <div class="item-card" [formGroupName]="i">
-                <div class="reminder-row">
-                  <div class="an-field">
-                    <label class="an-field-label" [attr.for]="'lembrete-ref-' + i">{{ 'modelos.lembreteQuando' | transloco }}</label>
-                    <select [id]="'lembrete-ref-' + i" class="an-input" formControlName="ref">
-                      <option value="INICIO">{{ 'modelos.lembreteInicio' | transloco }}</option>
-                      <option value="PRAZO">{{ 'modelos.lembretePrazo' | transloco }}</option>
-                    </select>
-                  </div>
-                  <div class="an-field">
-                    <label class="an-field-label" [attr.for]="'lembrete-dias-' + i">{{ 'modelos.lembreteDias' | transloco }}</label>
-                    <input [id]="'lembrete-dias-' + i" class="an-input" type="number" min="-30" max="90" formControlName="dias" />
-                    <span class="an-field-hint">{{ 'modelos.lembreteDiasDica' | transloco }}</span>
-                  </div>
-                  <div class="reminder-row__foot">
-                    <label class="check--inline">
-                      <input type="checkbox" formControlName="alertaContador" /> {{ 'modelos.lembreteAlerta' | transloco }}
-                    </label>
-                    @if (!somenteLeitura()) {
-                      <button class="an-btn an-btn-sm an-btn-danger" type="button" (click)="removerLembrete(i)">{{ 'comum.remover' | transloco }}</button>
+              <div class="an-card stack chooser" data-comecar>
+                <div>
+                  <h2>{{ 'modelos.comecar.titulo' | transloco }}</h2>
+                  <p class="text-muted text-sm">{{ 'modelos.comecar.dica' | transloco }}</p>
+                </div>
+                <div class="chooser__tiles" role="group" [attr.aria-label]="'modelos.comecar.titulo' | transloco">
+                  @for (c of categorias; track c) {
+                    <button
+                      type="button"
+                      class="chooser__tile"
+                      [class.chooser__tile--on]="categoriaEscolhida() === c"
+                      [attr.aria-pressed]="categoriaEscolhida() === c"
+                      [attr.data-categoria]="c"
+                      (click)="escolherCategoria(c)"
+                    >
+                      <app-icon [name]="icones[c]" [size]="22" />
+                      <span>{{ 'modelos.categorias.' + c | transloco }}</span>
+                    </button>
+                  }
+                </div>
+
+                @if (categoriaEscolhida() && categoriaEscolhida() !== 'OUTRO') {
+                  <div class="stack chooser__suggested" data-sugeridos>
+                    @if (carregandoSugeridos()) {
+                      <p class="text-muted">{{ 'comum.carregando' | transloco }}</p>
+                    } @else {
+                      <div class="chooser__suggested-head">
+                        <strong>{{ 'modelos.comecar.sugeridos' | transloco }}</strong>
+                        <button type="button" class="an-btn an-btn-sm an-btn-ghost" (click)="alternarTodosSugeridos()">
+                          {{ (todosMarcados() ? 'modelos.comecar.desmarcarTodos' : 'modelos.comecar.marcarTodos') | transloco }}
+                        </button>
+                      </div>
+                      <ul class="chooser__list" role="list">
+                        @for (s of sugeridos(); track s.item.id) {
+                          <li>
+                            <label class="check--inline">
+                              <input type="checkbox" [checked]="s.marcado" (change)="marcarSugerido(s, $any($event.target).checked)" />
+                              {{ s.item.titulo }}
+                            </label>
+                          </li>
+                        }
+                      </ul>
                     }
                   </div>
+                }
+
+                @if (categoriaEscolhida()) {
+                  <div class="actions">
+                    <button type="button" class="an-btn an-btn-md an-btn-primary" id="usar-sugeridos" [disabled]="carregandoSugeridos()" (click)="usarSugeridos()">
+                      {{ (categoriaEscolhida() === 'OUTRO' || totalMarcados() === 0 ? 'modelos.comecar.continuar' : 'modelos.comecar.usar') | transloco: { n: totalMarcados() } }}
+                    </button>
+                    @if (categoriaEscolhida() !== 'OUTRO') {
+                      <button type="button" class="an-btn an-btn-md an-btn-secondary" (click)="usarSugeridosEAbrirBiblioteca()">
+                        {{ 'modelos.comecar.maisDaBiblioteca' | transloco }}
+                      </button>
+                    }
+                  </div>
+                }
+
+                <hr class="chooser__sep" />
+                <div class="an-field">
+                  <label class="an-field-label" for="copiar-de">{{ 'modelos.comecar.copiarTitulo' | transloco }}</label>
+                  <div class="chooser__copy">
+                    <select id="copiar-de" class="an-input" [value]="copiarId()" (change)="copiarId.set($any($event.target).value)">
+                      <option value="">{{ 'modelos.comecar.copiarEscolha' | transloco }}</option>
+                      @if (modelosProntos().length > 0) {
+                        <optgroup [label]="'modelos.comecar.grupoProntos' | transloco">
+                          @for (m of modelosProntos(); track m.id) {
+                            <option [value]="m.id">{{ m.nome }}</option>
+                          }
+                        </optgroup>
+                      }
+                      @if (meusModelos().length > 0) {
+                        <optgroup [label]="'modelos.comecar.grupoMeus' | transloco">
+                          @for (m of meusModelos(); track m.id) {
+                            <option [value]="m.id">{{ m.nome }}</option>
+                          }
+                        </optgroup>
+                      }
+                    </select>
+                    <button type="button" class="an-btn an-btn-md an-btn-secondary" id="copiar-modelo" [disabled]="!copiarId() || enviando()" (click)="copiar()">
+                      <app-icon name="content_copy" [size]="16" />{{ 'modelos.comecar.copiar' | transloco }}
+                    </button>
+                  </div>
+                </div>
+                @if (erro()) {
+                  <p class="an-alert an-alert-danger" role="alert">{{ erro() }}</p>
+                }
+                <div>
+                  <button type="button" class="an-btn an-btn-sm an-btn-ghost" id="em-branco" (click)="comecarEmBranco()">{{ 'modelos.comecar.emBranco' | transloco }}</button>
                 </div>
               </div>
-            }
-          </fieldset>
-          @if (!somenteLeitura()) {
-            <div class="actions">
-              <button class="an-btn an-btn-sm an-btn-secondary" type="button" (click)="adicionarLembrete()">
-                {{ 'modelos.adicionarLembrete' | transloco }}
-              </button>
-            </div>
-          }
+            } @else {
+              <fieldset class="an-card stack editor__basics" [disabled]="somenteLeitura()">
+                <div class="basics-grid">
+                  <div class="an-field" [class.an-field-error]="form.controls.nome.invalid && form.controls.nome.touched">
+                    <label class="an-field-label" for="nome">{{ 'modelos.nome' | transloco }}</label>
+                    <input id="nome" class="an-input" type="text" formControlName="nome" autocomplete="off" maxlength="120" [placeholder]="'modelos.nomePlaceholder' | transloco" />
+                    @if (form.controls.nome.invalid && form.controls.nome.touched) {
+                      <span class="an-field-hint an-field-hint-error">{{ 'modelos.nomeObrigatorio' | transloco }}</span>
+                    }
+                  </div>
+                  <div class="an-field">
+                    <label class="an-field-label" for="categoria">{{ 'modelos.categoria' | transloco }}</label>
+                    <select id="categoria" class="an-input" formControlName="categoria">
+                      @for (c of categorias; track c) {
+                        <option [value]="c">{{ 'modelos.categorias.' + c | transloco }}</option>
+                      }
+                    </select>
+                  </div>
+                  <div class="an-field" [class.an-field-error]="form.controls.prazoPadraoDias.invalid">
+                    <label class="an-field-label" for="prazo">{{ 'modelos.prazoPadrao' | transloco }}</label>
+                    <input id="prazo" class="an-input" type="number" min="1" max="90" formControlName="prazoPadraoDias" [attr.aria-describedby]="'prazo-dica'" />
+                  </div>
+                </div>
+                <p class="an-field-hint" [class.an-field-hint-error]="form.controls.prazoPadraoDias.invalid" id="prazo-dica">
+                  {{ (form.controls.prazoPadraoDias.invalid ? 'modelos.prazoInvalido' : 'modelos.prazoPadraoDica') | transloco }}
+                </p>
+                @if (mostrarDescricao() || form.controls.descricao.value) {
+                  <div class="an-field">
+                    <label class="an-field-label" for="descricao">{{ 'modelos.descricao' | transloco }}</label>
+                    <textarea id="descricao" class="an-input" formControlName="descricao" rows="2"></textarea>
+                  </div>
+                } @else if (!somenteLeitura()) {
+                  <div>
+                    <button type="button" class="an-btn an-btn-sm an-btn-ghost" (click)="mostrarDescricao.set(true)">
+                      <app-icon name="add" [size]="16" />{{ 'modelos.adicionarDescricao' | transloco }}
+                    </button>
+                  </div>
+                }
+                <label class="check--inline">
+                  <input type="checkbox" formControlName="revisadoPorContador" /> {{ 'modelos.revisadoPorContador' | transloco }}
+                </label>
+              </fieldset>
 
-          <h2>{{ 'modelos.itens' | transloco }}</h2>
-          <fieldset class="stack" [disabled]="somenteLeitura()" style="border: 0; padding: 0; margin: 0" formArrayName="itens">
-            @for (item of itens.controls; track item; let i = $index) {
-              <div class="item-card" [formGroupName]="i">
-                <div class="item-card__bar">
-                  <strong>{{ 'modelos.itemN' | transloco: { n: i + 1 } }}</strong>
+              <section class="an-card stack" aria-labelledby="titulo-lembretes">
+                <div>
+                  <h2 id="titulo-lembretes">{{ 'modelos.lembretes' | transloco }}</h2>
+                  <p class="text-muted text-sm">{{ 'modelos.lembretesIntro' | transloco }}</p>
+                </div>
+                <app-reminders-editor
+                  [passos]="lembretes()"
+                  [prazoDias]="prazoDias()"
+                  [somenteLeitura]="somenteLeitura()"
+                  (passosChange)="mudarLembretes($event)"
+                />
+              </section>
+
+              <section class="an-card stack" aria-labelledby="titulo-itens">
+                <div class="items-head">
+                  <h2 id="titulo-itens">{{ 'modelos.itens' | transloco }} <span class="an-badge an-badge-neutral" data-total-itens>{{ itens.length }}</span></h2>
                   @if (!somenteLeitura()) {
                     <span class="actions">
-                      <button class="an-btn an-btn-sm an-btn-secondary" type="button" [disabled]="i === 0" (click)="mover(i, -1)"
-                              [attr.aria-label]="'modelos.subir' | transloco">↑</button>
-                      <button class="an-btn an-btn-sm an-btn-secondary" type="button" [disabled]="i === itens.length - 1" (click)="mover(i, 1)"
-                              [attr.aria-label]="'modelos.descer' | transloco">↓</button>
-                      <button class="an-btn an-btn-sm an-btn-danger" type="button" (click)="removerItem(i)">{{ 'comum.remover' | transloco }}</button>
+                      <button type="button" class="an-btn an-btn-sm an-btn-secondary" id="abrir-biblioteca" (click)="bibliotecaAberta.set(true)">
+                        <app-icon name="library_add" [size]="16" />{{ 'modelos.abrirBiblioteca' | transloco }}
+                      </button>
+                      <button type="button" class="an-btn an-btn-sm an-btn-secondary" id="abrir-colar" (click)="colarAberto.set(true)">
+                        <app-icon name="content_paste" [size]="16" />{{ 'modelos.colarLista' | transloco }}
+                      </button>
                     </span>
                   }
                 </div>
-                <div class="an-field">
-                  <label class="an-field-label" [attr.for]="'item-titulo-' + i">{{ 'modelos.itemTitulo' | transloco }}</label>
-                  <input [id]="'item-titulo-' + i" class="an-input" type="text" formControlName="titulo" autocomplete="off" />
-                </div>
-                <div class="an-field">
-                  <label class="an-field-label" [attr.for]="'item-instrucao-' + i">{{ 'modelos.itemInstrucao' | transloco }}</label>
-                  <span class="an-field-hint">{{ 'modelos.itemInstrucaoDica' | transloco }}</span>
-                  <textarea [id]="'item-instrucao-' + i" class="an-input" formControlName="instrucao" rows="4" maxlength="1500"></textarea>
-                </div>
-                <div class="grid-2">
-                  <div class="an-field">
-                    <label class="an-field-label" [attr.for]="'item-porque-' + i">{{ 'modelos.itemPorQue' | transloco }}</label>
-                    <span class="an-field-hint">{{ 'modelos.itemPorQueDica' | transloco }}</span>
-                    <textarea [id]="'item-porque-' + i" class="an-input" formControlName="porQue" rows="3" maxlength="300"></textarea>
+
+                @if (!somenteLeitura()) {
+                  <div class="quick-add">
+                    <label class="an-field-label" for="adicao-rapida">{{ 'modelos.adicao.rotulo' | transloco }}</label>
+                    <app-combobox
+                      inputId="adicao-rapida"
+                      [rotuloAria]="'modelos.adicao.rotulo' | transloco"
+                      [placeholder]="'modelos.adicao.placeholder' | transloco"
+                      [vazio]="'modelos.adicao.vazio' | transloco"
+                      [opcoes]="opcoesRapidas()"
+                      (buscar)="buscaRapida.set($event)"
+                      (escolher)="adicionarRapido($event)"
+                    />
+                    <p class="text-sm text-muted quick-add__note" aria-live="polite" data-anuncio>{{ anuncio() }}</p>
                   </div>
-                  <div class="an-field">
-                    <label class="an-field-label" [attr.for]="'item-exemplo-' + i">{{ 'modelos.itemExemplo' | transloco }}</label>
-                    <span class="an-field-hint">{{ 'modelos.itemExemploDica' | transloco }}</span>
-                    <textarea [id]="'item-exemplo-' + i" class="an-input" formControlName="exemplo" rows="3" maxlength="300"></textarea>
+                }
+
+                @if (selecionados().size > 0) {
+                  <div class="bulk-bar" role="region" [attr.aria-label]="'modelos.marcadosRegiao' | transloco">
+                    <strong>{{ 'modelos.marcados' | transloco: { n: selecionados().size } }}</strong>
+                    <button type="button" class="an-btn an-btn-sm an-btn-secondary" (click)="definirObrigatorio(true)">{{ 'modelos.tornarObrigatorios' | transloco }}</button>
+                    <button type="button" class="an-btn an-btn-sm an-btn-secondary" (click)="definirObrigatorio(false)">{{ 'modelos.tornarOpcionais' | transloco }}</button>
+                    <button type="button" class="an-btn an-btn-sm an-btn-danger" (click)="removerMarcados()">{{ 'modelos.removerMarcados' | transloco }}</button>
+                    <button type="button" class="an-btn an-btn-sm an-btn-ghost" (click)="selecionados.set(vazioSet)">{{ 'modelos.limparMarcacao' | transloco }}</button>
                   </div>
-                </div>
-                <div class="an-field">
-                  <label class="an-field-label" [attr.for]="'item-opcoes-' + i">{{ 'modelos.itemOpcoes' | transloco }}</label>
-                  <span class="an-field-hint">{{ 'modelos.itemOpcoesDica' | transloco }}</span>
-                  <app-chips-input
-                    [inputId]="'item-opcoes-' + i"
-                    [value]="item.controls.opcoesNaoSeAplica.value"
-                    (valueChange)="item.controls.opcoesNaoSeAplica.setValue($event)"
-                    [placeholder]="'modelos.itemOpcoesPlaceholder' | transloco"
-                    [commaCommits]="false"
-                    [maxLength]="80"
-                    [maxItems]="maxOpcoes"
-                  />
-                  @if (!somenteLeitura()) {
-                    <span class="actions field-extra">
-                      <span class="text-sm text-muted">{{ 'modelos.itemOpcoesSugestoes' | transloco }}</span>
-                      @for (chave of sugestoesOpcoes; track chave) {
-                        <button class="an-btn an-btn-sm an-btn-ghost" type="button" (click)="sugerirOpcao(item, chave)">+ {{ chave | transloco }}</button>
-                      }
-                    </span>
+                }
+
+                @if (itens.length > 0) {
+                  @if (!somenteLeitura() && itens.length > 1) {
+                    <label class="check--inline select-all">
+                      <input type="checkbox" [checked]="selecionados().size === itens.length" (change)="marcarTodos($any($event.target).checked)" />
+                      {{ 'modelos.marcarTodos' | transloco }}
+                    </label>
                   }
-                </div>
-                <div class="grid-2">
-                  <div class="an-field">
-                    <label class="an-field-label" [attr.for]="'item-tipo-' + i">{{ 'modelos.itemTipo' | transloco }}</label>
-                    <select [id]="'item-tipo-' + i" class="an-input" formControlName="tipo">
-                      @for (t of tipos; track t) {
-                        <option [value]="t">{{ 'modelos.tipos.' + t | transloco }}</option>
-                      }
-                    </select>
-                  </div>
-                  <div class="stack-sm field-aside field-aside--stack">
-                    <label class="check--inline"><input type="checkbox" formControlName="obrigatorio" /> {{ 'modelos.itemObrigatorio' | transloco }}</label>
-                    <label class="check--inline"><input type="checkbox" formControlName="sensivel" /> {{ 'modelos.itemSensivel' | transloco }}</label>
-                    @if (item.controls.tipo.value === 'SIM_NAO') {
-                      <label class="check--inline"><input type="checkbox" formControlName="pedeArquivoSeSim" /> {{ 'modelos.itemPedeArquivo' | transloco }}</label>
+                  <div class="item-rows" formArrayName="itens" data-itens>
+                    @for (item of itens.controls; track item; let i = $index) {
+                      <app-item-row
+                        [form]="item"
+                        [indice]="i"
+                        [total]="itens.length"
+                        [somenteLeitura]="somenteLeitura()"
+                        [selecionado]="selecionados().has(item)"
+                        (selecionar)="marcar(item, $event)"
+                        (duplicar)="duplicarItem(i)"
+                        (subir)="mover(i, -1)"
+                        (descer)="mover(i, 1)"
+                        (guardar)="guardarItem(i)"
+                        (remover)="removerItem(i)"
+                        (trocou)="moverPara($event, i)"
+                      />
                     }
                   </div>
-                </div>
-              </div>
-            }
-          </fieldset>
-          @if (!somenteLeitura()) {
-            <div class="actions">
-              <button class="an-btn an-btn-md an-btn-secondary" type="button" (click)="adicionarItem()">{{ 'modelos.adicionarItem' | transloco }}</button>
-            </div>
-
-            <div class="actions">
-              <button class="an-btn an-btn-md an-btn-primary" type="submit" [disabled]="enviando()">
-                {{ (enviando() ? 'comum.salvando' : 'comum.salvar') | transloco }}
-              </button>
-              @if (modelo(); as m) {
-                @if (m.arquivado) {
-                  <button class="an-btn an-btn-md an-btn-secondary" type="button" [disabled]="enviando()" (click)="restaurar()">{{ 'comum.restaurar' | transloco }}</button>
                 } @else {
-                  <button class="an-btn an-btn-md an-btn-secondary" type="button" [disabled]="enviando()" (click)="arquivar()">{{ 'comum.arquivar' | transloco }}</button>
+                  <p class="text-muted empty-items" [class.empty-items--error]="itensVazioComErro()">{{ 'modelos.nenhumItem' | transloco }}</p>
                 }
+              </section>
+
+              @if (!somenteLeitura()) {
+                <div class="savebar" role="region" [attr.aria-label]="'modelos.barra.regiao' | transloco">
+                  @if (erro()) {
+                    <p class="an-alert an-alert-danger savebar__error" role="alert" data-erro-salvar>{{ erro() }}</p>
+                  }
+                  <div class="savebar__row">
+                    <span class="savebar__status text-sm" [class.savebar__status--dirty]="alterado()" aria-live="polite">
+                      {{ (alterado() ? 'modelos.barra.alterado' : (modelo() ? 'modelos.barra.salvo' : 'modelos.barra.novo')) | transloco }}
+                    </span>
+                    <span class="actions savebar__actions">
+                      @if (modelo(); as m) {
+                        @if (m.arquivado) {
+                          <button class="an-btn an-btn-md an-btn-ghost" type="button" [disabled]="enviando()" (click)="restaurar()">{{ 'comum.restaurar' | transloco }}</button>
+                        } @else {
+                          <button class="an-btn an-btn-md an-btn-ghost" type="button" [disabled]="enviando()" (click)="arquivar()">{{ 'comum.arquivar' | transloco }}</button>
+                        }
+                      }
+                      <button class="an-btn an-btn-md an-btn-secondary" type="button" id="ver-como-cliente" [disabled]="itens.length === 0" (click)="abrirPrevia()">
+                        <app-icon name="visibility" [size]="16" />{{ 'modelos.barra.comoOClienteVe' | transloco }}
+                      </button>
+                      <button class="an-btn an-btn-md an-btn-secondary" type="submit" id="salvar-modelo" [disabled]="enviando()" [attr.title]="'modelos.barra.atalho' | transloco">
+                        {{ (enviando() ? 'comum.salvando' : 'comum.salvar') | transloco }}
+                      </button>
+                      @if (!modelo()?.arquivado) {
+                        <button class="an-btn an-btn-md an-btn-primary" type="button" id="salvar-e-pedir" [disabled]="enviando()" (click)="salvar(true)">
+                          <app-icon name="send" [size]="16" />{{ 'modelos.barra.salvarEPedir' | transloco }}
+                        </button>
+                      }
+                    </span>
+                  </div>
+                </div>
+              } @else {
+                <div class="actions">
+                  <button class="an-btn an-btn-md an-btn-secondary" type="button" id="ver-como-cliente" (click)="abrirPrevia()">
+                    <app-icon name="visibility" [size]="16" />{{ 'modelos.barra.comoOClienteVe' | transloco }}
+                  </button>
+                </div>
               }
-            </div>
-          }
-        </form>
+            }
+          </form>
+        }
+      }
+
+      @if (bibliotecaAberta()) {
+        <app-item-library-dialog
+          [catalogo]="catalogo()"
+          [titulosNoModelo]="titulosNoModelo()"
+          [categoriaInicial]="form.controls.categoria.value"
+          (adicionar)="adicionarDaBiblioteca($event)"
+          (apagarProprio)="apagarProprio($event)"
+          (closed)="bibliotecaAberta.set(false)"
+        />
+      }
+      @if (colarAberto()) {
+        <app-paste-list-dialog (adicionar)="adicionarDaLista($event)" (closed)="colarAberto.set(false)" />
+      }
+      @if (previaAberta()) {
+        <app-client-preview-dialog [itens]="itensParaPrevia()" (closed)="previaAberta.set(false)" />
       }
     </section>
   `,
 })
-export class TemplateEditPage implements OnInit {
+export class TemplateEditPage implements OnInit, TemAlteracoes {
   private readonly api = inject(TemplatesApi);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly i18n = inject(TranslocoService);
   private readonly fb = inject(NonNullableFormBuilder);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly categorias = CATEGORIAS;
-  protected readonly tipos = TIPOS;
-  protected readonly maxOpcoes = MAX_OPCOES;
-  protected readonly sugestoesOpcoes = SUGESTOES_OPCOES;
+  protected readonly icones = ICONE_CATEGORIA;
+  protected readonly vazioSet: ReadonlySet<ItemForm> = new Set();
   protected readonly form = this.fb.group({
     nome: ['', [Validators.required, Validators.maxLength(120)]],
     descricao: [''],
     categoria: ['OUTRO'],
-    prazoPadraoDias: [5, [Validators.required, Validators.min(1), Validators.max(90)]],
+    prazoPadraoDias: [PRAZO_DA_CATEGORIA['OUTRO'], [Validators.required, Validators.min(1), Validators.max(90)]],
     revisadoPorContador: [false],
-    lembretes: this.fb.array<LembreteForm>([]),
     itens: this.fb.array<ItemForm>([]),
   });
+  protected readonly lembretes = signal<PassoLembrete[]>(passosDa('PADRAO'));
   protected readonly modelo = signal<Modelo | null>(null);
   protected readonly carregando = signal(true);
   protected readonly enviando = signal(false);
   protected readonly erro = signal('');
+  protected readonly erroCarga = signal('');
   protected readonly aviso = signal('');
   protected readonly somenteLeitura = computed(() => this.modelo()?.somenteLeitura ?? false);
 
-  protected get lembretes(): FormArray<LembreteForm> {
-    return this.form.controls.lembretes;
+  // começar
+  protected readonly iniciando = signal(false);
+  protected readonly categoriaEscolhida = signal<string | null>(null);
+  protected readonly sugeridos = signal<Sugerido[]>([]);
+  protected readonly carregandoSugeridos = signal(false);
+  protected readonly modelosProntos = signal<ModeloResumo[]>([]);
+  protected readonly meusModelos = signal<ModeloResumo[]>([]);
+  protected readonly copiarId = signal('');
+  protected readonly rascunho = signal<Rascunho | null>(null);
+  protected readonly totalMarcados = computed(() => this.sugeridos().filter((s) => s.marcado).length);
+  protected readonly todosMarcados = computed(() => this.sugeridos().length > 0 && this.totalMarcados() === this.sugeridos().length);
+
+  // edição
+  protected readonly mostrarDescricao = signal(false);
+  protected readonly catalogo = signal<ItemBase[]>([]);
+  protected readonly buscaRapida = signal('');
+  protected readonly anuncio = signal('');
+  protected readonly selecionados = signal<ReadonlySet<ItemForm>>(this.vazioSet);
+  protected readonly bibliotecaAberta = signal(false);
+  protected readonly colarAberto = signal(false);
+  protected readonly previaAberta = signal(false);
+  protected readonly itensParaPrevia = signal<ItemModelo[]>([]);
+  protected readonly itensVazioComErro = signal(false);
+
+  private readonly versao = signal(0);
+  private base = '';
+  private timerRascunho: ReturnType<typeof setTimeout> | undefined;
+
+  protected readonly prazoDias = computed(() => {
+    this.versao();
+    const prazo = Number(this.form.controls.prazoPadraoDias.value);
+    return prazo >= 1 && prazo <= 90 ? prazo : PRAZO_DA_CATEGORIA['OUTRO'];
+  });
+
+  protected readonly alterado = computed(() => {
+    this.versao();
+    return !this.carregando() && !this.iniciando() && !this.somenteLeitura() && JSON.stringify(this.entrada()) !== this.base;
+  });
+
+  protected readonly opcoesRapidas = computed<OpcaoCombo[]>(() => {
+    const busca = this.buscaRapida().trim();
+    if (!busca) {
+      return [];
+    }
+    this.versao();
+    const existentes = new Set(this.titulosNoModelo().map(normalizar));
+    const sugestoes = filtrarCatalogo(this.catalogo(), busca)
+      .filter((i) => !existentes.has(normalizar(i.titulo)))
+      .slice(0, 6)
+      .map((i) => ({
+        id: i.id,
+        rotulo: i.titulo,
+        apoio: this.i18n.translate(`modelos.tipos.${i.tipo}`) + (i.origem === 'BASE' ? '' : ' · ' + this.i18n.translate(`modelos.biblioteca2.${i.origem === 'PROPRIO' ? 'meu' : 'usado'}`)),
+      }));
+    return [...sugestoes, { id: NOVO, rotulo: this.i18n.translate('modelos.adicao.novo', { titulo: busca }), apoio: null }];
+  });
+
+  constructor() {
+    this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.versao.update((v) => v + 1));
+    // Guarda o rascunho no navegador enquanto a pessoa monta um modelo novo (um pouco depois da última alteração).
+    effect(() => {
+      this.versao();
+      const novoComConteudo = !this.modelo() && !this.carregando() && !this.iniciando() && this.alterado();
+      clearTimeout(this.timerRascunho);
+      if (novoComConteudo) {
+        this.timerRascunho = setTimeout(() => {
+          const entrada = this.entrada();
+          if (entradaTemConteudo(entrada)) {
+            guardarRascunho(entrada);
+          }
+        }, 600);
+      }
+    });
+    this.destroyRef.onDestroy(() => clearTimeout(this.timerRascunho));
   }
 
   protected get itens(): FormArray<ItemForm> {
@@ -283,106 +513,374 @@ export class TemplateEditPage implements OnInit {
     const id = this.route.snapshot.paramMap.get('id');
     if (id) {
       try {
-        this.adotar(await this.api.get(id));
+        const modelo = await this.api.get(id);
+        this.adotar(modelo);
+        if (!modelo.somenteLeitura) {
+          void this.carregarCatalogo(modelo.categoria);
+        }
         if (history.state?.copiado) {
           this.aviso.set(this.i18n.translate('modelos.copiado'));
         } else if (history.state?.criado) {
           this.aviso.set(this.i18n.translate('modelos.criado'));
         }
       } catch (error) {
-        this.erro.set((error as ApiError).detail);
+        this.erroCarga.set((error as ApiError).detail);
       }
     } else {
-      this.adicionarItem();
-      this.adicionarPadraoDeLembretes();
+      this.iniciando.set(true);
+      this.base = JSON.stringify(this.entrada());
+      const salvo = lerRascunho();
+      this.rascunho.set(salvo && entradaTemConteudo(salvo.entrada) ? salvo : null);
+      void this.carregarCatalogo('OUTRO');
+      void this.carregarModelosParaCopiar();
     }
     this.carregando.set(false);
   }
 
-  protected adicionarItem(item?: ItemModelo): void {
-    this.itens.push(
-      this.fb.group({
-        titulo: [item?.titulo ?? '', [Validators.required, Validators.maxLength(200)]],
-        instrucao: [item?.instrucao ?? ''],
-        porQue: [item?.porQue ?? ''],
-        exemplo: [item?.exemplo ?? ''],
-        opcoesNaoSeAplica: [item?.opcoesNaoSeAplica ?? ([] as string[])],
-        tipo: [item?.tipo ?? ('ARQUIVO' as TipoItem)],
-        obrigatorio: [item?.obrigatorio ?? true],
-        sensivel: [item?.sensivel ?? false],
-        pedeArquivoSeSim: [item?.pedeArquivoSeSim ?? false],
-      }),
-    );
+  temAlteracoes(): boolean {
+    return this.alterado();
   }
 
-  /** Acrescenta uma opção sugerida de "não se aplica" (sem repetir e respeitando o limite). */
-  protected sugerirOpcao(item: ItemForm, chave: string): void {
-    const texto = this.i18n.translate(chave);
-    const atuais = item.controls.opcoesNaoSeAplica.value;
-    if (atuais.length < MAX_OPCOES && !atuais.some((o) => o.toLowerCase() === texto.toLowerCase())) {
-      item.controls.opcoesNaoSeAplica.setValue([...atuais, texto]);
+  // ---------------------------------------------------------------- começar
+
+  private async carregarCatalogo(categoria: string): Promise<void> {
+    try {
+      this.catalogo.set(await this.api.itemsBase({ categoria }));
+    } catch {
+      // a adição rápida e a biblioteca ficam sem sugestões; digitar o item continua funcionando
     }
+  }
+
+  private async carregarModelosParaCopiar(): Promise<void> {
+    try {
+      const [prontos, meus] = await Promise.all([this.api.library(), this.api.list(false)]);
+      this.modelosProntos.set(prontos);
+      this.meusModelos.set(meus.filter((m) => !m.somenteLeitura));
+    } catch {
+      // sem a lista, "copiar um modelo" só não oferece nada
+    }
+  }
+
+  protected async escolherCategoria(categoria: string): Promise<void> {
+    this.erro.set('');
+    this.categoriaEscolhida.set(categoria);
+    this.form.patchValue({ categoria, prazoPadraoDias: PRAZO_DA_CATEGORIA[categoria] ?? 5 });
+    if (categoria === 'OUTRO') {
+      this.sugeridos.set([]);
+      return;
+    }
+    this.carregandoSugeridos.set(true);
+    try {
+      const lista = await this.api.itemsBase({ categoria, sugeridos: true });
+      this.sugeridos.set(lista.map((item) => ({ item, marcado: true })));
+    } catch (error) {
+      this.sugeridos.set([]);
+      this.erro.set((error as ApiError).detail);
+    } finally {
+      this.carregandoSugeridos.set(false);
+    }
+    void this.carregarCatalogo(categoria);
+  }
+
+  protected marcarSugerido(sugerido: Sugerido, marcado: boolean): void {
+    this.sugeridos.update((lista) => lista.map((s) => (s === sugerido ? { ...s, marcado } : s)));
+  }
+
+  protected alternarTodosSugeridos(): void {
+    const marcar = !this.todosMarcados();
+    this.sugeridos.update((lista) => lista.map((s) => ({ ...s, marcado: marcar })));
+  }
+
+  protected usarSugeridos(): void {
+    this.sugeridos()
+      .filter((s) => s.marcado)
+      .forEach((s) => this.itens.push(novoItemForm(this.fb, itemDoCatalogo(s.item))));
+    this.lembretes.set(passosDa('PADRAO'));
+    this.terminarDeComecar();
+  }
+
+  protected usarSugeridosEAbrirBiblioteca(): void {
+    this.usarSugeridos();
+    this.bibliotecaAberta.set(true);
+  }
+
+  protected comecarEmBranco(): void {
+    this.terminarDeComecar();
+  }
+
+  protected async copiar(): Promise<void> {
+    const id = this.copiarId();
+    if (!id) {
+      return;
+    }
+    this.erro.set('');
+    this.enviando.set(true);
+    try {
+      const origem = await this.api.get(id);
+      this.aplicarModelo(origem, origem.somenteLeitura ? origem.nome : this.i18n.translate('modelos.comecar.copiaDe', { nome: origem.nome }), true);
+      this.terminarDeComecar();
+    } catch (error) {
+      this.erro.set((error as ApiError).detail);
+    } finally {
+      this.enviando.set(false);
+    }
+  }
+
+  protected continuarRascunho(): void {
+    const r = this.rascunho();
+    if (r) {
+      this.aplicarEntrada(r.entrada);
+      this.rascunho.set(null);
+      this.terminarDeComecar();
+    }
+  }
+
+  protected descartarRascunho(): void {
+    apagarRascunho();
+    this.rascunho.set(null);
+  }
+
+  protected quando(r: Rascunho): string {
+    return tempoRelativo(r.salvoEm);
+  }
+
+  private terminarDeComecar(): void {
+    this.iniciando.set(false);
+    this.versao.update((v) => v + 1);
+    this.mostrarDescricao.set(!!this.form.controls.descricao.value);
+    setTimeout(() => document.getElementById(this.form.controls.nome.value ? 'adicao-rapida' : 'nome')?.focus());
+  }
+
+  // ---------------------------------------------------------------- itens
+
+  protected titulosNoModelo(): string[] {
+    return this.itens.controls.map((c) => c.controls.titulo.value);
+  }
+
+  protected adicionarItens(novos: ItemModelo[]): number {
+    const existentes = new Set(this.titulosNoModelo().map(normalizar));
+    let adicionados = 0;
+    for (const item of novos) {
+      if (this.itens.length >= MAX_ITENS) {
+        this.anuncio.set(this.i18n.translate('modelos.adicao.limite', { n: MAX_ITENS }));
+        break;
+      }
+      if (!existentes.has(normalizar(item.titulo))) {
+        existentes.add(normalizar(item.titulo));
+        this.itens.push(novoItemForm(this.fb, item));
+        adicionados++;
+      }
+    }
+    if (adicionados > 0) {
+      this.itensVazioComErro.set(false);
+    }
+    return adicionados;
+  }
+
+  protected adicionarRapido(id: string): void {
+    const busca = this.buscaRapida().trim();
+    this.buscaRapida.set('');
+    const escolhido = id === NOVO ? null : this.catalogo().find((i) => i.id === id);
+    const titulo = escolhido ? escolhido.titulo : busca;
+    const item: ItemModelo = escolhido
+      ? itemDoCatalogo(escolhido)
+      : { titulo: busca.slice(0, 200), instrucao: null, porQue: null, exemplo: null, opcoesNaoSeAplica: [], tipo: 'ARQUIVO', obrigatorio: true, sensivel: false, pedeArquivoSeSim: false };
+    if (!titulo) {
+      return;
+    }
+    if (this.adicionarItens([item]) > 0) {
+      this.anuncio.set(this.i18n.translate('modelos.adicao.adicionado', { titulo, n: this.itens.length }));
+    } else if (this.itens.length < MAX_ITENS) {
+      this.anuncio.set(this.i18n.translate('modelos.adicao.jaTem', { titulo }));
+    }
+  }
+
+  protected adicionarDaBiblioteca(escolhidos: ItemBase[]): void {
+    const adicionados = this.adicionarItens(escolhidos.map(itemDoCatalogo));
+    this.bibliotecaAberta.set(false);
+    this.anuncio.set(this.i18n.translate('modelos.adicao.adicionadosN', { n: adicionados, total: this.itens.length }));
+  }
+
+  protected adicionarDaLista(itens: ItemModelo[]): void {
+    const adicionados = this.adicionarItens(itens);
+    this.colarAberto.set(false);
+    this.anuncio.set(this.i18n.translate('modelos.adicao.adicionadosN', { n: adicionados, total: this.itens.length }));
+  }
+
+  protected async apagarProprio(id: string): Promise<void> {
+    try {
+      await this.api.deleteOwnItem(id);
+      await this.carregarCatalogo(this.form.controls.categoria.value);
+    } catch (error) {
+      this.erro.set((error as ApiError).detail);
+    }
+  }
+
+  protected async guardarItem(index: number): Promise<void> {
+    const item = this.itens.at(index);
+    if (!item || item.controls.titulo.invalid) {
+      return;
+    }
+    try {
+      await this.api.saveOwnItem(itemDoForm(item));
+      this.aviso.set(this.i18n.translate('modelos.itemGuardado'));
+      void this.carregarCatalogo(this.form.controls.categoria.value);
+    } catch (error) {
+      this.aviso.set('');
+      this.erro.set((error as ApiError).detail);
+    }
+  }
+
+  protected duplicarItem(index: number): void {
+    const original = itemDoForm(this.itens.at(index));
+    const copia = novoItemForm(this.fb, { ...original, titulo: this.i18n.translate('modelos.comecar.copiaDe', { nome: original.titulo }).slice(0, 200) });
+    this.itens.insert(index + 1, copia);
   }
 
   protected removerItem(index: number): void {
+    const item = this.itens.at(index);
     this.itens.removeAt(index);
+    this.desmarcar([item]);
   }
 
   protected mover(index: number, delta: number): void {
-    const control = this.itens.at(index);
-    this.itens.removeAt(index);
-    this.itens.insert(index + delta, control);
+    const destino = index + delta;
+    if (destino >= 0 && destino < this.itens.length) {
+      this.moverPara(index, destino);
+    }
   }
 
-  protected adicionarLembrete(passo?: PassoLembrete): void {
-    this.lembretes.push(
-      this.fb.group({
-        ref: [passo?.ref ?? ('PRAZO' as 'INICIO' | 'PRAZO')],
-        dias: [passo?.dias ?? 0],
-        alertaContador: [passo?.alertaContador ?? false],
-      }),
-    );
-  }
-
-  protected removerLembrete(index: number): void {
-    this.lembretes.removeAt(index);
-  }
-
-  protected async salvar(): Promise<void> {
-    if (this.form.invalid || this.itens.length === 0) {
-      this.form.markAllAsTouched();
-      this.erro.set(this.i18n.translate(this.itens.length === 0 ? 'modelos.semItens' : 'modelos.revise'));
+  protected moverPara(origem: number, destino: number): void {
+    if (origem === destino || origem < 0 || origem >= this.itens.length) {
       return;
     }
-    const value = this.form.getRawValue();
-    const body: ModeloEntrada = {
-      nome: value.nome,
-      descricao: value.descricao.trim() || null,
-      categoria: value.categoria,
-      prazoPadraoDias: value.prazoPadraoDias,
-      revisadoPorContador: value.revisadoPorContador,
-      sequenciaLembretes: value.lembretes.map((l) => ({ ref: l.ref, dias: Number(l.dias), alertaContador: l.alertaContador })),
-      itens: value.itens.map((i) => ({
-        titulo: i.titulo,
-        instrucao: i.instrucao.trim() || null,
-        porQue: i.porQue.trim() || null,
-        exemplo: i.exemplo.trim() || null,
-        opcoesNaoSeAplica: i.opcoesNaoSeAplica,
-        tipo: i.tipo,
-        obrigatorio: i.obrigatorio,
-        sensivel: i.sensivel,
-        pedeArquivoSeSim: i.tipo === 'SIM_NAO' && i.pedeArquivoSeSim,
-      })),
+    const controle = this.itens.at(origem);
+    this.itens.removeAt(origem);
+    this.itens.insert(destino, controle);
+  }
+
+  protected marcar(item: ItemForm, marcado: boolean): void {
+    const novo = new Set(this.selecionados());
+    if (marcado) {
+      novo.add(item);
+    } else {
+      novo.delete(item);
+    }
+    this.selecionados.set(novo);
+  }
+
+  protected marcarTodos(marcado: boolean): void {
+    this.selecionados.set(marcado ? new Set(this.itens.controls) : this.vazioSet);
+  }
+
+  private desmarcar(itens: ItemForm[]): void {
+    const novo = new Set(this.selecionados());
+    itens.forEach((i) => novo.delete(i));
+    this.selecionados.set(novo);
+  }
+
+  protected definirObrigatorio(obrigatorio: boolean): void {
+    this.selecionados().forEach((i) => i.controls.obrigatorio.setValue(obrigatorio));
+  }
+
+  protected removerMarcados(): void {
+    const alvo = [...this.selecionados()];
+    if (alvo.length > 1 && !confirm(this.i18n.translate('modelos.confirmarRemover', { n: alvo.length }))) {
+      return;
+    }
+    alvo.forEach((item) => {
+      const i = this.itens.controls.indexOf(item);
+      if (i >= 0) {
+        this.itens.removeAt(i);
+      }
+    });
+    this.selecionados.set(this.vazioSet);
+  }
+
+  protected abrirPrevia(): void {
+    this.itensParaPrevia.set(this.itens.controls.map(itemDoForm));
+    this.previaAberta.set(true);
+  }
+
+  protected mudarLembretes(passos: PassoLembrete[]): void {
+    this.lembretes.set(passos);
+    this.versao.update((v) => v + 1);
+  }
+
+  // ---------------------------------------------------------------- salvar
+
+  /** Enter num campo de texto não salva o modelo (só os botões e Ctrl+Enter salvam). */
+  protected bloquearEnter(evento: Event): void {
+    const alvo = evento.target as HTMLElement;
+    if (alvo.tagName === 'INPUT' && (alvo as HTMLInputElement).type !== 'checkbox') {
+      evento.preventDefault();
+    }
+  }
+
+  protected atalhoSalvar(evento: Event): void {
+    if (!this.somenteLeitura() && !this.iniciando() && !this.enviando() && !this.carregando() && !this.erroCarga()) {
+      evento.preventDefault();
+      void this.salvar(false);
+    }
+  }
+
+  private entrada(): ModeloEntrada {
+    const v = this.form.getRawValue();
+    return {
+      nome: v.nome.trim(),
+      descricao: v.descricao.trim() || null,
+      categoria: v.categoria,
+      prazoPadraoDias: Number(v.prazoPadraoDias),
+      revisadoPorContador: v.revisadoPorContador,
+      sequenciaLembretes: this.lembretes().map((l) => ({ ref: l.ref, dias: Number(l.dias), alertaContador: l.alertaContador })),
+      itens: this.itens.controls.map(itemDoForm),
     };
+  }
+
+  protected async salvar(pedirAgora: boolean): Promise<void> {
+    if (this.somenteLeitura() || this.enviando()) {
+      return;
+    }
+    this.itens.controls.forEach((c) => c.markAllAsTouched());
+    this.form.markAllAsTouched();
+    if (this.form.invalid || this.itens.length === 0) {
+      this.erro.set(this.i18n.translate(this.itens.length === 0 ? 'modelos.semItens' : 'modelos.revise'));
+      this.itensVazioComErro.set(this.itens.length === 0);
+      this.focarPrimeiroErro();
+      return;
+    }
+    const body = this.entrada();
     await this.executar(async () => {
       const atual = this.modelo();
-      if (atual) {
-        this.adotar(await this.api.update(atual.id, body));
+      const salvo = atual ? await this.api.update(atual.id, body) : await this.api.create(body);
+      apagarRascunho();
+      this.marcarBase();
+      if (pedirAgora) {
+        await this.router.navigate(['/solicitacoes/nova'], { queryParams: { modelo: salvo.id } });
+      } else if (atual) {
+        this.adotar(salvo);
         this.aviso.set(this.i18n.translate('modelos.salvo'));
+        window.scrollTo({ top: 0, behavior: 'smooth' });
       } else {
-        const criado = await this.api.create(body);
-        await this.router.navigate(['/modelos', criado.id], { state: { criado: true } });
+        await this.router.navigate(['/modelos', salvo.id], { state: { criado: true } });
       }
+    });
+  }
+
+  /** Rola até o primeiro campo com problema e põe o foco nele. */
+  private focarPrimeiroErro(): void {
+    let alvo = 'nome';
+    if (this.form.controls.nome.valid) {
+      alvo = this.form.controls.prazoPadraoDias.invalid ? 'prazo' : '';
+    }
+    if (!alvo) {
+      const i = this.itens.controls.findIndex((c) => c.invalid);
+      alvo = i >= 0 ? `item-titulo-${i}` : 'adicao-rapida';
+    }
+    setTimeout(() => {
+      const elemento = document.getElementById(alvo);
+      elemento?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      elemento?.focus({ preventScroll: true });
     });
   }
 
@@ -410,30 +908,50 @@ export class TemplateEditPage implements OnInit {
     }
   }
 
+  // ---------------------------------------------------------------- carregar no formulário
+
   private adotar(modelo: Modelo): void {
     this.modelo.set(modelo);
-    this.form.patchValue({
-      nome: modelo.nome,
-      descricao: modelo.descricao ?? '',
-      categoria: modelo.categoria,
-      prazoPadraoDias: modelo.prazoPadraoDias,
-      revisadoPorContador: modelo.revisadoPorContador,
-    });
-    this.lembretes.clear();
-    modelo.sequenciaLembretes.forEach((passo) => this.adicionarLembrete(passo));
-    this.itens.clear();
-    modelo.itens.forEach((item) => this.adicionarItem(item));
+    this.aplicarModelo(modelo, modelo.nome, false);
+    this.mostrarDescricao.set(!!modelo.descricao);
+    if (modelo.somenteLeitura) {
+      this.form.disable({ emitEvent: false });
+    }
+    this.marcarBase();
   }
 
-  private adicionarPadraoDeLembretes(): void {
-    [
-      { ref: 'INICIO', dias: 0, alertaContador: false },
-      { ref: 'INICIO', dias: 2, alertaContador: false },
-      { ref: 'PRAZO', dias: -1, alertaContador: false },
-      { ref: 'PRAZO', dias: 0, alertaContador: false },
-      { ref: 'PRAZO', dias: 1, alertaContador: false },
-      { ref: 'PRAZO', dias: 3, alertaContador: true },
-    ].forEach((passo) => this.adicionarLembrete(passo as PassoLembrete));
+  /** O que está na tela passa a ser o "salvo": dali em diante só conta como alteração o que mudar. */
+  private marcarBase(): void {
+    this.base = JSON.stringify(this.entrada());
+    this.versao.update((v) => v + 1);
+  }
+
+  /** Preenche o formulário com um modelo (para abrir, copiar ou partir de um existente). */
+  private aplicarModelo(modelo: Modelo, nome: string, copia: boolean): void {
+    this.aplicarEntrada({
+      nome,
+      descricao: modelo.descricao,
+      categoria: modelo.categoria,
+      prazoPadraoDias: modelo.prazoPadraoDias,
+      revisadoPorContador: copia ? false : modelo.revisadoPorContador,
+      sequenciaLembretes: modelo.sequenciaLembretes,
+      itens: modelo.itens,
+    });
+  }
+
+  private aplicarEntrada(entrada: ModeloEntrada): void {
+    this.form.patchValue({
+      nome: entrada.nome,
+      descricao: entrada.descricao ?? '',
+      categoria: entrada.categoria,
+      prazoPadraoDias: entrada.prazoPadraoDias,
+      revisadoPorContador: entrada.revisadoPorContador,
+    });
+    this.lembretes.set(entrada.sequenciaLembretes.map((p) => ({ ...p })));
+    this.itens.clear();
+    entrada.itens.forEach((item) => this.itens.push(novoItemForm(this.fb, item)));
+    this.selecionados.set(this.vazioSet);
+    this.mostrarDescricao.set(!!entrada.descricao);
   }
 
   private async executar(action: () => Promise<void>): Promise<void> {

@@ -66,3 +66,9 @@ record ModelView(UUID id, String nome, String descricao, String categoria, int p
 record ModelSummaryView(UUID id, String nome, String descricao, String categoria, int prazoPadraoDias, int totalItens,
                         boolean revisadoPorContador, boolean somenteLeitura, boolean arquivado) {
 }
+
+/** Um item pronto do catalogo. {@code origem}: BASE (global), PROPRIO (guardado pelo escritorio) ou USADO (ja usado em um modelo dele). */
+record ItemBaseView(UUID id, String origem, String categoria, String titulo, String instrucao, String porQue, String exemplo,
+                    String tipo, boolean obrigatorio, boolean sensivel, boolean pedeArquivoSeSim, List<String> opcoesNaoSeAplica,
+                    boolean sugerido, boolean revisadoPorContador) {
+}

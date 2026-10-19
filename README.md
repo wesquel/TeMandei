@@ -38,7 +38,9 @@ e **ZIP e protocolo em PDF, retenção dos arquivos, configurações do escritó
 exclusão total** (semana 6); e **assinatura com teste grátis, limites por plano, gateway de pagamento simulado, painel do operador e páginas
 legais** (semana 7); e **endurecimento (acesso cruzado com e sem o filtro do código, carga, backup com restauração conferida),
 onboarding e runbooks** (semana 8); e **esqueci a senha, confirmar e-mail, trocar a senha, aparelhos conectados e desativar usuário**
-(semana 9).
+(semana 9); e **Minha conta, Configurações em cartões com salvar por cartão, troca de e-mail pela tela, itens de base e um editor de
+modelos rápido (partir de uma categoria, adição rápida, biblioteca de itens, lembretes legíveis com prévia das datas, "Salvar e pedir
+agora")** (semana 9, ADR 0027).
 
 ### 1. Subir tudo
 

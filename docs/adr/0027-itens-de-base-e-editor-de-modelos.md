@@ -1,0 +1,42 @@
+# 0027. Itens de base, editor de modelos rápido e "Minha conta"
+
+Status: aceita
+
+## Itens de base (catálogo global)
+
+- `item_base` é uma tabela **global, só de leitura para a aplicação** (`REVOKE INSERT, UPDATE, DELETE, TRUNCATE` para `coleta_app` e
+  `coleta_system`): o conteúdo muda por migração, nunca em tempo de execução. Traz os itens da biblioteca (V5/V9) sem repetição mais os
+  que faltavam (cerca de 60 no total), cada um com passo a passo, "por que pedimos", exemplo e opções de "não se aplica".
+- **Decisões:** catálogo curado por nós (não cada escritório montando o seu); rascunho escrito por mim, **revisão de contador pendente**
+  (todo item vem `revisado_por_contador = false` e a tela avisa); a lista sugerida de cada categoria já vem **marcada**; "Salvar e pedir
+  agora" existe.
+- `item_proprio` (com RLS, título único por escritório sem diferenciar maiúscula) guarda o que o escritório salvou. A busca
+  (`GET /api/modelos/itens-base`) junta, sem repetir título e nesta ordem, **guardados > já usados nos modelos do escritório > base**; ignora
+  acento e maiúscula e exige cada palavra no título ou na instrução.
+
+## Editor de modelos
+
+- Abre perguntando **por onde começar**: categoria (traz prazo, lembretes e a lista sugerida marcada), copiar um modelo ou em branco.
+- Itens entram por uma **linha de adição rápida** (combobox: sugestões da biblioteca e dos itens já usados, Enter), por **colar uma
+  lista** ou pela **janela da biblioteca** (busca, filtro, várias marcas). Cada item é uma linha; instrução, "por que", exemplo, sensível e
+  "não se aplica" ficam em "Mais opções".
+- **Lembretes legíveis:** a API continua `ref` + `dias` (negativo = antes do prazo), mas a tela fala "2 dias antes do prazo". A **prévia
+  de datas** é calculada pelo servidor (`POST /api/lembretes/previa`) com o mesmo `ReminderPlanner` que cria os lembretes de verdade;
+  o navegador **não repete** a regra de dia útil, janela de horário e fuso.
+- Barra fixa com Salvar (Ctrl+Enter) e **Salvar e pedir agora** (abre `/solicitacoes/nova?modelo=`); rascunho de modelo novo em
+  `localStorage` (oferecido ao voltar, nunca aplicado sozinho); aviso de alterações não salvas (`canDeactivate`); erro dentro do item com
+  rolagem e foco no primeiro; "Como o cliente vê" com as mesmas classes da página do cliente.
+- Enter num campo de texto **não** salva o formulário (só os botões e Ctrl+Enter).
+
+## Minha conta e Configurações
+
+- `/minha-conta` (a rota `/seguranca` redireciona) separa o que é da pessoa (perfil, e-mail com selo, 2FA, senha, aparelhos, avisos) do
+  que é do escritório (menu em dois grupos: Escritório e Minha conta). O cartão "Equipe" saiu de Configurações.
+- **Um modelo só de salvar:** cada cartão tem o próprio botão Salvar, ativo apenas quando algo mudou, e a tela avisa de alterações não salvas.
+- Trocar o e-mail pela tela manda o link ao **endereço novo** (`token_conta` do tipo `TROCAR_EMAIL`, com o e-mail novo guardado ao lado do
+  hash) e só troca depois do clique; a senha atual é exigida e o endereço antigo é avisado.
+
+## Consequências
+
+- Mudar um item de base é uma migração nova (e uma revisão de contador), não um clique no painel.
+- O catálogo é global, então não entra no `excluir_escritorio_definitivo`; só `item_proprio` entra.

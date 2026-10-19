@@ -107,7 +107,7 @@ check:
 	$(MAKE) front-build
 
 e2e:
-	cd e2e && npm install --no-audit --no-fund && npx playwright install chromium && node flow.mjs && node flow-office.mjs && node flow-requests.mjs && node flow-reminders.mjs && node flow-lifecycle.mjs && node flow-billing.mjs && node flow-landing.mjs && node flow-journey.mjs && node flow-account.mjs
+	cd e2e && npm install --no-audit --no-fund && npx playwright install chromium && node flow.mjs && node flow-office.mjs && node flow-templates.mjs && node flow-requests.mjs && node flow-reminders.mjs && node flow-lifecycle.mjs && node flow-billing.mjs && node flow-landing.mjs && node flow-journey.mjs && node flow-account.mjs
 
 secrets:
 	docker run --rm -v "$(CURDIR):/repo" zricethezav/gitleaks:latest detect --source /repo --no-banner --redact

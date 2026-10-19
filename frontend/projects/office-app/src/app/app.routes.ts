@@ -140,11 +140,13 @@ export const routes: Routes = [
       {
         path: 'modelos/novo',
         loadComponent: () => import('./pages/template-edit-page').then((m) => m.TemplateEditPage),
+        canDeactivate: [semAlteracoesPerdidas],
         title: 'titulos.modeloNovo',
       },
       {
         path: 'modelos/:id',
         loadComponent: () => import('./pages/template-edit-page').then((m) => m.TemplateEditPage),
+        canDeactivate: [semAlteracoesPerdidas],
         title: 'titulos.modelo',
       },
       {

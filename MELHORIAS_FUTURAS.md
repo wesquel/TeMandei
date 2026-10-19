@@ -5,7 +5,12 @@ cada bloco é a de prioridade sugerida. Quando um item for feito, mova para o `T
 
 ---
 
-## 1. Tela de modelos (`/modelos/novo` e `/modelos/:id`): tornar a criação rápida
+## 1. Tela de modelos (`/modelos/novo` e `/modelos/:id`): tornar a criação rápida — FEITO (18/10/2026, ADR 0027)
+
+> **Feito:** entregas C, A, B, E e D. Itens de base em `item_base` (V18, ~60 itens, **revisão de contador pendente**), `item_proprio`,
+> endpoints `/api/modelos/itens-base` e `/api/lembretes/previa`, editor novo e `?modelo=` na nova solicitação. Medido: de 31 campos e
+> 3.000 px para uma tela de escolha; um modelo IRPF de 11 itens ocupa ~1.800 px já com os lembretes legíveis. Teste: `e2e/flow-templates.mjs`.
+> O texto abaixo fica como registro da análise.
 
 **Problema (usabilidade, não velocidade):** hoje, para um modelo útil com 6 itens, a pessoa faz umas 30 interações e rola mais de
 3.000 px. A página abre com 31 campos; os 6 lembretes padrão ocupam ~900 px antes do primeiro item; cada item vem aberto com 8 campos
@@ -46,7 +51,7 @@ biblioteca, lembrete personalizado e prévia, conferir na página do cliente).
 
 ---
 
-## 1b. Telas Configurações e Segurança: alinhar ao resto do painel
+## 1b. Telas Configurações e Segurança: alinhar ao resto do painel — FEITO (18/10/2026, commit 4cc1005)
 
 **O que destoa (análise de 18/10/2026, com capturas):**
 - **Largura:** as duas usam `page--narrow` (coluna de ~680 px centralizada), enquanto Assinatura, Equipe e Solicitações usam a largura
@@ -92,7 +97,7 @@ Sem decisões em aberto neste bloco: pode ser implementado quando for a vez.
 - **Backup agendado:** `make backup` existe, mas ninguém o roda sozinho; a cópia para fora da máquina é manual; restaurar **um único
   escritório** não tem ferramenta pronta (`docs/runbooks/backup-e-restauracao.md`).
 - **HEIC em iPhone de verdade:** só a assinatura do arquivo e o fluxo emulado foram testados.
-- **Troca de e-mail pela tela:** um e-mail digitado errado no cadastro só se corrige pelo banco.
+- ~~**Troca de e-mail pela tela**~~ — feito (Minha conta, V17).
 - **Plano de incidente:** preencher contatos, advogado e encarregado (hoje entre colchetes) e ensaiar o cenário "link vazado".
 
 ## 3. Pequenas lacunas conhecidas

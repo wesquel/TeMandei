@@ -1,19 +1,20 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { BackLink } from '../shared/back-link';
 import { ApiError } from '../core/api-error';
 import { CampoImportacao, ClientsApi, Mapeamento, PreviaImportacao, RelatorioImportacao } from '../core/api';
 
 /** Importação de clientes por planilha CSV em três passos: arquivo, colunas e relatório. */
 @Component({
   selector: 'app-client-import-page',
-  imports: [RouterLink, TranslocoPipe],
+  imports: [RouterLink, TranslocoPipe, BackLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="page">
       <header class="page-header">
         <div class="page-header__text">
-          <a routerLink="/clientes" class="text-sm">{{ 'clientes.voltar' | transloco }}</a>
+          <app-back-link to="/clientes" [label]="'clientes.voltar' | transloco" />
           <h1>{{ 'importacao.titulo' | transloco }}</h1>
           <p class="text-muted">{{ 'importacao.subtitulo' | transloco }}</p>
         </div>

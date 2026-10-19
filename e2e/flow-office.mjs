@@ -214,12 +214,17 @@ await admin.locator('article', { hasText: 'Fechamento mensal' }).getByRole('butt
 await admin.getByText('Pronto: esta é a sua cópia.').waitFor();
 check('"Usar este modelo" cria a cópia e abre para edição', (await admin.locator('[id^="item-titulo-"]').count()) === 8);
 await admin.getByLabel('Nome do modelo').fill('Fechamento da minha padaria');
-await admin.getByRole('button', { name: 'Adicionar item' }).click();
-await admin.locator('#item-titulo-8').fill('Foto do balcão');
-await admin.locator('#item-tipo-8').selectOption('ARQUIVO');
-await admin.getByRole('button', { name: 'Mover para cima' }).last().click();
-// a cópia traz a explicação da biblioteca; o contador ajusta a do item "Fatura do cartão da empresa"
-const fatura = admin.locator('.item-card', { has: admin.locator('#item-titulo-3') });
+// a linha de adição rápida: digita o documento e tecla Enter (sem sugestão da biblioteca, entra como item novo)
+await admin.locator('#adicao-rapida').fill('Foto do balcão');
+await admin.locator('#adicao-rapida').press('Enter');
+await admin.locator('#item-titulo-8').waitFor();
+check('a adição rápida cria o item no fim, de arquivo e obrigatório', (await admin.locator('#item-titulo-8').inputValue()) === 'Foto do balcão'
+  && (await admin.locator('#item-tipo-8').inputValue()) === 'ARQUIVO');
+await admin.locator('#item-menu-8').click();
+await admin.getByRole('menuitem', { name: 'Mover para cima' }).click();
+// a cópia traz a explicação da biblioteca; o contador ajusta a do item "Fatura do cartão da empresa" (em "Mais opções")
+const fatura = admin.locator('app-item-row', { has: admin.locator('#item-titulo-3') });
+await fatura.getByRole('button', { name: 'Mais opções' }).click();
 const faturaChips = async () => (await fatura.locator('app-chips-input .chip').allInnerTexts()).map((t) => t.replace('×', '').trim());
 check('a cópia traz a explicação da biblioteca: passos (um por linha), "por que pedimos" e opções de "não se aplica"',
   (await admin.locator('#item-instrucao-3').inputValue()).split('\n').length === 3
@@ -239,13 +244,14 @@ await admin.getByText('Modelo salvo.').waitFor();
 await admin.reload();
 await admin.locator('#item-titulo-7').waitFor();
 check('a nova ordem dos itens fica gravada', (await admin.locator('#item-titulo-7').inputValue()) === 'Foto do balcão');
-check('no editor de modelos os campos lado a lado alinham (categoria e prazo, lembrete, por que pedimos e exemplo)',
-  (await alinhados('#categoria', '#prazo')) && (await alinhados('#lembrete-ref-0', '#lembrete-dias-0'))
+await admin.locator('app-item-row', { has: admin.locator('#item-titulo-3') }).getByRole('button', { name: 'Mais opções' }).click();
+check('no editor de modelos os campos lado a lado alinham (nome, categoria e prazo; por que pedimos e exemplo)',
+  (await alinhados('#nome', '#categoria')) && (await alinhados('#categoria', '#prazo'))
   && (await alinhados('#item-porque-3', '#item-exemplo-3')));
 check('a explicação e as opções editadas ficam gravadas',
   (await admin.locator('#item-porque-3').inputValue()) === 'Compras no cartão são despesas da empresa.'
   && (await admin.locator('#item-exemplo-3').inputValue()) === 'PDF da fatura de setembro'
-  && (await faturaChips()).length === 3);
+  && (await admin.locator('app-item-row', { has: admin.locator('#item-titulo-3') }).locator('app-chips-input .chip').count()) === 3);
 await shot(admin, '16-modelo-edicao');
 await admin.getByRole('link', { name: 'Voltar para modelos' }).click();
 await admin.getByText('Fechamento da minha padaria').first().waitFor();

@@ -1,22 +1,23 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { ApiError } from '../core/api-error';
 import { ClientsApi, Cliente } from '../core/api';
+import { BackLink } from '../shared/back-link';
 import { ChipsInput } from '../shared/chips-input';
 import { ContactForm } from '../shared/contact-form';
 
 /** Cria um cliente (`/clientes/novo`) ou edita um existente (`/clientes/:id`) com seus contatos. */
 @Component({
   selector: 'app-client-form-page',
-  imports: [ReactiveFormsModule, RouterLink, TranslocoPipe, ChipsInput, ContactForm],
+  imports: [ReactiveFormsModule, TranslocoPipe, ChipsInput, ContactForm, BackLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="page page--narrow">
       <header class="page-header">
         <div class="page-header__text">
-          <a routerLink="/clientes" class="text-sm">{{ 'clientes.voltar' | transloco }}</a>
+          <app-back-link to="/clientes" [label]="'clientes.voltar' | transloco" />
           <h1>{{ (cliente() ? 'clientes.editar' : 'clientes.novo') | transloco }}</h1>
           @if (cliente()?.arquivado) {
             <span class="an-badge an-badge-dotted an-badge-neutral">{{ 'clientes.arquivado' | transloco }}</span>

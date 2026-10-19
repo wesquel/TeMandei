@@ -280,6 +280,11 @@ export class RequestNewPage implements OnInit {
       } else {
         await this.buscarClientes();
       }
+      // "Salvar e pedir agora" no editor de modelos chega aqui com o modelo já escolhido
+      const modeloPronto = this.route.snapshot.queryParamMap.get('modelo');
+      if (modeloPronto) {
+        await this.escolherModelo(modeloPronto);
+      }
     } catch (error) {
       this.erro.set((error as ApiError).detail);
     }
