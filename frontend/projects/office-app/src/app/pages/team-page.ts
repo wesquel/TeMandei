@@ -64,7 +64,7 @@ import { Dialog } from '../shared/dialog';
 
       <h2>{{ 'equipe.pessoas' | transloco }}</h2>
       <div class="an-card an-card-flush an-table-wrap">
-        <table class="an-table">
+        <table class="an-table an-table--stack">
           <thead>
             <tr>
               <th>{{ 'equipe.colNome' | transloco }}</th>
@@ -87,13 +87,13 @@ import { Dialog } from '../shared/dialog';
                   <br />
                   <span class="text-muted text-sm">{{ u.email }}</span>
                 </td>
-                <td>{{ (u.papel === 'ADMIN' ? 'equipe.papelAdmin' : 'equipe.papelColab') | transloco }}</td>
-                <td>
+                <td [attr.data-label]="'equipe.colPapel' | transloco">{{ (u.papel === 'ADMIN' ? 'equipe.papelAdmin' : 'equipe.papelColab') | transloco }}</td>
+                <td [attr.data-label]="'equipe.colDoisFatores' | transloco">
                   <span class="an-badge an-badge-dotted an-badge-neutral" [class.an-badge-success]="u.doisFatoresAtivo">
                     {{ (u.doisFatoresAtivo ? 'equipe.doisFatoresSim' : 'equipe.doisFatoresNao') | transloco }}
                   </span>
                 </td>
-                <td class="text-sm">{{ u.ultimoAcesso ? (u.ultimoAcesso | date: 'dd/MM/yyyy HH:mm') : '—' }}</td>
+                <td class="text-sm" [attr.data-label]="'equipe.colUltimoAcesso' | transloco">{{ u.ultimoAcesso ? (u.ultimoAcesso | date: 'dd/MM/yyyy HH:mm') : '—' }}</td>
                 <td>
                   @if (u.id !== eu()) {
                     @if (u.ativo) {
@@ -114,7 +114,7 @@ import { Dialog } from '../shared/dialog';
         @if (convites().length === 0) {
           <p class="empty">{{ 'equipe.semConvites' | transloco }}</p>
         } @else {
-          <table class="an-table">
+          <table class="an-table an-table--stack">
             <thead>
               <tr>
                 <th>{{ 'equipe.email' | transloco }}</th>
@@ -127,8 +127,8 @@ import { Dialog } from '../shared/dialog';
               @for (c of convites(); track c.id) {
                 <tr>
                   <td>{{ c.email }}</td>
-                  <td>{{ (c.papel === 'ADMIN' ? 'equipe.papelAdmin' : 'equipe.papelColab') | transloco }}</td>
-                  <td class="text-sm">{{ c.expiraEm | date: 'dd/MM/yyyy' }}</td>
+                  <td [attr.data-label]="'equipe.colPapel' | transloco">{{ (c.papel === 'ADMIN' ? 'equipe.papelAdmin' : 'equipe.papelColab') | transloco }}</td>
+                  <td class="text-sm" [attr.data-label]="'equipe.colExpira' | transloco">{{ c.expiraEm | date: 'dd/MM/yyyy' }}</td>
                   <td>
                     <button class="an-btn an-btn-sm an-btn-danger" type="button" (click)="revogar(c)">{{ 'equipe.revogar' | transloco }}</button>
                   </td>

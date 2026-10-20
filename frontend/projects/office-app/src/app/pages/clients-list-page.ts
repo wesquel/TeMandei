@@ -67,7 +67,7 @@ import { formatarTelefone } from '../shared/phone';
               }
             </div>
           } @else {
-            <table class="an-table">
+            <table class="an-table an-table--stack">
               <thead>
                 <tr>
                   <th>{{ 'clientes.colNome' | transloco }}</th>
@@ -94,7 +94,7 @@ import { formatarTelefone } from '../shared/phone';
                         }
                       </span>
                     </td>
-                    <td>
+                    <td [attr.data-label]="'clientes.colContato' | transloco">
                       @if (cliente.contatoPrincipal; as contato) {
                         {{ contato.nome }}
                         <span class="text-muted text-sm">· {{ contato.email ?? telefone(contato.telefone) }}</span>

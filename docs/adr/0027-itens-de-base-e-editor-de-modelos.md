@@ -36,6 +36,16 @@ Status: aceita
 - Trocar o e-mail pela tela manda o link ao **endereço novo** (`token_conta` do tipo `TROCAR_EMAIL`, com o e-mail novo guardado ao lado do
   hash) e só troca depois do clique; a senha atual é exigida e o endereço antigo é avisado.
 
+## Painel no celular (até 860 px)
+
+- O menu lateral vira uma **gaveta**: barra no topo (botão do menu, marca e iniciais) e o menu desliza da esquerda. Fechada, fica fora da
+  tela e do teclado (`inert` + `visibility`); abre pelo botão, fecha pelo X, pelo fundo, por Esc ou ao escolher uma tela, e o foco volta
+  ao botão. Antes, o menu inteiro ocupava mais da metade da primeira tela em toda página.
+- Tabelas de lista (solicitações, clientes, modelos, equipe) viram **cartões** abaixo de 700 px (`an-table--stack`, com `data-label` em cada
+  dado); as demais (operador, simulador, importação) continuam rolando para o lado.
+- No editor de modelos o título do item ocupa a linha inteira e a barra de salvar fica em duas linhas curtas (o "Como o cliente vê" vira só o
+  ícone). `e2e/flow-mobile.mjs` confere tudo isso, e o `flow-a11y.mjs` audita lista, editor e gaveta no celular.
+
 ## Consequências
 
 - Mudar um item de base é uma migração nova (e uma revisão de contador), não um clique no painel.

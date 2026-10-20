@@ -358,8 +358,9 @@ interface Sugerido {
                           <button class="an-btn an-btn-md an-btn-ghost" type="button" [disabled]="enviando()" (click)="arquivar()">{{ 'comum.arquivar' | transloco }}</button>
                         }
                       }
-                      <button class="an-btn an-btn-md an-btn-secondary" type="button" id="ver-como-cliente" [disabled]="itens.length === 0" (click)="abrirPrevia()">
-                        <app-icon name="visibility" [size]="16" />{{ 'modelos.barra.comoOClienteVe' | transloco }}
+                      <button class="an-btn an-btn-md an-btn-secondary" type="button" id="ver-como-cliente" [disabled]="itens.length === 0" (click)="abrirPrevia()"
+                              [attr.aria-label]="'modelos.barra.comoOClienteVe' | transloco" [attr.title]="'modelos.barra.comoOClienteVe' | transloco">
+                        <app-icon name="visibility" [size]="16" /><span class="hide-m">{{ 'modelos.barra.comoOClienteVe' | transloco }}</span>
                       </button>
                       <button class="an-btn an-btn-md an-btn-secondary" type="submit" id="salvar-modelo" [disabled]="enviando()" [attr.title]="'modelos.barra.atalho' | transloco">
                         {{ (enviando() ? 'comum.salvando' : 'comum.salvar') | transloco }}

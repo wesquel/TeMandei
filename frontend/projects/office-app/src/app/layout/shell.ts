@@ -1,19 +1,41 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Icon } from '@design/icon';
 import { ThemeService } from '@design/theme';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { AuthService } from '../core/auth.service';
 import { iniciais } from '../shared/formato';
 
-/** Estrutura do painel: barra lateral de 240 px em `surface-brand` com o menu (NavItem do Anil) e a área de conteúdo. */
+/** Largura até a qual o menu vira gaveta (o mesmo ponto de quebra do CSS do painel). */
+const CELULAR = '(max-width: 860px)';
+
+/**
+ * Estrutura do painel. No computador, barra lateral de 240 px em `surface-brand` com o menu (NavItem do Anil) e a área de conteúdo.
+ * No celular, uma barra no topo (menu, marca e as iniciais) e o menu numa gaveta que desliza da esquerda: abre pelo botão, fecha
+ * pelo X, pelo fundo, por Esc ou ao escolher uma tela, e fechada fica fora do foco do teclado (`inert`).
+ */
 @Component({
   selector: 'app-shell',
   imports: [RouterOutlet, RouterLink, RouterLinkActive, TranslocoPipe, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(document:keydown.escape)': 'fecharMenu(true)' },
   template: `
-    <div class="app-shell">
-      <aside class="an-sidebar">
+    <div class="app-shell" [class.app-shell--menu]="menuAberto()">
+      <header class="topbar-m">
+        <button class="icon-btn" type="button" id="abrir-menu" aria-controls="menu-principal" [attr.aria-expanded]="menuAberto()"
+                [attr.aria-label]="'nav.abrirMenu' | transloco" (click)="abrirMenu()">
+          <app-icon name="menu" [size]="24" />
+        </button>
+        <a class="brand" routerLink="/hoje" aria-label="Coleta"><img class="brand__mark" src="icon.svg" alt="" width="28" height="28" />Coleta</a>
+        <span class="avatar avatar--sm" aria-hidden="true">{{ iniciais(auth.usuario()?.nome) }}</span>
+      </header>
+      @if (menuAberto()) {
+        <div class="menu-backdrop" (click)="fecharMenu(true)" aria-hidden="true"></div>
+      }
+      <aside class="an-sidebar" id="menu-principal" [attr.inert]="gavetaFechada() ? '' : null">
+        <button class="icon-btn drawer-close" type="button" id="fechar-menu" [attr.aria-label]="'nav.fecharMenu' | transloco" (click)="fecharMenu(true)">
+          <app-icon name="close" />
+        </button>
         <a class="brand" routerLink="/hoje" aria-label="Coleta"><img class="brand__mark" src="icon.svg" alt="" width="28" height="28" />Coleta</a>
         <nav class="stack-sm" [attr.aria-label]="'nav.principal' | transloco">
           <span class="an-sidebar-group">{{ 'nav.grupoOperacao' | transloco }}</span>
@@ -86,6 +108,52 @@ export class Shell {
   protected readonly semEmailConfirmado = computed(() => this.auth.usuario()?.emailVerificado === false);
   protected readonly reenviando = signal(false);
   protected readonly reenviado = signal(false);
+
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly consulta = typeof matchMedia === 'function' ? matchMedia(CELULAR) : null;
+  private readonly celular = signal(this.consulta?.matches ?? false);
+  protected readonly menuAberto = signal(false);
+  /** No celular a gaveta fechada sai da ordem do teclado e do leitor de tela; no computador o menu está sempre à vista. */
+  protected readonly gavetaFechada = computed(() => this.celular() && !this.menuAberto());
+
+  constructor() {
+    const aoMudarLargura = () => {
+      this.celular.set(this.consulta?.matches ?? false);
+      if (!this.celular()) {
+        this.menuAberto.set(false);
+      }
+    };
+    this.consulta?.addEventListener('change', aoMudarLargura);
+    const navegacao = this.router.events.subscribe((e) => {
+      if (e instanceof NavigationEnd) {
+        this.menuAberto.set(false);
+      }
+    });
+    this.destroyRef.onDestroy(() => {
+      this.consulta?.removeEventListener('change', aoMudarLargura);
+      navegacao.unsubscribe();
+      document.body.style.overflow = '';
+    });
+    // Com a gaveta aberta a página de trás não rola.
+    effect(() => {
+      document.body.style.overflow = this.menuAberto() ? 'hidden' : '';
+    });
+  }
+
+  protected abrirMenu(): void {
+    this.menuAberto.set(true);
+    setTimeout(() => document.getElementById('fechar-menu')?.focus());
+  }
+
+  /** `devolverFoco`: ao fechar sem trocar de tela, o foco volta para o botão que abriu. */
+  protected fecharMenu(devolverFoco: boolean): void {
+    if (this.menuAberto()) {
+      this.menuAberto.set(false);
+      if (devolverFoco) {
+        setTimeout(() => document.getElementById('abrir-menu')?.focus());
+      }
+    }
+  }
 
   protected async reenviar(): Promise<void> {
     this.reenviando.set(true);

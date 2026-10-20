@@ -36,7 +36,7 @@ import { Icon } from '@design/icon';
               <p>{{ 'modelos.vazio' | transloco }}</p>
             </div>
         } @else {
-          <table class="an-table">
+          <table class="an-table an-table--stack">
             <thead>
               <tr>
                 <th>{{ 'modelos.colNome' | transloco }}</th>
@@ -56,8 +56,8 @@ import { Icon } from '@design/icon';
                     }
                   </td>
                   <td><span class="an-badge an-badge-neutral">{{ 'modelos.categorias.' + modelo.categoria | transloco }}</span></td>
-                  <td>{{ modelo.totalItens }}</td>
-                  <td>{{ 'modelos.prazoDias' | transloco: { n: modelo.prazoPadraoDias } }}</td>
+                  <td [attr.data-label]="'modelos.colItens' | transloco">{{ modelo.totalItens }}</td>
+                  <td [attr.data-label]="'modelos.colPrazo' | transloco">{{ 'modelos.prazoDias' | transloco: { n: modelo.prazoPadraoDias } }}</td>
                   <td>
                     <div class="actions">
                       <button class="an-btn an-btn-sm an-btn-secondary" type="button" (click)="duplicar(modelo)">

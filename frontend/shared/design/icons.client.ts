@@ -1,6 +1,6 @@
 // GERADO por tools/gen-icons.mjs (Material Symbols Outlined, licença Apache 2.0). Não edite à mão.
 // viewBox "0 -960 960 960"; o desenho preenchido é usado no item ativo do menu.
-// Subconjunto da página do cliente (veja o comentário em tools/gen-icons.mjs): 36 de 87 ícones, sem os preenchidos.
+// Subconjunto da página do cliente (veja o comentário em tools/gen-icons.mjs): 36 de 88 ícones, sem os preenchidos.
 export const ICONS: Record<string, string> = {
   'add': '<path d="M450-450H200v-60h250v-250h60v250h250v60H510v250h-60v-250Z"/>',
   'arrow_back': '<path d="m274-450 248 248-42 42-320-320 320-320 42 42-248 248h526v60H274Z"/>',

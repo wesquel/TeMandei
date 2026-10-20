@@ -38,7 +38,9 @@
     "legal": "Termos e privacidade",
     "grupoEscritorio": "Escritório",
     "grupoMinhaConta": "Minha conta",
-    "minhaConta": "Minha conta"
+    "minhaConta": "Minha conta",
+    "abrirMenu": "Abrir menu",
+    "fecharMenu": "Fechar menu"
   },
   "titulos": {
     "entrar": "Entrar · Coleta",

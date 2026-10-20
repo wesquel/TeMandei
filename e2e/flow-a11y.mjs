@@ -130,6 +130,24 @@ await visit(admin, BASE, '/assinatura', 'assinatura', (p) => p.locator('h1').wai
 await visit(admin, BASE, '/configuracoes', 'configurações', (p) => p.locator('[data-cartao]').first().waitFor());
 await visit(admin, BASE, '/minha-conta', 'minha conta', (p) => p.locator('[data-cartao]').first().waitFor());
 
+// painel no celular: a lista em cartões, o menu em gaveta aberta e o editor com a barra de salvar
+await admin.setViewportSize({ width: 390, height: 844 });
+await visit(admin, BASE, '/solicitacoes', 'solicitações no celular (cartões)', (p) => p.locator('table tbody tr').first().waitFor());
+await visit(admin, BASE, `/modelos/${template.body.id}`, 'editor de modelo no celular', async (p) => {
+  await p.locator('#nome').fill('Modelo de acesso (alterado)');
+  await p.locator('.savebar').waitFor();
+});
+await admin.goto(BASE + '/hoje');
+await admin.locator('#abrir-menu').click();
+await admin.locator('#fechar-menu').waitFor({ state: 'visible' });
+for (const theme of ['light', 'dark']) {
+  await setTheme(admin, theme);
+  await audit(admin, 'menu em gaveta aberto (celular)', theme === 'light' ? 'claro' : 'escuro');
+}
+await setTheme(admin, 'light');
+await admin.keyboard.press('Escape');
+await admin.setViewportSize({ width: 1200, height: 900 });
+
 // janelas (diálogos): biblioteca de itens e "Como o cliente vê"
 await admin.goto(BASE + `/modelos/${template.body.id}`);
 await admin.locator('#abrir-biblioteca').click();

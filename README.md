@@ -273,10 +273,10 @@ para o Angular. Em Network, nenhuma requisição vai a domínio externo (as font
 make check      # backend (mais de 350 testes: arquitetura, TOTP, RLS, clientes, modelos, solicitações, armazenamento e
                 # limite de requisições; sobe um Postgres em contêiner, então precisa do Docker) + 48 testes de componente
                 # do painel (Vitest, `make front-test`) + build de produção dos dois frontends
-make e2e        # onze fluxos no navegador (conta e 2FA, painel, editor de modelos, solicitações com a página do cliente e
+make e2e        # doze fluxos no navegador (conta e 2FA, painel, editor de modelos, solicitações com a página do cliente e
                 # revisão, lembretes e recorrências, ZIP/retenção/configurações, assinatura/simulador/operador/legal, landing,
                 # a jornada completa em iPhone e Android emulados com ZIP e protocolo, a conta: senha, e-mail, aparelhos e
-                # equipe, e a acessibilidade automática com axe nos dois temas); precisa de make up, make backend e make fronts
+                # equipe, o painel no celular e a acessibilidade automática com axe nos dois temas); precisa de make up, make backend e make fronts
 make backup-agendar        # backup diário do banco e dos arquivos (rotação 7 diários + 4 semanais); veja o runbook de backup
 make restore-office-teste  # ensaio de restaurar UM escritório a partir de um backup (docs/runbooks/backup-e-restauracao.md)
 make measure    # mede a página do cliente (build de produção, 4G/3G lento, CPU 4x); falha se passar do orçamento

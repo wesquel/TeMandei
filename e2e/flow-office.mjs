@@ -264,6 +264,7 @@ await mobile.getByLabel('E-mail').fill(adminEmail);
 await mobile.getByLabel('Senha', { exact: true }).fill(password);
 await mobile.getByRole('button', { name: 'Entrar', exact: true }).click();
 await mobile.getByRole('heading', { name: /(Bom dia|Boa tarde|Boa noite), Ana./ }).waitFor();
+await mobile.locator('#abrir-menu').click(); // no celular o menu é uma gaveta
 await mobile.getByRole('link', { name: 'Clientes', exact: true }).click();
 await mobile.locator('table tbody tr').first().waitFor();
 const overflow = await mobile.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);

@@ -181,8 +181,8 @@ check('a predefinição "Suave" troca a sequência (3 avisos)', await until(asyn
 await admin.getByRole('button', { name: 'Personalizar' }).click();
 await admin.locator('#lemb-qtd-0').fill('2');
 await admin.locator('#lemb-qtd-0').press('Tab');
-check('cada passo é uma frase editável, sem número negativo', (await admin.locator('[data-resumo]').innerText()).includes('2 dias antes do prazo')
-  && (await admin.locator('[data-passos] li').count()) === 3 && (await admin.locator('#lemb-unid-0').inputValue()) === 'ANTES');
+check('cada passo é uma frase editável, sem número negativo', await until(async () => (await admin.locator('[data-resumo]').innerText()).includes('2 dias antes do prazo')
+  && (await admin.locator('[data-passos] li').count()) === 3 && (await admin.locator('#lemb-unid-0').inputValue()) === 'ANTES'));
 await admin.locator('[data-passos] li').first().locator('.rem__when').waitFor();
 await admin.waitForFunction(() => /sai \w+ \d{2}\/\d{2} às \d+h/.test(document.querySelector('[data-passos] li .rem__when')?.textContent ?? ''));
 check('cada passo mostra a data real em que sai', true, await admin.locator('[data-passos] li').first().locator('.rem__when').innerText());

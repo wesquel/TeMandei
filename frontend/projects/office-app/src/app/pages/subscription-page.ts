@@ -41,18 +41,20 @@ type Recurso = 'clientes' | 'usuarios' | 'armazenamento';
         @switch (s.status) {
           @case ('TRIAL') {
             <div class="an-alert an-alert-info" role="status">
-              <strong>{{ 'assinatura.trialTitulo' | transloco: { n: s.diasDeTrial } }}</strong>
-              {{ 'assinatura.trialTexto' | transloco: { data: (s.trialAte | date: 'dd/MM/yyyy') } }}
+              <span>
+                <strong>{{ 'assinatura.trialTitulo' | transloco: { n: s.diasDeTrial } }}</strong>
+                {{ 'assinatura.trialTexto' | transloco: { data: (s.trialAte | date: 'dd/MM/yyyy') } }}
+              </span>
             </div>
           }
           @case ('ATRASADA') {
             <div class="an-alert an-alert-warning" role="alert">
-              <strong>{{ 'assinatura.atrasadaTitulo' | transloco }}</strong> {{ 'assinatura.atrasadaTexto' | transloco }}
+              <span><strong>{{ 'assinatura.atrasadaTitulo' | transloco }}</strong> {{ 'assinatura.atrasadaTexto' | transloco }}</span>
             </div>
           }
           @case ('CANCELADA') {
             <div class="an-alert an-alert-danger" role="alert">
-              <strong>{{ 'assinatura.canceladaTitulo' | transloco }}</strong> {{ 'assinatura.canceladaTexto' | transloco }}
+              <span><strong>{{ 'assinatura.canceladaTitulo' | transloco }}</strong> {{ 'assinatura.canceladaTexto' | transloco }}</span>
             </div>
           }
         }

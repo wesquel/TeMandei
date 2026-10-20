@@ -57,7 +57,7 @@ import { classeStatusSolicitacao } from '../shared/status';
               }
             </div>
           } @else {
-            <table class="an-table">
+            <table class="an-table an-table--stack">
               <thead>
                 <tr>
                   <th>{{ 'solicitacoes.colTitulo' | transloco }}</th>
@@ -78,8 +78,8 @@ import { classeStatusSolicitacao } from '../shared/status';
                         </span>
                       </span>
                     </td>
-                    <td>{{ item.prazo | date: 'dd/MM/yyyy' }}</td>
-                    <td>
+                    <td [attr.data-label]="'solicitacoes.colPrazo' | transloco">{{ item.prazo | date: 'dd/MM/yyyy' }}</td>
+                    <td [attr.data-label]="'solicitacoes.colProgresso' | transloco">
                       <span class="cell-progress">
                         <span class="an-progress" [class.an-progress-success]="item.obrigatoriosTotal > 0 && item.obrigatoriosConcluidos === item.obrigatoriosTotal">
                           <span class="an-progress-track" role="progressbar" [attr.aria-label]="'solicitacao.obrigatoriosProntos' | transloco"

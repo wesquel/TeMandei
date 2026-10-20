@@ -94,7 +94,8 @@ await admin.evaluate(async () => {
 await admin.goto(BASE + '/hoje');
 await admin.locator('[data-onboarding]').waitFor();
 await admin.locator('[data-onboarding]').getByRole('button', { name: 'Dispensar' }).click();
-check('"Dispensar" esconde o checklist', (await admin.locator('[data-onboarding]').count()) === 0);
+await admin.locator('[data-onboarding]').waitFor({ state: 'detached' });
+check('"Dispensar" esconde o checklist', true);
 await admin.waitForTimeout(600);
 const otherBrowser = await newPage(); // contexto novo: não tem o localStorage do outro
 await loginVia(otherBrowser, adminEmail, password);
