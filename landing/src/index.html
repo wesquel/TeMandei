@@ -253,28 +253,48 @@
           </div>
           <div class="an-card calc__card">
             <form class="calc__form" id="calc" novalidate>
-              <div class="an-field">
-                <label class="an-field-label" for="calc-clientes">Clientes que enviam documentos</label>
-                <input class="an-input" id="calc-clientes" type="number" inputmode="numeric" min="1" max="5000" value="80" />
+              <div class="an-field slider-field">
+                <div class="slider-field__head">
+                  <label class="an-field-label" for="calc-clientes">Clientes que enviam documentos</label>
+                  <output class="slider-field__value" for="calc-clientes" id="calc-clientes-valor"></output>
+                </div>
+                <input class="slider" id="calc-clientes" type="range" min="5" max="500" step="5" value="80" />
+                <div class="slider-field__scale" aria-hidden="true"><span>5</span><span>500</span></div>
               </div>
-              <div class="an-field">
-                <label class="an-field-label" for="calc-cobrancas">Cobranças por cliente, por mês</label>
-                <input class="an-input" id="calc-cobrancas" type="number" inputmode="numeric" min="0" max="30" value="3" />
-                <span class="an-field-hint">Quantas vezes você precisa pedir de novo.</span>
+              <div class="an-field slider-field">
+                <div class="slider-field__head">
+                  <label class="an-field-label" for="calc-cobrancas">Cobranças por cliente, por mês</label>
+                  <output class="slider-field__value" for="calc-cobrancas" id="calc-cobrancas-valor"></output>
+                </div>
+                <input class="slider" id="calc-cobrancas" type="range" min="0" max="10" step="1" value="3" aria-describedby="calc-cobrancas-dica" />
+                <div class="slider-field__scale" aria-hidden="true"><span>0</span><span>10</span></div>
+              <span class="an-field-hint" id="calc-cobrancas-dica">Quantas vezes você precisa pedir de novo.</span>
               </div>
-              <div class="an-field">
-                <label class="an-field-label" for="calc-minutos">Minutos por cobrança</label>
-                <input class="an-input" id="calc-minutos" type="number" inputmode="numeric" min="0" max="120" value="5" />
-                <span class="an-field-hint">Achar a conversa, conferir o que chegou, escrever.</span>
+              <div class="an-field slider-field">
+                <div class="slider-field__head">
+                  <label class="an-field-label" for="calc-minutos">Minutos por cobrança</label>
+                  <output class="slider-field__value" for="calc-minutos" id="calc-minutos-valor"></output>
+                </div>
+                <input class="slider" id="calc-minutos" type="range" min="0" max="30" step="1" value="5" aria-describedby="calc-minutos-dica" />
+                <div class="slider-field__scale" aria-hidden="true"><span>0</span><span>30</span></div>
+              <span class="an-field-hint" id="calc-minutos-dica">Achar a conversa, conferir o que chegou, escrever.</span>
               </div>
-              <div class="an-field">
-                <label class="an-field-label" for="calc-organizar">Minutos para guardar os arquivos, por cliente</label>
-                <input class="an-input" id="calc-organizar" type="number" inputmode="numeric" min="0" max="240" value="10" />
-                <span class="an-field-hint">Baixar, renomear, pôr na pasta certa.</span>
+              <div class="an-field slider-field">
+                <div class="slider-field__head">
+                  <label class="an-field-label" for="calc-organizar">Minutos para guardar os arquivos, por cliente</label>
+                  <output class="slider-field__value" for="calc-organizar" id="calc-organizar-valor"></output>
+                </div>
+                <input class="slider" id="calc-organizar" type="range" min="0" max="60" step="5" value="10" aria-describedby="calc-organizar-dica" />
+                <div class="slider-field__scale" aria-hidden="true"><span>0</span><span>60</span></div>
+              <span class="an-field-hint" id="calc-organizar-dica">Baixar, renomear, pôr na pasta certa.</span>
               </div>
-              <div class="an-field">
-                <label class="an-field-label" for="calc-hora">Valor da sua hora (R$)</label>
-                <input class="an-input" id="calc-hora" type="number" inputmode="numeric" min="0" max="2000" value="60" />
+              <div class="an-field slider-field">
+                <div class="slider-field__head">
+                  <label class="an-field-label" for="calc-hora">Valor da sua hora (R$)</label>
+                  <output class="slider-field__value" for="calc-hora" id="calc-hora-valor"></output>
+                </div>
+                <input class="slider" id="calc-hora" type="range" min="20" max="300" step="10" value="60" />
+                <div class="slider-field__scale" aria-hidden="true"><span>20</span><span>300</span></div>
               </div>
             </form>
             <div class="calc__result" role="status" aria-live="polite">

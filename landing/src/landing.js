@@ -77,17 +77,38 @@
   var number = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
   var currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
 
-  function value(id, max) {
+  // Cada controle é um slider: o valor aparece ao lado do título, a trilha se preenche até o ponto escolhido e o leitor de tela ouve
+  // o valor com a unidade ("80 clientes"), não só o número.
+  var formatters = {
+    'calc-clientes': function (n) { return n + (n === 1 ? ' cliente' : ' clientes'); },
+    'calc-cobrancas': function (n) { return n === 0 ? 'nenhuma' : n + (n === 1 ? ' vez' : ' vezes'); },
+    'calc-minutos': function (n) { return n + ' min'; },
+    'calc-organizar': function (n) { return n + ' min'; },
+    'calc-hora': function (n) { return currency.format(n); }
+  };
+
+  function paint(slider) {
+    var min = Number(slider.min);
+    var max = Number(slider.max);
+    var n = Number(slider.value);
+    var text = formatters[slider.id](n);
+    document.getElementById(slider.id + '-valor').textContent = text;
+    slider.setAttribute('aria-valuetext', text);
+    slider.style.setProperty('--fill', ((n - min) / (max - min)) * 100 + '%');
+  }
+
+  function value(id) {
     var n = Number(document.getElementById(id).value);
-    return isFinite(n) && n > 0 ? Math.min(n, max) : 0;
+    return isFinite(n) && n > 0 ? n : 0;
   }
 
   function recalc() {
-    var clients = value('calc-clientes', 5000);
-    var requests = value('calc-cobrancas', 30);
-    var minutes = value('calc-minutos', 120);
-    var organize = value('calc-organizar', 240);
-    var rate = value('calc-hora', 2000);
+    calc.querySelectorAll('input[type=range]').forEach(paint);
+    var clients = value('calc-clientes');
+    var requests = value('calc-cobrancas');
+    var minutes = value('calc-minutos');
+    var organize = value('calc-organizar');
+    var rate = value('calc-hora');
     var monthly = (clients * (requests * minutes + organize)) / 60;
     var rounded = Math.round(monthly);
     hours.textContent = number.format(rounded) + (rounded === 1 ? ' hora por mês' : ' horas por mês');

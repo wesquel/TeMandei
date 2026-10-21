@@ -45,10 +45,27 @@ await shot(desktop, '40-landing');
 
 // calculadora: 80 x (3 x 5 + 10) / 60 = 33 h; 200 clientes = 83 h
 check('a calculadora parte do exemplo de 33 horas por mês', (await desktop.locator('#calc-horas').innerText()).startsWith('33'));
+check('os controles da calculadora são sliders, com o valor e a unidade ao lado do título',
+  (await desktop.locator('#calc input[type=range]').count()) === 5 && (await desktop.locator('#calc input[type=number]').count()) === 0
+  && (await desktop.locator('#calc-clientes-valor').innerText()) === '80 clientes' && (await desktop.locator('#calc-hora-valor').innerText()).includes('60'));
 await desktop.locator('#calc-clientes').fill('200');
-check('a calculadora recalcula ao digitar', (await desktop.locator('#calc-horas').innerText()).startsWith('83') && (await desktop.locator('#calc-reais').innerText()).includes('60'));
-await desktop.locator('#calc-clientes').fill('');
-check('a calculadora aguenta campo vazio sem quebrar', (await desktop.locator('#calc-horas').innerText()).startsWith('0'));
+check('a calculadora recalcula ao mexer no slider (e o valor ao lado acompanha)',
+  (await desktop.locator('#calc-horas').innerText()).startsWith('83') && (await desktop.locator('#calc-reais').innerText()).includes('60')
+  && (await desktop.locator('#calc-clientes-valor').innerText()) === '200 clientes');
+// pelo teclado: foco no slider e setas mudam de passo em passo (5 em 5 nos clientes), e Home/End vão às pontas
+await desktop.locator('#calc-clientes').focus();
+await desktop.keyboard.press('ArrowRight');
+check('as setas do teclado movem o slider um passo', (await desktop.locator('#calc-clientes').inputValue()) === '205');
+await desktop.keyboard.press('Home');
+check('Home leva ao mínimo e o leitor de tela ouve a unidade', (await desktop.locator('#calc-clientes').inputValue()) === '5'
+  && (await desktop.locator('#calc-clientes').getAttribute('aria-valuetext')) === '5 clientes');
+await desktop.locator('#calc-cobrancas').fill('0');
+await desktop.locator('#calc-organizar').fill('0');
+check('a calculadora chega a zero horas sem quebrar', (await desktop.locator('#calc-horas').innerText()).startsWith('0')
+  && (await desktop.locator('#calc-cobrancas-valor').innerText()) === 'nenhuma');
+await desktop.locator('#calc-clientes').fill('80');
+await desktop.locator('#calc-cobrancas').fill('3');
+await desktop.locator('#calc-organizar').fill('10');
 
 // perguntas: abrir e fechar
 const first = desktop.locator('.faq details').first();
