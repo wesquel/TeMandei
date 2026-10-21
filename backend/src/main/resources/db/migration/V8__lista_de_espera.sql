@@ -16,4 +16,4 @@ CREATE TABLE lista_espera (
 );
 CREATE UNIQUE INDEX lista_espera_email_uk ON lista_espera (lower(email));
 
-REVOKE SELECT, UPDATE, DELETE, TRUNCATE ON lista_espera FROM coleta_app;
+REVOKE SELECT, UPDATE, DELETE, TRUNCATE ON lista_espera FROM temandei_app;

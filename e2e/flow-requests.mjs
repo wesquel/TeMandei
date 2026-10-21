@@ -171,7 +171,7 @@ check('a segunda etapa explica os obrigatórios e lista o que vem', (await phone
 check('a etapa de explicação também cabe sem rolar', (await panelOverflow()) <= 0);
 await shot(phone, '29-cliente-obrigatorios');
 
-const dir = mkdtempSync(join(tmpdir(), 'coleta-e2e-'));
+const dir = mkdtempSync(join(tmpdir(), 'temandei-e2e-'));
 const pdf = join(dir, 'extrato.pdf');
 writeFileSync(pdf, minimalPdf('Extrato de teste'));
 const exe = join(dir, 'virus.exe');

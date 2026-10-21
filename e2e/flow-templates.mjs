@@ -231,7 +231,7 @@ await admin.waitForURL(/\/solicitacoes\/nova\?modelo=/);
 const modeloId = new URL(admin.url()).searchParams.get('modelo');
 await admin.waitForFunction(() => document.querySelector('input#modelo')?.value.includes('Declaração de imposto de renda'));
 check('"Salvar e pedir agora" abre a nova solicitação já com o modelo escolhido', (await admin.locator('input#modelo').inputValue()).includes('Declaração de imposto de renda'));
-check('o rascunho some depois de salvar', await admin.evaluate(() => localStorage.getItem('coleta.modelo.rascunho') === null));
+check('o rascunho some depois de salvar', await admin.evaluate(() => localStorage.getItem('temandei.modelo.rascunho') === null));
 
 // ------------------------------------------------------------------ editar e aviso de alterações não salvas
 await admin.goto(BASE + `/modelos/${modeloId}`);

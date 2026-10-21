@@ -17,9 +17,9 @@ help:
 	@echo "make e2e       fluxos completos no navegador (requer make up, make backend e make fronts)"
 	@echo "make landing   monta e serve a landing page (http://localhost:4300); o formulario grava na lista de espera"
 	@echo "make leads     lista quem entrou na lista de espera da landing"
-	@echo "make demo      cria um escritorio de demonstracao com clientes e pedidos em varios estados (demo@coleta.local)"
+	@echo "make demo      cria um escritorio de demonstracao com clientes e pedidos em varios estados (demo@temandei.local)"
 	@echo "make measure   mede a pagina do cliente final com rede e CPU reduzidas (requer make up e backend)"
-	@echo "make load      carga com k6: clientes enviando arquivos ao mesmo tempo (backend com COLETA_RATE_LIMIT_ENABLED=false; veja load/README.md)"
+	@echo "make load      carga com k6: clientes enviando arquivos ao mesmo tempo (backend com TEMANDEI_RATE_LIMIT_ENABLED=false; veja load/README.md)"
 	@echo "make load-reminders  carga do job de lembretes (380 lembretes vencendo juntos)"
 	@echo "make onboarding-preview EMAIL=x DIA=7   ve o e-mail de onboarding do dia 0, 1, 3, 7 ou 12 no Mailpit"
 	@echo "make backup    copia o banco e os arquivos para backups/<data-hora>"
@@ -71,15 +71,15 @@ landing:
 	node landing/serve.mjs
 
 leads:
-	docker compose exec -T postgres psql -U postgres -d coleta -c "select criado_em::date as dia, nome, email, whatsapp, tamanho_equipe as equipe, faixa_clientes as clientes, como_cobra, ferramenta, origem from lista_espera order by criado_em desc"
+	docker compose exec -T postgres psql -U postgres -d temandei -c "select criado_em::date as dia, nome, email, whatsapp, tamanho_equipe as equipe, faixa_clientes as clientes, como_cobra, ferramenta, origem from lista_espera order by criado_em desc"
 
-# Carga (semana 8). O backend precisa estar de pe com COLETA_RATE_LIMIT_ENABLED=false (todos os clientes simulados saem do mesmo IP).
+# Carga (semana 8). O backend precisa estar de pe com TEMANDEI_RATE_LIMIT_ENABLED=false (todos os clientes simulados saem do mesmo IP).
 # Perfil padrao: 8 clientes enviando ao mesmo tempo e 2 usuarios no painel; use VUS=25 para estresse.
 load:
 	docker run --rm -i -v "$(CURDIR)/load:/load" -e BASE_URL=$${BASE_URL:-http://host.docker.internal:8080} -e VUS=$${VUS:-8} -e CLIENTS=$${CLIENTS:-120} grafana/k6 run /load/uploads.js
 
 load-reminders:
-	mvn -f backend/pom.xml -B -ntp test -Dtest=ReminderLoadTest -Dcoleta.load.reminders=380
+	mvn -f backend/pom.xml -B -ntp test -Dtest=ReminderLoadTest -Dtemandei.load.reminders=380
 
 onboarding-preview:
 	node tools/onboarding-preview.mjs $(EMAIL) $(DIA)

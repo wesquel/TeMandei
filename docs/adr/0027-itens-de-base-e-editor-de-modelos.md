@@ -4,8 +4,8 @@ Status: aceita
 
 ## Itens de base (catálogo global)
 
-- `item_base` é uma tabela **global, só de leitura para a aplicação** (`REVOKE INSERT, UPDATE, DELETE, TRUNCATE` para `coleta_app` e
-  `coleta_system`): o conteúdo muda por migração, nunca em tempo de execução. Traz os itens da biblioteca (V5/V9) sem repetição mais os
+- `item_base` é uma tabela **global, só de leitura para a aplicação** (`REVOKE INSERT, UPDATE, DELETE, TRUNCATE` para `temandei_app` e
+  `temandei_system`): o conteúdo muda por migração, nunca em tempo de execução. Traz os itens da biblioteca (V5/V9) sem repetição mais os
   que faltavam (cerca de 60 no total), cada um com passo a passo, "por que pedimos", exemplo e opções de "não se aplica".
 - **Decisões:** catálogo curado por nós (não cada escritório montando o seu); rascunho escrito por mim, **revisão de contador pendente**
   (todo item vem `revisado_por_contador = false` e a tela avisa); a lista sugerida de cada categoria já vem **marcada**; "Salvar e pedir

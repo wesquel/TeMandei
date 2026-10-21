@@ -14,7 +14,7 @@ function check(name, ok, extra = '') {
   console.log(`${ok ? 'OK  ' : 'FALHA'}  ${name}${extra ? '  -> ' + extra : ''}`);
 }
 
-const dir = mkdtempSync(join(tmpdir(), 'coleta-rotacao-'));
+const dir = mkdtempSync(join(tmpdir(), 'temandei-rotacao-'));
 const pad = (n) => String(n).padStart(2, '0');
 const names = [];
 for (let back = 0; back < 60; back++) {
@@ -22,12 +22,12 @@ for (let back = 0; back < 60; back++) {
   const name = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-020000`;
   names.push(name);
   mkdirSync(join(dir, name));
-  writeFileSync(join(dir, name, 'coleta.dump'), 'x');
+  writeFileSync(join(dir, name, 'temandei.dump'), 'x');
 }
 mkdirSync(join(dir, 'outra-pasta')); // o que não é backup não é tocado
 writeFileSync(join(dir, 'agendado.log'), 'log');
 
-const run = spawnSync(process.execPath, [join(root, 'tools', 'db-backup.mjs'), 'rotacionar'], { encoding: 'utf8', env: { ...process.env, COLETA_BACKUPS: dir } });
+const run = spawnSync(process.execPath, [join(root, 'tools', 'db-backup.mjs'), 'rotacionar'], { encoding: 'utf8', env: { ...process.env, TEMANDEI_BACKUPS: dir } });
 const left = readdirSync(dir).filter((d) => /^\d{8}-\d{6}$/.test(d)).sort().reverse();
 
 check('o comando termina bem', run.status === 0, run.stdout.trim() + run.stderr.trim());

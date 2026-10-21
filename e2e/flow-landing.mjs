@@ -113,7 +113,7 @@ check('ao enviar, a página confirma que a pessoa está na lista', (await deskto
 check('o formulário some depois de enviar', await desktop.locator('#waitlist').isHidden());
 await shot(desktop, '41-landing-lista-ok');
 
-const row = execFileSync('docker', ['compose', 'exec', '-T', 'postgres', 'psql', '-U', 'postgres', '-d', 'coleta', '-At', '-c',
+const row = execFileSync('docker', ['compose', 'exec', '-T', 'postgres', 'psql', '-U', 'postgres', '-d', 'temandei', '-At', '-c',
   `select tamanho_equipe || '|' || faixa_clientes || '|' || array_to_string(como_cobra, ',') || '|' || coalesce(origem, '') from lista_espera where email = '${email}'`],
   { encoding: 'utf8' }).trim();
 check('a inscrição ficou gravada com as respostas e a origem', row === 'DE_2_A_5|DE_51_A_150|WHATSAPP,PLANILHA|teste-e2e', row);

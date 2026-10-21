@@ -1,6 +1,6 @@
 # Ambiente local da Fase A. Nada aqui depende de nuvem.
 # Uso: `make up` (ou `docker compose up -d`). Requer Docker Desktop em execução.
-name: coleta
+name: temandei
 
 services:
   postgres:
@@ -9,16 +9,16 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:-postgres_dev}
       POSTGRES_DB: postgres
       # Lidas pelo script docker/postgres/init/01-roles.sh
-      COLETA_OWNER_PASSWORD: ${COLETA_OWNER_PASSWORD:-owner_dev}
-      COLETA_APP_PASSWORD: ${COLETA_APP_PASSWORD:-app_dev}
-      COLETA_SYSTEM_PASSWORD: ${COLETA_SYSTEM_PASSWORD:-system_dev}
+      TEMANDEI_OWNER_PASSWORD: ${TEMANDEI_OWNER_PASSWORD:-owner_dev}
+      TEMANDEI_APP_PASSWORD: ${TEMANDEI_APP_PASSWORD:-app_dev}
+      TEMANDEI_SYSTEM_PASSWORD: ${TEMANDEI_SYSTEM_PASSWORD:-system_dev}
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d coleta || pg_isready -U postgres"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d temandei || pg_isready -U postgres"]
       interval: 5s
       timeout: 3s
       retries: 20

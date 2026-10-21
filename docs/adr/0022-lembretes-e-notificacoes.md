@@ -13,7 +13,7 @@ real usa uma caixa emprestada (perfil `smtp-real`, abaixo) e **o WhatsApp contin
 Um lembrete precisa conter o link do cliente, mas o banco só guardava o hash do token (ADR 0020 obrigava a gerar um link novo a cada
 aviso). Opções: guardar o token cifrado, ou **derivá-lo**: `token = HMAC-SHA256(segredo do servidor, id do link)`. Escolhida a
 segunda. O token continua com 256 bits imprevisíveis, o banco continua guardando **só o hash** (um vazamento do banco não entrega
-nenhum link utilizável, como antes) e nada novo precisa ser cifrado ou girado. O segredo (`coleta.requests.link-secret`, mínimo 32
+nenhum link utilizável, como antes) e nada novo precisa ser cifrado ou girado. O segredo (`temandei.requests.link-secret`, mínimo 32
 caracteres) vem do ambiente; trocá-lo invalida todos os links, igual a revogá-los.
 Links criados antes da regra tinham token sorteado e **não podem ser refeitos**: o lembrete deles sai com "use o mesmo link que
 enviamos antes", sem invalidar nada.
@@ -35,7 +35,7 @@ estaduais e municipais ficam para depois).
 
 ### 3. Job entre escritórios sem abrir mão do RLS
 
-O job precisa enxergar todos os escritórios, mas o trabalho em si não. Um acesso do **papel `coleta_system`** (`SystemJdbc`, pool de
+O job precisa enxergar todos os escritórios, mas o trabalho em si não. Um acesso do **papel `temandei_system`** (`SystemJdbc`, pool de
 2 conexões, fora do `DataSource` principal) só responde "quais escritórios têm algo para fazer agora" (métodos `@SystemScope`,
 devolvem só ids). Cada escritório é então processado numa transação comum, com o RLS ligado. Duas barreiras contra envio duplicado:
 **ShedLock** (uma instância por vez, hora do banco) e **`FOR UPDATE SKIP LOCKED`** nas linhas de `lembrete` e `notificacao_envio`.
@@ -74,7 +74,7 @@ job depois de uma queda nunca duplica; clientes sem contato ficam registrados co
 
 `SPRING_PROFILES_ACTIVE=local,smtp-real` envia por um servidor SMTP de verdade usando `backend/application-secrets.yml`
 (**no `.gitignore`**, com host, porta, usuário e senha; nunca no git, em log ou em documento). Como a caixa é emprestada, o perfil
-liga `coleta.mail.redirect-to`: **todo e-mail vai para a própria caixa**, com o destinatário original no assunto, e nenhum cliente
+liga `temandei.mail.redirect-to`: **todo e-mail vai para a própria caixa**, com o destinatário original no assunto, e nenhum cliente
 recebe nada. Testes automáticos nunca usam SMTP real (gravador em memória; os fluxos de navegador usam o Mailpit).
 
 ## Consequências

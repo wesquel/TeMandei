@@ -1,6 +1,6 @@
 spring:
   application:
-    name: coleta
+    name: temandei
   jpa:
     open-in-view: false
   datasource:
@@ -8,10 +8,10 @@ spring:
       # Medido com k6 (load/): com 10 conexoes, 7 envios simultaneos ja enfileiravam no pool e o p95 passava de 500 ms; com 30
       # ficou abaixo de 350 ms. 20 cobre a folga de um unico servidor; o limite real e o max_connections do Postgres (RDS: ver
       # o runbook), entao ajuste junto com ele. Falhar rapido (5 s) e melhor do que pendurar a requisicao ate o proxy desistir.
-      maximum-pool-size: ${COLETA_DB_POOL_SIZE:20}
+      maximum-pool-size: ${TEMANDEI_DB_POOL_SIZE:20}
       connection-timeout: 5000
   session:
-    # Expiracao por inatividade; o tempo maximo absoluto e coleta.identity.session-max-age.
+    # Expiracao por inatividade; o tempo maximo absoluto e temandei.identity.session-max-age.
     timeout: 30m
     jdbc:
       # O schema vem da migracao V2 (Flyway), nao da criacao automatica.
@@ -42,7 +42,7 @@ server:
         same-site: lax
         # secure: true so em producao (HTTPS); o perfil local roda em http://localhost
 
-coleta:
+temandei:
   public:
     # Enderecos usados nos links enviados por e-mail e entregues aos clientes finais.
     office-url: http://localhost:4200
@@ -53,7 +53,7 @@ coleta:
     # webhook-secret: segredo do retorno de bounce/reclamacao (POST /api/webhooks/email); vazio = rota desligada
   # requests.link-secret: segredo que deriva o token dos links dos clientes (minimo 32 caracteres); vem do ambiente, nunca do
   # git (trocar invalida todos os links). Obrigatorio.
-  # system-db.url / username / password: papel coleta_system (so os jobs usam, para descobrir quais escritorios tem trabalho);
+  # system-db.url / username / password: papel temandei_system (so os jobs usam, para descobrir quais escritorios tem trabalho);
   # sem isso o agendador de lembretes nao roda. Em producao vem do ambiente.
   # billing.webhook-secret: segredo da assinatura dos webhooks do gateway de pagamento (minimo 16 caracteres); vem do ambiente
   # billing.gateway: fake (padrao na Fase A) ou, na Fase B, asaas

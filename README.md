@@ -48,7 +48,7 @@ agora")** (semana 9, ADR 0027).
 
 ```
 make up         # Postgres (5432), Mailpit (UI 8025) e gateway Nginx (8000)
-make backend    # terminal 1 — API em http://localhost:8080  (aguarde "Started ColetaApplication")
+make backend    # terminal 1 — API em http://localhost:8080  (aguarde "Started TeMandeiApplication")
 make fronts     # DERRUBA e sobe os 3 fronts em segundo plano, cada um na porta exata:
                 #   painel http://localhost:4200 · cliente http://localhost:4201/r/<token> · landing http://localhost:4300
 ```
@@ -111,7 +111,7 @@ Conferência rápida: `http://localhost:8080/actuator/health` deve responder `{"
    respostas e os arquivos (o botão **Histórico** abre a trilha numa janela lateral). **Gerar novo link** pergunta antes e avisa
    que o link atual vai parar de funcionar; **Revogar link** também pede confirmação e bloqueia o acesso (a página do cliente
    passa a dizer "Este link não funciona").
-7. Os arquivos ficam em `backend/data/files` (configurável em `coleta.storage.local.root`), com nomes aleatórios.
+7. Os arquivos ficam em `backend/data/files` (configurável em `temandei.storage.local.root`), com nomes aleatórios.
 
 **Atalho para ver o painel com dados:** `make demo` (com o backend no ar) cria o escritório `demo@temandei.local` /
 `Cafe-com-leite-2026` com 8 clientes e 6 solicitações em estados diferentes (aguardando, em andamento, completa,
@@ -156,7 +156,7 @@ Com `make demo` feito (ou uma solicitação sua):
 2. **Aviso ao escritório:** quando o cliente completa, quem criou a solicitação (e quem mais tiver a opção ligada) recebe
    "terminou de enviar"; às 8h dos dias úteis chega o **resumo do dia** (atrasadas, para conferir, vencem hoje). Cada pessoa liga
    ou desliga os dois em **Segurança → Avisos por e-mail**. O último passo da sequência avisa o contador se o cliente não respondeu.
-3. **E-mail que devolve:** o webhook `POST /api/webhooks/email` (precisa de `coleta.mail.webhook-secret`) recebe bounce e
+3. **E-mail que devolve:** o webhook `POST /api/webhooks/email` (precisa de `temandei.mail.webhook-secret`) recebe bounce e
    reclamação no formato do Amazon SES (exemplos em `backend/src/test/resources/email-feedback`). Bounce permanente marca o
    e-mail do contato como inválido (aviso na tela do contato, lembretes pulados até corrigir o endereço); reclamação marca
    "não quer receber mensagens".
@@ -166,7 +166,7 @@ Com `make demo` feito (ou uma solicitação sua):
    do aviso); nada é enviado automaticamente.
 6. **SMTP real (opcional):** crie `backend/application-secrets.yml` (já está no `.gitignore`) com `spring.mail.host`, `port`,
    `username` e `password` e suba com `SPRING_PROFILES_ACTIVE=local,smtp-real`. Por segurança o perfil manda **todo** e-mail
-   para a própria caixa (`coleta.mail.redirect-to`); nada chega a um cliente de verdade. Veja o ADR 0022.
+   para a própria caixa (`temandei.mail.redirect-to`); nada chega a um cliente de verdade. Veja o ADR 0022.
 
 Para ver a sequência andando sem esperar dias, rode o teste com relógio acelerado:
 `mvn -f backend/pom.xml test -Dtest=ReminderFlowIntegrationTest`.
@@ -200,7 +200,7 @@ Para ver a sequência andando sem esperar dias, rode o teste com relógio aceler
    as próximas entregas (depois de 5 seguidas a fila **pausa**) e **Reconciliar agora**, que consulta o gateway e corrige o estado
    sem webhook. Nada disso corrompe a assinatura: vale o instante em que o evento ocorreu, não a ordem de chegada.
 4. **Painel do operador:** `http://localhost:4200/operador` (token de desenvolvimento em `application-local.yml`,
-   `coleta.operator.token`): escritórios, assinaturas, uso, erros e funil. Só números; nunca clientes finais, solicitações ou arquivos.
+   `temandei.operator.token`): escritórios, assinaturas, uso, erros e funil. Só números; nunca clientes finais, solicitações ou arquivos.
 5. **Páginas legais** (públicas, sem login): `/legal/termos`, `/legal/privacidade`, `/legal/dpa`, `/legal/suboperadores`,
    `/legal/retencao` e `/legal/seguranca`. São **rascunhos** até o advogado revisar, e dizem que não há antivírus.
 6. Por baixo: `mvn -f backend/pom.xml test -Dtest='BillingIntegrationTest,SubscriptionRulesTest,OperatorIntegrationTest'`.
@@ -218,7 +218,7 @@ Para ver a sequência andando sem esperar dias, rode o teste com relógio aceler
 3. **Backup:** `make backup` copia o banco e os arquivos para `backups/<data-hora>`; `make restore-check` restaura o último numa base
    temporária e confere tabelas, RLS, GRANTs, migrações e arquivos (não toca na base de verdade). Passo a passo da restauração de
    verdade em [docs/runbooks/backup-e-restauracao.md](docs/runbooks/backup-e-restauracao.md).
-4. **Carga:** `make load-reminders` (380 lembretes vencendo juntos) e, com o backend em `COLETA_RATE_LIMIT_ENABLED=false`, `make load`
+4. **Carga:** `make load-reminders` (380 lembretes vencendo juntos) e, com o backend em `TEMANDEI_RATE_LIMIT_ENABLED=false`, `make load`
    (k6 em Docker: clientes enviando ao mesmo tempo). Números e o que a carga encontrou em [load/README.md](load/README.md).
 5. **Segurança:** a suíte de acesso cruzado (`CrossAccessIntegrationTest` e `CrossAccessWithoutCodeFilterIntegrationTest`) tenta
    toda rota que recebe o identificador de um recurso de outro escritório e exige 404; a segunda roda com o filtro de escritório do
@@ -254,16 +254,16 @@ carrega nada de fora do próprio domínio (ADR 0014). Preencha o formulário e c
 
 ```
 # Como superusuário (ignora o RLS): vê tudo
-docker compose exec postgres psql -U postgres -d coleta -c "select email, papel, totp_confirmado, tentativas_falhas from usuario"
+docker compose exec postgres psql -U postgres -d temandei -c "select email, papel, totp_confirmado, tentativas_falhas from usuario"
 # Senha e segredo do 2FA nunca ficam em texto puro:
-docker compose exec postgres psql -U postgres -d coleta -c "select left(senha_hash, 30) as senha, left(segredo_2fa, 20) as segredo from usuario"
+docker compose exec postgres psql -U postgres -d temandei -c "select left(senha_hash, 30) as senha, left(segredo_2fa, 20) as segredo from usuario"
 
 # Como o papel da aplicação, SEM contexto de escritório: o RLS devolve zero linhas
-docker compose exec -e PGPASSWORD=app_dev postgres psql -h localhost -U coleta_app -d coleta -c "select count(*) from usuario"
+docker compose exec -e PGPASSWORD=app_dev postgres psql -h localhost -U temandei_app -d temandei -c "select count(*) from usuario"
 
 # O link do cliente nunca fica em texto puro (só o hash do token), e a trilha de eventos não aceita alteração:
-docker compose exec postgres psql -U postgres -d coleta -c "select left(token_hash, 16) as hash, expira_em, revogado_em from link_acesso"
-docker compose exec -e PGPASSWORD=app_dev postgres psql -h localhost -U coleta_app -d coleta -c "update evento set tipo = 'X'"   # permission denied
+docker compose exec postgres psql -U postgres -d temandei -c "select left(token_hash, 16) as hash, expira_em, revogado_em from link_acesso"
+docker compose exec -e PGPASSWORD=app_dev postgres psql -h localhost -U temandei_app -d temandei -c "update evento set tipo = 'X'"   # permission denied
 ```
 
 No navegador (F12 → Application → Cookies): `SESSION` deve ser **HttpOnly** e `SameSite=Lax`; `XSRF-TOKEN` fica legível
@@ -295,8 +295,8 @@ make scan       # vulnerabilidades em dependências Maven e npm (Trivy via Docke
 
 ## Banco de dados e RLS (decisão 3)
 
-`docker/postgres/init/01-roles.sh` cria três papéis: `coleta_owner` (migrações), `coleta_app` (requisições, sem
-privilégio de dono, então o RLS vale) e `coleta_system` (jobs e painel do operador, ignora o RLS). Cada transação
+`docker/postgres/init/01-roles.sh` cria três papéis: `temandei_owner` (migrações), `temandei_app` (requisições, sem
+privilégio de dono, então o RLS vale) e `temandei_system` (jobs e painel do operador, ignora o RLS). Cada transação
 recebe o escritório com `set_config('app.escritorio_id', …, true)` (equivalente a `SET LOCAL`), feito pelo
 `TenantAwareTransactionManager`; sem contexto, as consultas devolvem zero linhas. Senhas de desenvolvimento em
 `.env.example`.
@@ -305,7 +305,7 @@ recebe o escritório com `set_config('app.escritorio_id', …, true)` (equivalen
 
 Rodam em `make check`: `internal` privado por módulo, sem ciclos, `shared` independente dos módulos e repositórios
 que exigem `EscritorioId` (ou `@SystemScope`). Cada regra tem um teste que prova que ela falha quando violada
-(`backend/src/test/java/br/com/coleta/architecture`).
+(`backend/src/test/java/br/com/temandei/architecture`).
 
 ## Estado atual
 

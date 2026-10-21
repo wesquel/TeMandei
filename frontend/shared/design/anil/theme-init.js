@@ -2,7 +2,7 @@
 (function () {
   var theme = 'dark';
   try {
-    var saved = localStorage.getItem('coleta-tema');
+    var saved = localStorage.getItem('temandei-tema');
     if (saved === 'light' || saved === 'dark') theme = saved;
   } catch (e) {
     // sem armazenamento: fica o padrão

@@ -108,7 +108,7 @@ for (let i = 0; i < requests.length; i++) {
 
 // Um pedido atrasado e um que vence hoje: o prazo não pode ser passado pela API, então ajustamos no banco.
 const sql = (query) =>
-  execFileSync('docker', ['compose', 'exec', '-T', 'postgres', 'psql', '-U', 'postgres', '-d', 'coleta', '-c', query], { stdio: 'pipe' });
+  execFileSync('docker', ['compose', 'exec', '-T', 'postgres', 'psql', '-U', 'postgres', '-d', 'temandei', '-c', query], { stdio: 'pipe' });
 sql(`update solicitacao set prazo = current_date - 3 where id = '${requests[1].id}'`);
 sql(`update solicitacao set prazo = current_date where id = '${requests[4].id}'`);
 sql(`update solicitacao set prazo = current_date - 1 where id = '${requests[2].id}'`);

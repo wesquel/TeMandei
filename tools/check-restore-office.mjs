@@ -17,7 +17,7 @@ function check(name, ok, extra = '') {
 }
 
 function psql(sql) {
-  const r = spawnSync('docker', ['compose', 'exec', '-T', 'postgres', 'psql', '-U', 'postgres', '-d', 'coleta', '-v', 'ON_ERROR_STOP=1', '-At', '-c', sql],
+  const r = spawnSync('docker', ['compose', 'exec', '-T', 'postgres', 'psql', '-U', 'postgres', '-d', 'temandei', '-v', 'ON_ERROR_STOP=1', '-At', '-c', sql],
     { cwd: root, encoding: 'utf8' });
   if (r.status !== 0) throw new Error(`psql falhou: ${r.stderr}`);
   return r.stdout.trim();

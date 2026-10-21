@@ -197,7 +197,7 @@ export class HomePage implements OnInit {
 
   private static lerDispensado(): boolean {
     try {
-      return localStorage.getItem('coleta.onboarding.dispensado') === '1';
+      return localStorage.getItem('temandei.onboarding.dispensado') === '1';
     } catch {
       return false;
     }
@@ -206,7 +206,7 @@ export class HomePage implements OnInit {
   protected dispensar(): void {
     this.dispensado.set(true);
     try {
-      localStorage.setItem('coleta.onboarding.dispensado', '1');
+      localStorage.setItem('temandei.onboarding.dispensado', '1');
     } catch {
       // Sem armazenamento, o checklist só volta na próxima visita.
     }

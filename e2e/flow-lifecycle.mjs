@@ -155,7 +155,7 @@ check('voltar ao valor gravado desfaz a alteração: o Salvar do cartão volta a
 check('a equipe não aparece mais nas configurações (o acesso é pelo menu)', (await admin.locator('[data-cartao="equipe"]').count()) === 0 && (await admin.getByRole('link', { name: 'Gerenciar equipe' }).count()) === 0);
 
 // logo
-const dir = mkdtempSync(join(tmpdir(), 'coleta-ciclo-'));
+const dir = mkdtempSync(join(tmpdir(), 'temandei-ciclo-'));
 const bad = join(dir, 'logo.png');
 writeFileSync(bad, 'isto não é uma imagem');
 await admin.locator('#cfg-logo').setInputFiles(bad);

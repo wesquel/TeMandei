@@ -141,7 +141,7 @@ export class SetupTwoFactorPage implements OnInit {
     const url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
     const link = document.createElement('a');
     link.href = url;
-    link.download = 'codigos-de-recuperacao-coleta.txt';
+    link.download = 'codigos-de-recuperacao-temandei.txt';
     link.click();
     URL.revokeObjectURL(url);
   }

@@ -154,7 +154,7 @@ await admin.getByText('Informe o e-mail ou o telefone do contato.').waitFor().ca
 await shot(admin, '12-cliente');
 
 // -------------------------------------------------------------------------------- importação
-const dir = mkdtempSync(join(tmpdir(), 'coleta-'));
+const dir = mkdtempSync(join(tmpdir(), 'temandei-'));
 const csvPath = join(dir, 'clientes.csv');
 writeFileSync(
   csvPath,

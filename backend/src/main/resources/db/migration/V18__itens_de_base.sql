@@ -21,7 +21,7 @@ CREATE TABLE item_base (
 );
 CREATE INDEX item_base_categoria_idx ON item_base (categoria, ordem);
 -- A aplicacao so le: quem altera o catalogo e uma migracao.
-REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON item_base FROM coleta_app, coleta_system;
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON item_base FROM temandei_app, temandei_system;
 
 -- Itens que o escritorio guarda para reutilizar ("Salvar este item nos meus itens"); aqui o RLS vale como nas demais tabelas.
 CREATE TABLE item_proprio (

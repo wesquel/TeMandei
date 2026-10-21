@@ -28,7 +28,7 @@ avisa a ANPD e os titulares é o controlador, mas a operadora tem que avisar o c
 1. **Anote a hora em que soube** e quem avisou. Abra um documento de linha do tempo (nada de apagar nem "arrumar" antes de copiar).
 2. **Conter conforme o caso:**
    - *Link de cliente vazado:* no painel, abra a solicitação e use **Revogar link** (ou **Renovar**, que gera um novo). Vale na hora.
-     Para **todos** os links de uma vez, troque `coleta.requests.link-secret` e reinicie: todos os links viram 404 e cada
+     Para **todos** os links de uma vez, troque `temandei.requests.link-secret` e reinicie: todos os links viram 404 e cada
      solicitação precisa de um link novo (Renovar).
    - *Conta de usuário invadida:* o administrador abre **Equipe** e usa **Desativar** no usuário: as sessões dele caem na hora, ele
      não entra mais e deixa de receber avisos. Depois de falar com a pessoa por outro canal, **Reativar** e peça que ela use
@@ -39,7 +39,7 @@ avisa a ANPD e os titulares é o controlador, mas a operadora tem que avisar o c
      `update usuario set desativado_em = now() where id = '<id do usuário>';` (o id sai de `select id from usuario where
      email = '...'`; a sessão guarda o id, não o e-mail).
    - *Todas as sessões:* `delete from spring_session` (todo mundo precisa entrar de novo).
-   - *URLs assinadas de arquivo:* duram 2 e 10 minutos; para derrubá-las já, troque `coleta.storage.signing-key` e reinicie.
+   - *URLs assinadas de arquivo:* duram 2 e 10 minutos; para derrubá-las já, troque `temandei.storage.signing-key` e reinicie.
    - *Segredo exposto:* troque na hora o segredo (tabela abaixo), depois descubra como vazou.
    - *Sem saber o que está acontecendo:* pare o backend. Indisponível é melhor do que vazando; o cliente final pode esperar uma hora.
 3. **Preserve as provas antes de mexer em mais nada:** `make backup` (cópia do banco e dos arquivos), copie os logs do backend, anote
@@ -47,12 +47,12 @@ avisa a ANPD e os titulares é o controlador, mas a operadora tem que avisar o c
 
 | Segredo | Onde vive | O que acontece ao trocar |
 |---|---|---|
-| `coleta.requests.link-secret` | ambiente | todos os links de clientes deixam de valer (renovar um a um) |
-| `coleta.storage.signing-key` | ambiente | só as URLs de arquivo em curso morrem (minutos) |
-| `coleta.identity.totp-encryption-key` | ambiente | **não troque sem recriptografar**: todos os 2FA configurados deixam de funcionar |
-| `coleta.billing.webhook-secret` | ambiente + painel do gateway | trocar nos dois lados ao mesmo tempo, ou os webhooks voltam 401 |
-| `coleta.mail.webhook-secret` | ambiente + provedor de e-mail | idem |
-| `coleta.operator.token` | ambiente | o painel do operador passa a pedir o novo token |
+| `temandei.requests.link-secret` | ambiente | todos os links de clientes deixam de valer (renovar um a um) |
+| `temandei.storage.signing-key` | ambiente | só as URLs de arquivo em curso morrem (minutos) |
+| `temandei.identity.totp-encryption-key` | ambiente | **não troque sem recriptografar**: todos os 2FA configurados deixam de funcionar |
+| `temandei.billing.webhook-secret` | ambiente + painel do gateway | trocar nos dois lados ao mesmo tempo, ou os webhooks voltam 401 |
+| `temandei.mail.webhook-secret` | ambiente + provedor de e-mail | idem |
+| `temandei.operator.token` | ambiente | o painel do operador passa a pedir o novo token |
 | Senha do SMTP | ambiente (`application-secrets.yml` no local) | trocar no provedor e na aplicação |
 | Senhas dos papéis do banco | ambiente + `ALTER ROLE` | reiniciar a aplicação depois |
 

@@ -37,14 +37,14 @@ vaga. Trocar para um plano onde o uso atual não cabe é recusado. A regra mora 
   Assinatura ainda não registrada (o gateway avisou antes de gravarmos o id): tenta de novo algumas vezes e desiste.
 - **Reconciliação** (job a cada poucos minutos): para assinaturas sem evento esperando, pergunta o estado ao gateway e corrige com
   um evento sintético `RECONCILIACAO`. É o que recupera a fila pausada e o trial vencido sem aviso.
-- Defeitos do gateway real reproduzíveis na tela **Simulador de cobrança** (só com `coleta.billing.fake.enabled=true`): evento
+- Defeitos do gateway real reproduzíveis na tela **Simulador de cobrança** (só com `temandei.billing.fake.enabled=true`): evento
   entregue duas vezes, do mais novo para o mais antigo, falha de entrega e **fila pausada depois de 5 falhas seguidas**.
 - Tudo isso atravessa escritórios por natureza (o webhook chega sem usuário), então usa o papel de sistema (`GatewayStore`,
   `@SystemScope`, transação própria em `SystemJdbc`); a aplicação comum não lê `evento_gateway` nem as tabelas `fake_*` (testado).
 
 ## Painel do operador
 
-`/api/operador/{resumo,escritorios,erros,funil}` com token próprio (`coleta.operator.token`, cabeçalho `X-Operator-Token`; sem token a
+`/api/operador/{resumo,escritorios,erros,funil}` com token próprio (`temandei.operator.token`, cabeçalho `X-Operator-Token`; sem token a
 rota responde 404), fora do login dos escritórios, no papel de sistema e **só com números e metadados**: escritórios (nome, plano,
 assinatura, usuários, clientes ativos, armazenamento, solicitações, última atividade), receita mensal, erros (gateway, e-mails,
 lembretes, fila de webhooks) e funil (lista de espera → cadastros → com cliente → com solicitação → cliente completou → concluída →

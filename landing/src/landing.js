@@ -23,7 +23,7 @@
     var next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
     document.documentElement.setAttribute('data-theme', next);
     try {
-      localStorage.setItem('coleta-tema', next);
+      localStorage.setItem('temandei-tema', next);
     } catch (e) {
       // sem armazenamento: vale só nesta visita
     }

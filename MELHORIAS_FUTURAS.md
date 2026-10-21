@@ -105,7 +105,7 @@ Sem decisões em aberto neste bloco: pode ser implementado quando for a vez.
 
 Feitas em 19/10/2026 (exceto a última):
 
-- ~~E-mail ao operador na lista de espera; texto de LGPD no formulário da landing~~ — `coleta.operator.email` (cada pessoa NOVA avisa o
+- ~~E-mail ao operador na lista de espera; texto de LGPD no formulário da landing~~ — `temandei.operator.email` (cada pessoa NOVA avisa o
   operador; repetida e robô não) e aviso de LGPD ao lado do consentimento, com link para a política.
 - ~~"Dispensar" o checklist só no navegador~~ — agora fica na conta (`usuario.checklist_dispensado`, V19; quem já tinha dispensado no
   navegador é migrado sozinho). **O onboarding só chegar a quem já era administrador na hora** ficou **por decisão**: o administrador que

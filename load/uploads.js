@@ -1,6 +1,6 @@
 // Carga: muitos clientes finais enviando arquivo ao mesmo tempo, com o escritorio consultando o painel no meio.
 //
-//   make load            (precisa de make up e do backend com COLETA_RATE_LIMIT_ENABLED=false; veja load/README.md)
+//   make load            (precisa de make up e do backend com TEMANDEI_RATE_LIMIT_ENABLED=false; veja load/README.md)
 //
 // Cada iteracao e um cliente diferente (um link diferente): abre a pagina, pede a URL de envio, envia um PDF de verdade,
 // conclui e abre a pagina de novo. Os limites de requisicao por IP ficam desligados no backend de teste porque aqui todos os

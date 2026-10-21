@@ -8,7 +8,7 @@ continua valendo.
 
 | O quê | Como | Onde fica |
 |---|---|---|
-| Banco inteiro (dados, políticas de RLS, funções, GRANTs, histórico de migrações) | `pg_dump -Fc` | `backups/<data-hora>/coleta.dump` |
+| Banco inteiro (dados, políticas de RLS, funções, GRANTs, histórico de migrações) | `pg_dump -Fc` | `backups/<data-hora>/temandei.dump` |
 | Arquivos enviados pelos clientes | `tar.gz` da pasta de arquivos | `backups/<data-hora>/arquivos.tar.gz` |
 
 **Ordem importa:** o dump do banco sai primeiro e os arquivos depois. Assim o pacote de arquivos é um *superconjunto* do que o
@@ -38,10 +38,10 @@ estar ligado** na hora agendada: se não estiver, o backup daquele dia falha e o
 Um backup na mesma máquina não protege da perda da máquina. Aponte uma pasta que seja sincronizada ou um disco externo:
 
 ```
-node tools/db-backup.mjs backup --rotacionar --copiar-para "D:\copias-coleta"
+node tools/db-backup.mjs backup --rotacionar --copiar-para "D:\copias-temandei"
 ```
 
-(para a tarefa diária: `make backup-agendar COPIA=D:/copias-coleta`; a cópia **não é rotacionada**, apague as velhas à mão). Se
+(para a tarefa diária: `make backup-agendar COPIA=D:/copias-temandei`; a cópia **não é rotacionada**, apague as velhas à mão). Se
 a pasta for sincronizada com a nuvem, use uma conta com verificação em duas etapas. Os backups têm dados de clientes finais; trate-os como
 tal (senha no disco, acesso restrito, apague os antigos). `--conferir` roda a restauração de conferência logo depois do backup.
 
@@ -51,7 +51,7 @@ tal (senha no disco, acesso restrito, apague os antigos). `--conferir` roda a re
 make restore-check    # node tools/db-backup.mjs verify
 ```
 
-Restaura o último backup numa base temporária (`coleta_verify`), confere e a apaga. Confere: todas as tabelas voltaram, as
+Restaura o último backup numa base temporária (`temandei_verify`), confere e a apaga. Confere: todas as tabelas voltaram, as
 **políticas de RLS** voltaram (o papel da aplicação, sem contexto de escritório, vê zero escritórios), o papel do sistema vê tudo, os
 GRANTs de escrita continuam, o histórico de migrações está inteiro e **cada arquivo que o banco diz ter está no pacote de
 arquivos**. Saída esperada: "Restauração conferida: tabelas, RLS, GRANTs e migrações." Rode depois de qualquer mudança no banco e,
@@ -61,13 +61,13 @@ no mínimo, uma vez por mês.
 
 1. Pare o backend (`Ctrl+C` no `make backend`). Não pare o Docker.
 2. Escolha o backup (pasta `backups/<data-hora>`; sem argumento, o mais recente).
-3. Banco: `node tools/db-backup.mjs restore backups/<data-hora> --db coleta --sobrescrever`. O `--sobrescrever` é obrigatório porque
-   isto **apaga a base atual**. Sem `--db coleta`, restaura em `coleta_restore`, ao lado, para inspecionar sem risco.
+3. Banco: `node tools/db-backup.mjs restore backups/<data-hora> --db temandei --sobrescrever`. O `--sobrescrever` é obrigatório porque
+   isto **apaga a base atual**. Sem `--db temandei`, restaura em `temandei_restore`, ao lado, para inspecionar sem risco.
 4. Arquivos: `tar -xzf backups/<data-hora>/arquivos.tar.gz -C backend/data/files` (a pasta já existindo, sem apagá-la).
 5. Suba o backend. Ele só aplica migrações que faltarem (um backup antigo sobe e migra sozinho).
 6. Confira: entre com uma conta, abra uma solicitação com arquivo e baixe o ZIP.
 
-Os papéis `coleta_owner`, `coleta_app` e `coleta_system` não fazem parte do dump: ficam no cluster e são criados por
+Os papéis `temandei_owner`, `temandei_app` e `temandei_system` não fazem parte do dump: ficam no cluster e são criados por
 `docker/postgres/init/01-roles.sh` na primeira subida do volume. Se o volume foi perdido, `make up` recria os papéis; depois
 restaure como acima.
 

@@ -93,7 +93,7 @@ CREATE TABLE evento_gateway (
 );
 CREATE INDEX evento_gateway_fila_idx ON evento_gateway (ocorrido_em, recebido_em) WHERE status = 'RECEBIDO';
 CREATE INDEX evento_gateway_assinatura_idx ON evento_gateway (gateway_assinatura_id);
-REVOKE ALL ON evento_gateway FROM coleta_app;
+REVOKE ALL ON evento_gateway FROM temandei_app;
 
 -- ----------------------------------------------------------------------------------- FakeGateway (simulador)
 -- Estado do "gateway externo" de mentira. Fica fora do alcance da aplicacao comum: so o papel de sistema usa.
@@ -132,8 +132,8 @@ CREATE TABLE fake_config (
 );
 INSERT INTO fake_config (id) VALUES (1);
 
-REVOKE ALL ON fake_assinatura, fake_entrega, fake_config FROM coleta_app;
-REVOKE ALL ON SEQUENCE fake_entrega_id_seq FROM coleta_app;
+REVOKE ALL ON fake_assinatura, fake_entrega, fake_config FROM temandei_app;
+REVOKE ALL ON SEQUENCE fake_entrega_id_seq FROM temandei_app;
 
 -- ----------------------------------------------------------------------------------------------- RLS
 ALTER TABLE assinatura ENABLE ROW LEVEL SECURITY;

@@ -62,7 +62,7 @@ async function setTheme(page, theme) {
       document.head.appendChild(style);
     }
     document.documentElement.setAttribute('data-theme', t);
-    try { localStorage.setItem('coleta-tema', t); } catch { /* sem armazenamento */ }
+    try { localStorage.setItem('temandei-tema', t); } catch { /* sem armazenamento */ }
   }, theme);
   await page.waitForTimeout(150);
 }

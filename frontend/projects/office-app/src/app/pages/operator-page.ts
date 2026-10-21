@@ -5,7 +5,7 @@ import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { ApiError } from '../core/api-error';
 import { ErrosOperador, EscritorioOperador, FunilOperador, OperatorApi, ResumoOperador } from '../core/api';
 
-const STORAGE_KEY = 'coleta.operador.token';
+const STORAGE_KEY = 'temandei.operador.token';
 
 /**
  * Painel de quem opera o serviço (fora do login dos escritórios): escritórios, assinaturas, uso, erros e funil. Entra com um token

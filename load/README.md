@@ -11,7 +11,7 @@ Dois roteiros:
 
 1. `make up` (Postgres, Mailpit).
 2. Backend **sem** limite de requisições, porque todos os clientes simulados saem do mesmo IP (o limite tem teste próprio):
-   `COLETA_RATE_LIMIT_ENABLED=false make backend`
+   `TEMANDEI_RATE_LIMIT_ENABLED=false make backend`
 3. `make load` (usa a imagem `grafana/k6` do Docker). `VUS=25 make load` faz o teste de estresse (só erros contam, não latência).
 
 O `setup()` cria um escritório novo (plano Escritório, para caber 120 clientes), um modelo, 120 clientes e 120 solicitações; cada
@@ -45,7 +45,7 @@ seguinte, 30 s depois.
    `jcmd Thread.print`, p95 acima de 2 s. **Correção:** `PublicRequestService.completeUpload` agora usa duas transações curtas e faz a
    inspeção **fora** delas; um envio concluído só por vez por arquivo (trava em memória) cobre o clique duplo.
    Em instância única isso basta; com mais de uma instância (Fase B) troque a trava por `pg_advisory_xact_lock`.
-2. **Pool dimensionado.** `spring.datasource.hikari.maximum-pool-size` agora é 20 (variável `COLETA_DB_POOL_SIZE`), com
+2. **Pool dimensionado.** `spring.datasource.hikari.maximum-pool-size` agora é 20 (variável `TEMANDEI_DB_POOL_SIZE`), com
    `connection-timeout` de 5 s para falhar rápido em vez de pendurar. Com 30 conexões (ainda antes da correção do item 1), o p95 de `iniciar-envio` caiu de 1,05 s para 342 ms no estresse.
    Na Fase B o valor tem que caber no `max_connections` do RDS.
 3. **O que não foi resolvido:** em estresse a latência sobe mais do que o esperado para a CPU gasta (a JVM usa ~1 núcleo de 16;

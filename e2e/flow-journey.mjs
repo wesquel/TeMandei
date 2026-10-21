@@ -118,7 +118,7 @@ async function createRequest(clientName) {
   return { link, detailUrl: admin.url() };
 }
 
-const dir = mkdtempSync(join(tmpdir(), 'coleta-jornada-'));
+const dir = mkdtempSync(join(tmpdir(), 'temandei-jornada-'));
 const requests = [];
 for (const client of created) {
   const request = await createRequest(client.name);

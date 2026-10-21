@@ -129,7 +129,7 @@ ALTER TABLE evento ENABLE ROW LEVEL SECURITY;
 ALTER TABLE evento FORCE ROW LEVEL SECURITY;
 CREATE POLICY evento_select ON evento FOR SELECT USING (escritorio_id = app_current_escritorio());
 CREATE POLICY evento_insert ON evento FOR INSERT WITH CHECK (escritorio_id = app_current_escritorio());
-REVOKE UPDATE, DELETE, TRUNCATE ON evento FROM coleta_app, coleta_system;
+REVOKE UPDATE, DELETE, TRUNCATE ON evento FROM temandei_app, temandei_system;
 
 ALTER TABLE cliente_ativo_mes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE cliente_ativo_mes FORCE ROW LEVEL SECURITY;

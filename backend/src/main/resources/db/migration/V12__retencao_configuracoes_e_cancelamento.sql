@@ -34,8 +34,8 @@ ALTER TABLE notificacao_envio ADD CONSTRAINT notificacao_envio_tipo_check CHECK 
 -- A trilha de eventos e so de insercao: nem a aplicacao nem o papel de sistema apagam eventos (V6). A exclusao total de um
 -- escritorio cancelado (LGPD) passa por esta funcao, que roda como o DONO do schema e so o papel de sistema pode chamar.
 -- A politica abaixo vale apenas para o dono, que nunca e usado em requisicoes.
-GRANT DELETE ON evento TO coleta_owner;
-CREATE POLICY evento_exclusao_total ON evento FOR DELETE TO coleta_owner USING (true);
+GRANT DELETE ON evento TO temandei_owner;
+CREATE POLICY evento_exclusao_total ON evento FOR DELETE TO temandei_owner USING (true);
 
 CREATE FUNCTION excluir_escritorio_definitivo(alvo uuid) RETURNS void
     LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp
@@ -61,4 +61,4 @@ END
 $$;
 
 REVOKE ALL ON FUNCTION excluir_escritorio_definitivo(uuid) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION excluir_escritorio_definitivo(uuid) TO coleta_system;
+GRANT EXECUTE ON FUNCTION excluir_escritorio_definitivo(uuid) TO temandei_system;

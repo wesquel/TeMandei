@@ -16,7 +16,7 @@ spring:
       mail.smtp.timeout: 15000
       mail.smtp.writetimeout: 15000
 
-coleta:
+temandei:
   mail:
     from: "TeMandei <${spring.mail.username}>"   # a caixa autenticada; servidores recusam outro remetente
     redirect-to: ${spring.mail.username}

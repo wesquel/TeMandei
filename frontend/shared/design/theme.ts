@@ -2,7 +2,7 @@ import { Injectable, signal } from '@angular/core';
 
 export type Theme = 'dark' | 'light';
 
-const KEY = 'coleta-tema';
+const KEY = 'temandei-tema';
 
 /**
  * Tema do Anil: escuro por padrão (é a identidade do sistema); o claro existe para ambientes claros, impressão e

@@ -20,7 +20,7 @@ por padrão, azuis profundos e navy, Roboto, cantos de 4 px em controles e 6 px 
   `npm run icons` (`tools/gen-icons.mjs`) a partir de `@material-symbols/svg-400`: só os ícones usados entram no pacote, e o
   item ativo do menu usa o desenho preenchido, como o Anil pede. Isso mantém a regra "sem requisições a domínio externo".
 - **Tema:** escuro é o padrão; o claro existe para ambientes claros e preferência de quem usa. O botão fica no cartão do
-  usuário (painel), no topo da página do cliente e no cabeçalho da landing; a escolha fica no navegador (`coleta-tema`) e o
+  usuário (painel), no topo da página do cliente e no cabeçalho da landing; a escolha fica no navegador (`temandei-tema`) e o
   `theme-init.js`, carregado no `<head>`, aplica o tema antes de a página aparecer.
 - **Status:** pendente = aviso (âmbar), enviado = informação (azul-claro), aceito = sucesso (verde), correção pedida = perigo
   (vermelho), não se aplica = neutro. O selo ganha um ponto (`an-badge-dotted`) e sempre traz a palavra.

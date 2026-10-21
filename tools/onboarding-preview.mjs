@@ -24,7 +24,7 @@ if (!/^[\w.+-]+@[\w.-]+$/.test(email)) {
 }
 
 function psql(sql) {
-  const result = spawnSync('docker', ['compose', 'exec', '-T', 'postgres', 'psql', '-U', 'postgres', '-d', 'coleta', '-v', 'ON_ERROR_STOP=1', '-At', '-c', sql],
+  const result = spawnSync('docker', ['compose', 'exec', '-T', 'postgres', 'psql', '-U', 'postgres', '-d', 'temandei', '-v', 'ON_ERROR_STOP=1', '-At', '-c', sql],
     { cwd: root, encoding: 'utf8' });
   if (result.status !== 0) throw new Error(result.stderr || result.stdout);
   return result.stdout.trim();

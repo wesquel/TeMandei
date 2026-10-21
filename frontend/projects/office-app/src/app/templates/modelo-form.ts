@@ -152,7 +152,7 @@ export function itensDeUmaLista(texto: string): ItemModelo[] {
 
 // ----------------------------------------------------------------- rascunho no navegador
 
-const CHAVE_RASCUNHO = 'coleta.modelo.rascunho';
+const CHAVE_RASCUNHO = 'temandei.modelo.rascunho';
 
 export interface Rascunho {
   salvoEm: string;

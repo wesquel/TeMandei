@@ -1,12 +1,12 @@
 # Runbooks de operação
 
 Situações comuns, o sintoma, como confirmar e o que fazer. Os comandos de banco rodam como dono ou administrador do Postgres
-(`docker compose exec postgres psql -U postgres -d coleta`); o painel do operador (`/operador`, com o token) mostra os números sem
+(`docker compose exec postgres psql -U postgres -d temandei`); o painel do operador (`/operador`, com o token) mostra os números sem
 expor conteúdo de cliente.
 
 ## Lembretes não saem
 
-1. O agendador está ligado? `coleta.scheduler.enabled` (padrão `true`). No log de subida, o aviso *"coleta.system-db.url nao esta
+1. O agendador está ligado? `temandei.scheduler.enabled` (padrão `true`). No log de subida, o aviso *"temandei.system-db.url nao esta
    configurado: lembretes... NAO vao rodar"* significa que falta o papel do sistema.
 2. Há lembretes vencidos esperando? `select status, count(*) from lembrete where programado_para <= now() group by 1;`
 3. Estão sendo **pulados de propósito**? `select motivo, count(*) from lembrete where status = 'PULADO' group by 1;`. Os motivos
@@ -19,7 +19,7 @@ expor conteúdo de cliente.
 ## E-mails não chegam ou voltam
 
 - Local: abra o Mailpit (http://localhost:8025). Em `smtp-real`, tudo é redirecionado para a própria caixa do operador
-  (`coleta.mail.redirect-to`), por segurança.
+  (`temandei.mail.redirect-to`), por segurança.
 - Bounce permanente ou reclamação de spam chega por `POST /api/webhooks/email` e marca o contato (e-mail inválido ou recusou
   mensagens); o escritório vê o aviso na ficha do cliente. Reativar é corrigir o e-mail do contato.
 - Se cada e-mail levar ~20 s, é a consulta de DNS reverso do Jakarta Mail (veja o ADR 0024 e `mail.host`).
@@ -32,14 +32,14 @@ expor conteúdo de cliente.
    por *"Falha ao processar o evento"* (uma falha não bloqueia os outros: cada evento é uma transação).
 3. A reconciliação (job a cada poucos minutos) corrige o estado perguntando ao gateway, mesmo sem webhook. No simulador:
    **Reconciliar agora**.
-4. Assinatura inválida (401) em massa = segredo trocado só de um lado (`coleta.billing.webhook-secret`).
+4. Assinatura inválida (401) em massa = segredo trocado só de um lado (`temandei.billing.webhook-secret`).
 
 ## Aplicação lenta ou com "connection is not available"
 
-O pool do banco é de **20** conexões por instância (`COLETA_DB_POOL_SIZE`), com espera máxima de 5 s. Sintoma: erros 500/503 com
+O pool do banco é de **20** conexões por instância (`TEMANDEI_DB_POOL_SIZE`), com espera máxima de 5 s. Sintoma: erros 500/503 com
 `HikariPool ... Connection is not available` e latência alta no painel junto com a do cliente.
 
-1. Quantas conexões o Postgres tem? `select state, count(*) from pg_stat_activity where datname = 'coleta' group by 1;`
+1. Quantas conexões o Postgres tem? `select state, count(*) from pg_stat_activity where datname = 'temandei' group by 1;`
 2. Alguma transação longa? `select pid, now() - xact_start as dura, state, left(query, 80) from pg_stat_activity where xact_start is not null order by dura desc;`
 3. A causa conhecida era a inspeção de arquivo dentro de transação (corrigida na semana 8); se voltar com arquivos grandes, é o primeiro
    lugar a olhar.

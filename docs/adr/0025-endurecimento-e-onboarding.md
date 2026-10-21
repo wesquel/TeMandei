@@ -21,7 +21,7 @@ falha se uma nova não estiver no catálogo ou numa lista de exceções com moti
   tipo e recodificava imagens. Com o pool de 10 bastavam ~7 envios simultâneos para enfileirar tudo, inclusive o painel. Agora são duas
   transações curtas com a inspeção no meio, e um trinco em memória por arquivo (clique duplo) garante um "concluir" por vez. Em mais de
   uma instância (Fase B) o trinco vira um estado `VERIFICANDO` no banco ou `pg_advisory_lock`.
-- **Pool de 20** (`COLETA_DB_POOL_SIZE`) com espera máxima de 5 s. Nos testes, 5 (cada contexto em cache tem o seu pool).
+- **Pool de 20** (`TEMANDEI_DB_POOL_SIZE`) com espera máxima de 5 s. Nos testes, 5 (cada contexto em cache tem o seu pool).
 - Job de lembretes: 380 lembretes em ~11 s, painel respondendo ao lado (p95 27 ms). O limite por rodada (1000) fica como está.
 
 ## Backup

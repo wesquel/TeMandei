@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Backup e restauração do Postgres local (e dos arquivos enviados), sem nada além do Docker e do Node.
 //
-//   node tools/db-backup.mjs backup                  -> backups/<data-hora>/coleta.dump (+ arquivos.tar.gz)
+//   node tools/db-backup.mjs backup                  -> backups/<data-hora>/temandei.dump (+ arquivos.tar.gz)
 //   node tools/db-backup.mjs backup --rotacionar     -> idem e apaga os antigos (fica com 7 diários + 4 semanais)
 //   node tools/db-backup.mjs backup --copiar-para D  -> idem e copia a pasta do backup para D (disco externo, pasta sincronizada)
 //   node tools/db-backup.mjs agendar [--hora 02:00] [--copiar-para D]  -> agenda o backup diário (Agendador de Tarefas do Windows; cron nos outros)
@@ -9,8 +9,8 @@
 //   node tools/db-backup.mjs restore-office <id|e-mail> [pasta]            -> SIMULA a volta de um escritório só (não altera nada)
 //   node tools/db-backup.mjs restore-office <id|e-mail> [pasta] --aplicar  -> devolve o escritório à base viva (faz um backup antes)
 //   node tools/db-backup.mjs verify  [pasta]         -> restaura numa base de teste e confere (não toca na base de verdade)
-//   node tools/db-backup.mjs restore [pasta] --db X  -> restaura em X (padrão: coleta_restore, que não existe no dia a dia)
-//   node tools/db-backup.mjs restore [pasta] --db coleta --sobrescrever   -> SUBSTITUI a base de verdade
+//   node tools/db-backup.mjs restore [pasta] --db X  -> restaura em X (padrão: temandei_restore, que não existe no dia a dia)
+//   node tools/db-backup.mjs restore [pasta] --db temandei --sobrescrever   -> SUBSTITUI a base de verdade
 //
 // Sem [pasta], usa o backup mais recente. Veja docs/runbooks/backup-e-restauracao.md.
 import { spawn, spawnSync } from 'node:child_process';
@@ -19,11 +19,11 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const BACKUPS = process.env.COLETA_BACKUPS ?? join(root, 'backups'); // a variável existe para o ensaio da rotação
+const BACKUPS = process.env.TEMANDEI_BACKUPS ?? join(root, 'backups'); // a variável existe para o ensaio da rotação
 const FILES_DIR = join(root, 'backend', 'data', 'files');
 const SERVICE = 'postgres';
 const SUPERUSER = 'postgres';
-const SOURCE_DB = 'coleta';
+const SOURCE_DB = 'temandei';
 
 const [command, ...rest] = process.argv.slice(2);
 // opções que levam um valor (`--db X`) e opções simples (`--aplicar`)
@@ -54,7 +54,7 @@ function psql(db, sql, user = SUPERUSER, password) {
 
 function latest() {
   if (!existsSync(BACKUPS)) throw new Error('Não há backups. Rode: node tools/db-backup.mjs backup');
-  const dirs = readdirSync(BACKUPS).filter((d) => existsSync(join(BACKUPS, d, 'coleta.dump'))).sort();
+  const dirs = readdirSync(BACKUPS).filter((d) => existsSync(join(BACKUPS, d, 'temandei.dump'))).sort();
   if (dirs.length === 0) throw new Error('Não há backups em ' + BACKUPS);
   return join(BACKUPS, dirs.at(-1));
 }
@@ -90,20 +90,20 @@ async function backup() {
   const dir = join(BACKUPS, stamp());
   mkdirSync(dir, { recursive: true });
   // -Fc: formato próprio do Postgres, comprimido, que permite restaurar tabela por tabela. Inclui políticas de RLS, funções e GRANTs.
-  await pipeToFile(['exec', '-T', SERVICE, 'pg_dump', '-U', SUPERUSER, '-Fc', SOURCE_DB], join(dir, 'coleta.dump'));
+  await pipeToFile(['exec', '-T', SERVICE, 'pg_dump', '-U', SUPERUSER, '-Fc', SOURCE_DB], join(dir, 'temandei.dump'));
   let files = 'nenhum arquivo enviado ainda';
   if (existsSync(FILES_DIR) && readdirSync(FILES_DIR).length > 0) {
     const tar = spawnSync('tar', ['-czf', 'arquivos.tar.gz', '-C', FILES_DIR, '.'], { cwd: dir, encoding: 'utf8' }); // caminho relativo: o tar do Git Bash toma "C:" por um host
     if (tar.status !== 0) throw new Error('tar falhou: ' + tar.stderr);
     files = `arquivos.tar.gz (${(statSync(join(dir, 'arquivos.tar.gz')).size / 1024).toFixed(0)} KB)`;
   }
-  console.log(`Backup em ${dir}\n  coleta.dump (${(statSync(join(dir, 'coleta.dump')).size / 1024).toFixed(0)} KB)\n  ${files}`);
+  console.log(`Backup em ${dir}\n  temandei.dump (${(statSync(join(dir, 'temandei.dump')).size / 1024).toFixed(0)} KB)\n  ${files}`);
   return dir;
 }
 
 /** Mantém os 7 backups mais recentes e o mais recente de cada uma das 4 semanas anteriores; apaga o resto. */
 function rotate() {
-  const dirs = readdirSync(BACKUPS).filter((d) => /^\d{8}-\d{6}$/.test(d) && existsSync(join(BACKUPS, d, 'coleta.dump'))).sort().reverse();
+  const dirs = readdirSync(BACKUPS).filter((d) => /^\d{8}-\d{6}$/.test(d) && existsSync(join(BACKUPS, d, 'temandei.dump'))).sort().reverse();
   const keep = new Set(dirs.slice(0, 7));
   const weekOf = (d) => {
     const date = new Date(Number(d.slice(0, 4)), Number(d.slice(4, 6)) - 1, Number(d.slice(6, 8)));
@@ -150,10 +150,10 @@ async function restore(dir, db, { overwrite = false } = {}) {
     throw new Error('Isto substituiria a base de verdade. Se é isso mesmo, repita com --sobrescrever.');
   }
   psql('postgres', `drop database if exists ${db} with (force)`);
-  psql('postgres', `create database ${db} owner coleta_owner`);
-  // --no-owner + --role: tudo fica do coleta_owner (como depois das migrações), e os GRANTs e as políticas de RLS voltam junto.
-  const stderr = await pipeFromFile(['exec', '-T', SERVICE, 'pg_restore', '-U', SUPERUSER, '-d', db, '--no-owner', '--role=coleta_owner'],
-    join(dir, 'coleta.dump'));
+  psql('postgres', `create database ${db} owner temandei_owner`);
+  // --no-owner + --role: tudo fica do temandei_owner (como depois das migrações), e os GRANTs e as políticas de RLS voltam junto.
+  const stderr = await pipeFromFile(['exec', '-T', SERVICE, 'pg_restore', '-U', SUPERUSER, '-d', db, '--no-owner', '--role=temandei_owner'],
+    join(dir, 'temandei.dump'));
   if (/error/i.test(stderr)) console.warn('pg_restore avisou:\n' + stderr);
   console.log(`Restaurado em "${db}".`);
 }
@@ -166,7 +166,7 @@ function tableCounts(db) {
 }
 
 async function verify(dir) {
-  const scratch = 'coleta_verify';
+  const scratch = 'temandei_verify';
   await restore(dir, scratch);
   try {
     const restored = tableCounts(scratch);
@@ -180,12 +180,12 @@ async function verify(dir) {
     if (different.length) console.log(`  (a base viva mudou desde o backup em: ${different.join(', ')})`);
 
     // 2) o isolamento sobreviveu: o papel da aplicação, sem contexto de escritório, não vê linha nenhuma
-    const rls = psql(scratch, 'select count(*) from escritorio', 'coleta_app', 'app_dev');
-    if (rls !== '0') problems.push(`o RLS não funcionou na base restaurada: coleta_app viu ${rls} escritórios sem contexto`);
+    const rls = psql(scratch, 'select count(*) from escritorio', 'temandei_app', 'app_dev');
+    if (rls !== '0') problems.push(`o RLS não funcionou na base restaurada: temandei_app viu ${rls} escritórios sem contexto`);
     const policies = Number(psql(scratch, 'select count(*) from pg_policies'));
     const livePolicies = Number(psql(SOURCE_DB, 'select count(*) from pg_policies'));
     if (policies !== livePolicies) problems.push(`políticas de RLS: ${policies} restauradas contra ${livePolicies} na base viva`);
-    console.log(`RLS: ${policies} políticas; coleta_app sem contexto vê ${rls} escritórios.`);
+    console.log(`RLS: ${policies} políticas; temandei_app sem contexto vê ${rls} escritórios.`);
 
     // 3) o histórico de migrações veio inteiro (a aplicação sobe contra esta base sem migrar nada)
     const migrations = psql(scratch, "select count(*) from flyway_schema_history where success");
@@ -194,10 +194,10 @@ async function verify(dir) {
     console.log(`Migrações aplicadas: ${migrations}.`);
 
     // 4) o papel do sistema continua enxergando tudo, e o da aplicação continua conseguindo escrever (GRANTs)
-    const system = Number(psql(scratch, 'select count(*) from escritorio', 'coleta_system', 'system_dev'));
-    if (system !== restored.escritorio) problems.push(`coleta_system viu ${system} escritórios em vez de ${restored.escritorio}`);
-    const canWrite = psql(scratch, "select has_table_privilege('coleta_app', 'cliente', 'INSERT')");
-    if (canWrite !== 't') problems.push('coleta_app perdeu o INSERT em cliente');
+    const system = Number(psql(scratch, 'select count(*) from escritorio', 'temandei_system', 'system_dev'));
+    if (system !== restored.escritorio) problems.push(`temandei_system viu ${system} escritórios em vez de ${restored.escritorio}`);
+    const canWrite = psql(scratch, "select has_table_privilege('temandei_app', 'cliente', 'INSERT')");
+    if (canWrite !== 't') problems.push('temandei_app perdeu o INSERT em cliente');
 
     // 5) cada arquivo que o banco diz ter (CONCLUIDO) está no pacote de arquivos: banco e disco são um backup só
     const archive = join(dir, 'arquivos.tar.gz');
@@ -255,7 +255,7 @@ function copyOut(db, table, cols, id) {
  * As sessões (login) não voltam: as pessoas entram de novo. Os arquivos enviados voltam do pacote do backup.
  */
 async function restoreOffice(dir, ref, { apply }) {
-  const scratch = 'coleta_restore_escritorio';
+  const scratch = 'temandei_restore_escritorio';
   await restore(dir, scratch);
   try {
     let id = ref;
@@ -345,7 +345,7 @@ try {
   } else if (command === 'verify') {
     await verify(positional[0] ? resolve(positional[0]) : latest());
   } else if (command === 'restore') {
-    await restore(positional[0] ? resolve(positional[0]) : latest(), dbName ?? 'coleta_restore', { overwrite: flags.has('--sobrescrever') });
+    await restore(positional[0] ? resolve(positional[0]) : latest(), dbName ?? 'temandei_restore', { overwrite: flags.has('--sobrescrever') });
   } else {
     console.error('Uso: node tools/db-backup.mjs backup [--rotacionar] [--copiar-para pasta] [--conferir] | verify [pasta] | restore [pasta] [--db nome] [--sobrescrever] | agendar [--hora HH:MM] [--remover] | restore-office <id|e-mail> [pasta] [--aplicar]');
     process.exitCode = 2;
