@@ -1,4 +1,4 @@
-/* Landing page do Coleta: cabeçalho, entrada suave, calculadora e formulário da lista de fundadores. Sem bibliotecas. */
+/* Landing page do TeMandei: cabeçalho, entrada suave, calculadora e formulário da lista de fundadores. Sem bibliotecas. */
 (function () {
   'use strict';
 

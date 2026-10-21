@@ -10,7 +10,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="auth-brand">
-      <span class="auth-page__brand"><img src="icon.svg" alt="" width="44" height="44" />Coleta</span>
+      <span class="auth-page__brand"><img src="icon.svg" alt="" width="44" height="44" />TeMandei</span>
       <p class="auth-brand__tag">{{ 'auth.marca.frase' | transloco }}</p>
     </div>
   `,

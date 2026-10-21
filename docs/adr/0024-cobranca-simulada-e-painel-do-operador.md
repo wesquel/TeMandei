@@ -60,7 +60,7 @@ Os pontos que dependem de decisão externa ficam entre colchetes.
 ## Descoberta de passagem: e-mail lento por DNS
 
 Cada e-mail demorava 10 a 20 s na máquina de desenvolvimento: o Jakarta Mail fazia consulta reversa de DNS do nome da máquina para o
-Message-ID e para o EHLO. `mail.host` e `mail.smtp.localhost` agora vêm configurados (`coleta.local`; no perfil `smtp-real`, o domínio
+Message-ID e para o EHLO. `mail.host` e `mail.smtp.localhost` agora vêm configurados (`temandei.local`; no perfil `smtp-real`, o domínio
 do remetente). Em produção use o domínio de envio verificado.
 
 ## Consequências

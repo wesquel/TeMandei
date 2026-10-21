@@ -43,29 +43,29 @@
     "fecharMenu": "Fechar menu"
   },
   "titulos": {
-    "entrar": "Entrar · Coleta",
-    "cadastrar": "Criar conta · Coleta",
-    "verificacao": "Verificação em duas etapas · Coleta",
-    "convite": "Convite · Coleta",
-    "inicio": "Início · Coleta",
-    "clientes": "Clientes · Coleta",
-    "clienteNovo": "Novo cliente · Coleta",
-    "clientesImportar": "Importar clientes · Coleta",
-    "cliente": "Cliente · Coleta",
-    "modelos": "Modelos · Coleta",
-    "modeloNovo": "Novo modelo · Coleta",
-    "modelo": "Modelo · Coleta",
-    "equipe": "Equipe · Coleta",
-    "ativar2fa": "Ativar verificação em duas etapas · Coleta",
-    "solicitacoes": "Solicitações · Coleta",
-    "solicitacaoNova": "Nova solicitação · Coleta",
-    "solicitacao": "Solicitação · Coleta",
-    "recorrencias": "Recorrências · Coleta",
-    "configuracoes": "Configurações · Coleta",
-    "assinatura": "Assinatura · Coleta",
-    "simulacao": "Simulador de cobrança · Coleta",
-    "operador": "Operador · Coleta",
-    "legal": "Termos e privacidade · Coleta",
+    "entrar": "Entrar · TeMandei",
+    "cadastrar": "Criar conta · TeMandei",
+    "verificacao": "Verificação em duas etapas · TeMandei",
+    "convite": "Convite · TeMandei",
+    "inicio": "Início · TeMandei",
+    "clientes": "Clientes · TeMandei",
+    "clienteNovo": "Novo cliente · TeMandei",
+    "clientesImportar": "Importar clientes · TeMandei",
+    "cliente": "Cliente · TeMandei",
+    "modelos": "Modelos · TeMandei",
+    "modeloNovo": "Novo modelo · TeMandei",
+    "modelo": "Modelo · TeMandei",
+    "equipe": "Equipe · TeMandei",
+    "ativar2fa": "Ativar verificação em duas etapas · TeMandei",
+    "solicitacoes": "Solicitações · TeMandei",
+    "solicitacaoNova": "Nova solicitação · TeMandei",
+    "solicitacao": "Solicitação · TeMandei",
+    "recorrencias": "Recorrências · TeMandei",
+    "configuracoes": "Configurações · TeMandei",
+    "assinatura": "Assinatura · TeMandei",
+    "simulacao": "Simulador de cobrança · TeMandei",
+    "operador": "Operador · TeMandei",
+    "legal": "Termos e privacidade · TeMandei",
     "esqueciSenha": "Esqueci a senha",
     "redefinirSenha": "Nova senha",
     "verificarEmail": "Confirmar e-mail",
@@ -168,7 +168,7 @@
     "baixar": "Baixar como arquivo",
     "guardei": "Guardei os códigos em um lugar seguro.",
     "continuar": "Continuar",
-    "arquivoCabecalho": "Códigos de recuperação do Coleta"
+    "arquivoCabecalho": "Códigos de recuperação do TeMandei"
   },
   "contatos": {
     "contato": "Contato",
@@ -527,7 +527,7 @@
   },
   "convite": {
     "titulo": "Você foi convidado",
-    "descricao": "{{escritorio}} convidou você para o Coleta como {{papel}}.",
+    "descricao": "{{escritorio}} convidou você para o TeMandei como {{papel}}.",
     "nome": "Seu nome",
     "senha": "Crie uma senha",
     "entrando": "Entrando…",
@@ -980,7 +980,7 @@
     "estado": "Estado",
     "assinaturaNoGateway": "Assinatura no gateway",
     "estadoNoGateway": "Estado no gateway",
-    "estadoNaAplicacao": "Estado no Coleta",
+    "estadoNaAplicacao": "Estado no TeMandei",
     "fila": "Eventos na fila do gateway",
     "filaPausada": "A fila do gateway está pausada por falhas seguidas. Nada é entregue até retomar; a reconciliação ainda corrige o estado.",
     "eventos": "Gerar um evento",
@@ -1061,11 +1061,11 @@
     "atualizado": "Rascunho de outubro de 2026.",
     "termos": {
       "titulo": "Termos de uso",
-      "resumo": "As regras para usar o Coleta, o serviço que pede, cobra e organiza documentos dos clientes do seu escritório.",
+      "resumo": "As regras para usar o TeMandei, o serviço que pede, cobra e organiza documentos dos clientes do seu escritório.",
       "secoes": {
         "s1": {
           "titulo": "1. O serviço",
-          "texto": "O Coleta é um serviço para escritórios de contabilidade pedirem documentos aos seus clientes por um link, acompanharem o que chegou, enviarem lembretes e guardarem o histórico. Quem usa o serviço é o escritório (a \"conta\"); os clientes do escritório apenas respondem pelo link, sem criar conta."
+          "texto": "O TeMandei é um serviço para escritórios de contabilidade pedirem documentos aos seus clientes por um link, acompanharem o que chegou, enviarem lembretes e guardarem o histórico. Quem usa o serviço é o escritório (a \"conta\"); os clientes do escritório apenas respondem pelo link, sem criar conta."
         },
         "s2": {
           "titulo": "2. Conta e acesso",
@@ -1085,7 +1085,7 @@
         },
         "s6": {
           "titulo": "6. Arquivos e segurança",
-          "texto": "Os arquivos recebidos têm o tipo conferido pelo conteúdo e passam por verificações estruturais (por exemplo, PDF com script ou planilha com macro são recusados). O Coleta NÃO usa antivírus. Por isso, abra os arquivos recebidos em computadores protegidos e mantenha o seu próprio antivírus atualizado."
+          "texto": "Os arquivos recebidos têm o tipo conferido pelo conteúdo e passam por verificações estruturais (por exemplo, PDF com script ou planilha com macro são recusados). O TeMandei NÃO usa antivírus. Por isso, abra os arquivos recebidos em computadores protegidos e mantenha o seu próprio antivírus atualizado."
         },
         "s7": {
           "titulo": "7. Uso aceitável",
@@ -1107,7 +1107,7 @@
       "secoes": {
         "s1": {
           "titulo": "1. Quem é quem",
-          "texto": "Para os dados dos clientes e funcionários do escritório que passam pelo Coleta, o escritório é o controlador (decide quais dados pedir e para quê) e o Coleta atua como operador (trata os dados em nome e conforme as instruções do escritório). Para os dados da própria conta do escritório (cadastro, cobrança), o Coleta é o controlador."
+          "texto": "Para os dados dos clientes e funcionários do escritório que passam pelo TeMandei, o escritório é o controlador (decide quais dados pedir e para quê) e o TeMandei atua como operador (trata os dados em nome e conforme as instruções do escritório). Para os dados da própria conta do escritório (cadastro, cobrança), o TeMandei é o controlador."
         },
         "s2": {
           "titulo": "2. Dados que tratamos",
@@ -1119,7 +1119,7 @@
         },
         "s4": {
           "titulo": "4. Com quem compartilhamos",
-          "texto": "Apenas com os suboperadores listados na página de suboperadores (hospedagem, envio de e-mail e pagamentos), na medida necessária para o serviço. Dados de arquivos e respostas dos clientes finais nunca são mostrados à equipe do Coleta no painel de operação."
+          "texto": "Apenas com os suboperadores listados na página de suboperadores (hospedagem, envio de e-mail e pagamentos), na medida necessária para o serviço. Dados de arquivos e respostas dos clientes finais nunca são mostrados à equipe do TeMandei no painel de operação."
         },
         "s5": {
           "titulo": "5. Por quanto tempo",
@@ -1127,7 +1127,7 @@
         },
         "s6": {
           "titulo": "6. Direitos dos titulares",
-          "texto": "Quem é cliente de um escritório deve pedir ao escritório o acesso, a correção ou a exclusão de seus dados; o Coleta ajuda o escritório a atender. Quem pediu para não receber mais mensagens é respeitado: o escritório marca o contato e os lembretes param. Para dados da conta do escritório, fale conosco."
+          "texto": "Quem é cliente de um escritório deve pedir ao escritório o acesso, a correção ou a exclusão de seus dados; o TeMandei ajuda o escritório a atender. Quem pediu para não receber mais mensagens é respeitado: o escritório marca o contato e os lembretes param. Para dados da conta do escritório, fale conosco."
         },
         "s7": {
           "titulo": "7. Segurança",
@@ -1141,15 +1141,15 @@
     },
     "dpa": {
       "titulo": "Acordo de tratamento de dados (DPA)",
-      "resumo": "O que o Coleta faz e não faz com os dados pessoais que o escritório trata no serviço.",
+      "resumo": "O que o TeMandei faz e não faz com os dados pessoais que o escritório trata no serviço.",
       "secoes": {
         "s1": {
           "titulo": "1. Objeto",
-          "texto": "Este acordo regula o tratamento, pelo Coleta (operador), dos dados pessoais que o escritório (controlador) coloca no serviço: contatos dos clientes, respostas e arquivos enviados e histórico das solicitações."
+          "texto": "Este acordo regula o tratamento, pelo TeMandei (operador), dos dados pessoais que o escritório (controlador) coloca no serviço: contatos dos clientes, respostas e arquivos enviados e histórico das solicitações."
         },
         "s2": {
           "titulo": "2. Instruções do escritório",
-          "texto": "O Coleta trata os dados apenas para prestar o serviço contratado e conforme as instruções do escritório dadas pelo uso do sistema (criar solicitações, definir retenção, exportar, cancelar). Não usa os dados para outras finalidades."
+          "texto": "O TeMandei trata os dados apenas para prestar o serviço contratado e conforme as instruções do escritório dadas pelo uso do sistema (criar solicitações, definir retenção, exportar, cancelar). Não usa os dados para outras finalidades."
         },
         "s3": {
           "titulo": "3. Confidencialidade",
@@ -1165,7 +1165,7 @@
         },
         "s6": {
           "titulo": "6. Direitos dos titulares e incidentes",
-          "texto": "O Coleta ajuda o escritório a responder a pedidos dos titulares (por exemplo, exportando ou apagando dados). Em caso de incidente de segurança com dados pessoais, o Coleta avisa o escritório sem demora injustificada. [Prazo a definir.]"
+          "texto": "O TeMandei ajuda o escritório a responder a pedidos dos titulares (por exemplo, exportando ou apagando dados). Em caso de incidente de segurança com dados pessoais, o TeMandei avisa o escritório sem demora injustificada. [Prazo a definir.]"
         },
         "s7": {
           "titulo": "7. Devolução e eliminação",
@@ -1179,7 +1179,7 @@
     },
     "suboperadores": {
       "titulo": "Suboperadores",
-      "resumo": "As empresas que ajudam o Coleta a prestar o serviço e o que cada uma faz.",
+      "resumo": "As empresas que ajudam o TeMandei a prestar o serviço e o que cada uma faz.",
       "secoes": {
         "s1": {
           "titulo": "Hospedagem e armazenamento",
@@ -1191,7 +1191,7 @@
         },
         "s3": {
           "titulo": "Pagamentos",
-          "texto": "Cobrança da assinatura do escritório: [gateway de pagamento a definir]. Recebe os dados de cobrança do escritório; o Coleta não guarda dados de cartão."
+          "texto": "Cobrança da assinatura do escritório: [gateway de pagamento a definir]. Recebe os dados de cobrança do escritório; o TeMandei não guarda dados de cartão."
         },
         "s4": {
           "titulo": "O que NÃO usamos",
@@ -1247,7 +1247,7 @@
         },
         "s4": {
           "titulo": "Antivírus",
-          "texto": "O Coleta NÃO faz varredura de vírus nos arquivos. Abra os arquivos recebidos em computadores protegidos e mantenha o seu antivírus atualizado. Avisamos isso no serviço e nos termos."
+          "texto": "O TeMandei NÃO faz varredura de vírus nos arquivos. Abra os arquivos recebidos em computadores protegidos e mantenha o seu antivírus atualizado. Avisamos isso no serviço e nos termos."
         },
         "s5": {
           "titulo": "Histórico",
@@ -1316,7 +1316,7 @@
       "voltar": "Voltar"
     },
     "banner": {
-      "texto": "Confirme o seu e-mail ({{email}}) pelo link que enviamos. Até lá, o Coleta não manda avisos nem resumos para ele.",
+      "texto": "Confirme o seu e-mail ({{email}}) pelo link que enviamos. Até lá, o TeMandei não manda avisos nem resumos para ele.",
       "reenviar": "Reenviar e-mail",
       "reenviado": "Enviado. Confira a caixa de entrada e o spam."
     },

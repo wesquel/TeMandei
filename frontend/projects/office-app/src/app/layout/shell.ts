@@ -26,7 +26,7 @@ const CELULAR = '(max-width: 860px)';
                 [attr.aria-label]="'nav.abrirMenu' | transloco" (click)="abrirMenu()">
           <app-icon name="menu" [size]="24" />
         </button>
-        <a class="brand" routerLink="/hoje" aria-label="Coleta"><img class="brand__mark" src="icon.svg" alt="" width="28" height="28" />Coleta</a>
+        <a class="brand" routerLink="/hoje" aria-label="TeMandei"><img class="brand__mark" src="icon.svg" alt="" width="28" height="28" />TeMandei</a>
         <span class="avatar avatar--sm" aria-hidden="true">{{ iniciais(auth.usuario()?.nome) }}</span>
       </header>
       @if (menuAberto()) {
@@ -36,7 +36,7 @@ const CELULAR = '(max-width: 860px)';
         <button class="icon-btn drawer-close" type="button" id="fechar-menu" [attr.aria-label]="'nav.fecharMenu' | transloco" (click)="fecharMenu(true)">
           <app-icon name="close" />
         </button>
-        <a class="brand" routerLink="/hoje" aria-label="Coleta"><img class="brand__mark" src="icon.svg" alt="" width="28" height="28" />Coleta</a>
+        <a class="brand" routerLink="/hoje" aria-label="TeMandei"><img class="brand__mark" src="icon.svg" alt="" width="28" height="28" />TeMandei</a>
         <nav class="stack-sm" [attr.aria-label]="'nav.principal' | transloco">
           <span class="an-sidebar-group">{{ 'nav.grupoOperacao' | transloco }}</span>
           <a class="an-nav" routerLink="/hoje" routerLinkActive ariaCurrentWhenActive="page" #ativo_inicio="routerLinkActive">

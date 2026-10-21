@@ -79,7 +79,7 @@ class InviteIntegrationTest extends PostgresTestBase {
         assertThat(created.body().path("emailEnviado").asBoolean()).isTrue();
         var email = RecordingEmailConfig.lastTo(guestEmail);
         assertThat(email).isNotNull();
-        assertThat(email.subject()).contains("convidou você para o Coleta");
+        assertThat(email.subject()).contains("convidou você para o TeMandei");
         assertThat(email.textBody()).contains(created.text("link")).contains("colaborador").contains("Escritório Convites");
 
         String token = tokenOf(created);

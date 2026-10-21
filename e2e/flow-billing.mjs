@@ -132,7 +132,7 @@ await admin.getByRole('button', { name: 'Pagamento em atraso', exact: true }).cl
 for (let i = 0; i < 4; i++) await admin.getByRole('button', { name: 'Nota fiscal autorizada', exact: true }).click();
 await admin.getByRole('button', { name: 'Entregar webhooks agora' }).click(); // 5 eventos, 5 falhas seguidas: a fila pausa
 check('depois de falhas seguidas a fila do gateway pausa', await eventually(() => admin.getByText(/fila do gateway está pausada/).count(), (n) => n === 1));
-check('com a fila pausada o Coleta não soube do atraso (ainda ativa)', (await state.innerText()) === 'Ativa');
+check('com a fila pausada o TeMandei não soube do atraso (ainda ativa)', (await state.innerText()) === 'Ativa');
 await admin.getByRole('button', { name: 'Reconciliar agora' }).click();
 check('a reconciliação consulta o gateway e corrige o estado sem webhook', await eventually(() => state.innerText(), (t) => t === 'Em atraso'));
 await admin.locator('#sim-falhas').fill('0');

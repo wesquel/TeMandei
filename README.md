@@ -1,4 +1,6 @@
-# Coleta (nome provisório)
+# TeMandei
+
+Domínio: `temandei.com.br` (registrado; a publicação é a Fase B). Nome e domínio: [ADR 0029](docs/adr/0029-nome-temandei-e-dominio.md).
 
 SaaS que pede, cobra e organiza os documentos que um escritório de contabilidade precisa receber dos clientes.
 O cliente final recebe um link sem login; o sistema cobra sozinho só o que falta; o contador acompanha tudo num painel.
@@ -111,7 +113,7 @@ Conferência rápida: `http://localhost:8080/actuator/health` deve responder `{"
    passa a dizer "Este link não funciona").
 7. Os arquivos ficam em `backend/data/files` (configurável em `coleta.storage.local.root`), com nomes aleatórios.
 
-**Atalho para ver o painel com dados:** `make demo` (com o backend no ar) cria o escritório `demo@coleta.local` /
+**Atalho para ver o painel com dados:** `make demo` (com o backend no ar) cria o escritório `demo@temandei.local` /
 `Cafe-com-leite-2026` com 8 clientes e 6 solicitações em estados diferentes (aguardando, em andamento, completa,
 atrasada). Os links dos clientes aparecem no terminal.
 
@@ -210,8 +212,8 @@ Para ver a sequência andando sem esperar dias, rode o teste com relógio aceler
    "Dispensar"). Os e-mails dos dias **0, 1, 3, 7 e 12** saem pelo mesmo agendador dos lembretes: a boas-vindas na hora, as dicas
    dos dias 1 e 3 só enquanto faltar passo, e os do teste grátis (7 e 12) só para quem ainda não assinou. Quem não quer, desliga
    "Dicas de início" na tela Segurança. Para ver cada e-mail no Mailpit sem esperar:
-   `make onboarding-preview EMAIL=demo@coleta.local DIA=7` (dias 0, 1, 3, 7 ou 12; sai em até ~45 s).
-2. **Conta de demonstração:** `make demo` cria `demo@coleta.local` com clientes e pedidos em vários estados (já existe desde a
+   `make onboarding-preview EMAIL=demo@temandei.local DIA=7` (dias 0, 1, 3, 7 ou 12; sai em até ~45 s).
+2. **Conta de demonstração:** `make demo` cria `demo@temandei.local` com clientes e pedidos em vários estados (já existe desde a
    semana 3; é idempotente).
 3. **Backup:** `make backup` copia o banco e os arquivos para `backups/<data-hora>`; `make restore-check` restaura o último numa base
    temporária e confere tabelas, RLS, GRANTs, migrações e arquivos (não toca na base de verdade). Passo a passo da restauração de
@@ -228,7 +230,7 @@ Para ver a sequência andando sem esperar dias, rode o teste com relógio aceler
 ### 2i. Percorrer a conta: senha, e-mail, aparelhos e equipe (semana 9)
 
 1. **Confirmar o e-mail:** quem cria a conta recebe o link de confirmação (3 dias) e vê um aviso no painel até confirmar, com
-   "Reenviar e-mail" (um por minuto). Enquanto não confirma, o Coleta não manda avisos, resumos nem as dicas de início para aquele
+   "Reenviar e-mail" (um por minuto). Enquanto não confirma, o TeMandei não manda avisos, resumos nem as dicas de início para aquele
    endereço (só o link). Quem entra por convite já nasce confirmado. Veja os e-mails em http://localhost:8025.
 2. **Esqueci a minha senha:** na tela de entrar. A resposta é a mesma exista a conta ou não; o link vale 1 hora, serve uma vez,
    desconecta todos os aparelhos, destrava a conta e avisa por e-mail. No máximo um pedido por minuto e cinco por hora.

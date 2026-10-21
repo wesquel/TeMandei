@@ -37,7 +37,7 @@ watch(desktop);
 await desktop.goto(LANDING + '/?utm_source=teste-e2e');
 await desktop.getByRole('heading', { level: 1 }).waitFor();
 check('o título diz o propósito do produto', (await desktop.getByRole('heading', { level: 1 }).innerText()).includes('Pare de cobrar documento'));
-check('o título da aba e a descrição existem', (await desktop.title()).startsWith('Coleta') && (await desktop.locator('meta[name="description"]').getAttribute('content')).length > 60);
+check('o título da aba e a descrição existem', (await desktop.title()).startsWith('TeMandei') && (await desktop.locator('meta[name="description"]').getAttribute('content')).length > 60);
 check('a ação principal leva ao formulário', (await desktop.getByRole('link', { name: 'Quero entrar na lista' }).getAttribute('href')) === '#lista');
 const headings = await desktop.getByRole('heading', { level: 2 }).allInnerTexts();
 check('as seções contam a história (problema, passos, o que muda, conta, segurança, preço, perguntas, lista)', headings.length === 8, `${headings.length} títulos`);
@@ -55,7 +55,7 @@ await desktop.getByRole('link', { name: 'Voltar ao topo', exact: true }).click()
 check('"Voltar ao topo" no rodapé leva ao topo de verdade (scrollY = 0)', await untilTop(), `scrollY=${await scrollY()}`);
 await desktop.evaluate(() => window.scrollTo({ top: 2500, behavior: 'instant' }));
 await desktop.waitForTimeout(300);
-await desktop.getByRole('link', { name: 'Coleta, voltar ao topo' }).click();
+await desktop.getByRole('link', { name: 'TeMandei, voltar ao topo' }).click();
 check('a marca no cabeçalho também volta ao topo de verdade', await untilTop(), `scrollY=${await scrollY()}`);
 
 // calculadora: 80 x (3 x 5 + 10) / 60 = 33 h; 200 clientes = 83 h

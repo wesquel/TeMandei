@@ -3,14 +3,14 @@
  * (aguardando, em andamento, completo e atrasado). Idempotente: se a conta já tem solicitações, não repete.
  *
  * Pré-requisitos: `make up` e o backend (perfil local) no ar.
- * Uso:  node e2e/seed-demo.mjs        → entra no painel com demo@coleta.local / Cafe-com-leite-2026
+ * Uso:  node e2e/seed-demo.mjs        → entra no painel com demo@temandei.local / Cafe-com-leite-2026
  */
 import { execFileSync } from 'node:child_process';
 import { minimalPdf } from './files.mjs';
 import { writeFileSync } from 'node:fs';
 
 const API = process.env.API ?? 'http://localhost:8080';
-const EMAIL = 'demo@coleta.local';
+const EMAIL = 'demo@temandei.local';
 const PASSWORD = 'Cafe-com-leite-2026';
 const jar = new Map();
 

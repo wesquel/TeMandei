@@ -125,7 +125,7 @@ function rotate() {
 
 /** Cria (ou remove) a tarefa diária. No Windows usa o Agendador de Tarefas; nos outros sistemas só imprime a linha do cron. */
 function schedule({ hour, remove, copy }) {
-  const name = 'Coleta backup diario';
+  const name = 'TeMandei backup diario';
   const node = process.execPath;
   const script = join(root, 'tools', 'db-backup.mjs');
   const log = join(BACKUPS, 'agendado.log');

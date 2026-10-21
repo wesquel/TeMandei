@@ -1,4 +1,4 @@
-# Plano de desenvolvimento — Coleta de documentos para escritórios contábeis
+# Plano de desenvolvimento — TeMandei: pedido e coleta de documentos para escritórios contábeis
 
 Base: `contexto/Analise_Coleta_de_Documentos_Contabilidade_v1.1.pdf` (seções 2, 10, 11, 12, 13, 14.1, 21).
 Escopo deste plano: **somente construção do software**. Validação, marketing e negócio estão fora.
@@ -285,7 +285,7 @@ Só começa com a Fase A fechada e o `make check` verde. Estimativas minhas, a c
 Aprovações do SES (saída do sandbox), da conta do gateway e do domínio levam dias. **Sugestão de calendário:** abrir esses pedidos na semana 8 ou 9 da Fase A, só como solicitação, sem desenvolver nada. Se preferir não antecipar, a semana B1 fica esperando as aprovações.
 
 ### Semana B1 — Base na AWS
-- Contas AWS separadas (produção e testes), 2FA na conta raiz, AWS Budgets, domínio e DNS.
+- Contas AWS separadas (produção e testes), 2FA na conta raiz, AWS Budgets, domínio e DNS (`temandei.com.br`, já registrado; ADR 0029).
 - Terraform: rede simples, RDS PostgreSQL (1 AZ, backup 7–14 dias, criptografado), S3 privado com KMS e bloqueio de acesso público na conta, ECR, EC2 Graviton, Route 53, IAM de menor privilégio.
 - Dimensionar a instância só para a aplicação (sem ClamAV), o que mantém o custo da seção 11.3 do documento.
 - **Pronto quando:** `terraform apply` reproduz o ambiente de testes do zero.

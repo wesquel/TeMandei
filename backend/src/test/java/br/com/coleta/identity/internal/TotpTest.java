@@ -65,9 +65,9 @@ class TotpTest {
 
     @Test
     void buildsOtpauthUriForAuthenticatorApps() {
-        String uri = Totp.otpauthUri("Coleta", "ana@escritorio.com.br", "JBSWY3DPEHPK3PXP");
-        assertThat(uri).startsWith("otpauth://totp/Coleta:ana%40escritorio.com.br?secret=JBSWY3DPEHPK3PXP")
-                .contains("issuer=Coleta").contains("digits=6").contains("period=30");
+        String uri = Totp.otpauthUri("TeMandei", "ana@escritorio.com.br", "JBSWY3DPEHPK3PXP");
+        assertThat(uri).startsWith("otpauth://totp/TeMandei:ana%40escritorio.com.br?secret=JBSWY3DPEHPK3PXP")
+                .contains("issuer=TeMandei").contains("digits=6").contains("period=30");
     }
 
     @Test

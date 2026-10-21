@@ -1,6 +1,6 @@
 {
-  "name": "Coleta",
-  "short_name": "Coleta",
+  "name": "TeMandei",
+  "short_name": "TeMandei",
   "description": "Peça, receba e organize os documentos dos seus clientes.",
   "start_url": "/hoje",
   "scope": "/",

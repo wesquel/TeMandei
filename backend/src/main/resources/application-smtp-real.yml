@@ -18,5 +18,5 @@ spring:
 
 coleta:
   mail:
-    from: "Coleta <${spring.mail.username}>"   # a caixa autenticada; servidores recusam outro remetente
+    from: "TeMandei <${spring.mail.username}>"   # a caixa autenticada; servidores recusam outro remetente
     redirect-to: ${spring.mail.username}

@@ -28,7 +28,7 @@ make backup-agendar               # agenda às 02:00 (HORA=03:30 muda a hora)
 make backup-desagendar            # tira o agendamento
 ```
 
-No Windows cria a tarefa "Coleta backup diario" no Agendador de Tarefas; em outros sistemas imprime a linha do `crontab`. A tarefa
+No Windows cria a tarefa "TeMandei backup diario" no Agendador de Tarefas; em outros sistemas imprime a linha do `crontab`. A tarefa
 roda `backup --rotacionar`: faz o backup e **apaga os antigos**, ficando com os **7 mais recentes e 1 por semana nas 4 semanas
 seguintes** (`make backup-teste` ensaia essa regra). O resultado de cada execução vai para `backups/agendado.log`. **O Docker precisa
 estar ligado** na hora agendada: se não estiver, o backup daquele dia falha e o log diz (confira o log de vez em quando).

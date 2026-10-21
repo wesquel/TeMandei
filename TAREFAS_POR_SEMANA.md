@@ -34,7 +34,7 @@ Detalhamento de `PLANO_DESENVOLVIMENTO.md`, com as 9 decisões fechadas. As hora
 - [x] **0.2** (0,5) Escolher o build (sugestão: **Maven**, já instalado) e como rodar o `Makefile` no Windows (Git Bash/MinGW) ou trocar por scripts PowerShell/Taskfile.
 - [x] **0.3** (0,5) `git init`, `.gitignore`, `.editorconfig`, `README` com o `make up`.
 - [x] **0.4** (1,5) Registrar em `/docs/adr` as 9 decisões fechadas (uma página curta cada).
-- [x] **0.5** (0,5) Definir nome provisório do produto, pacote base Java e domínio de teste local (`*.localhost`). — *nome provisório "Coleta", pacote `br.com.coleta`; renomear quando o nome sair*
+- [x] **0.5** (0,5) Definir nome provisório do produto, pacote base Java e domínio de teste local (`*.localhost`). — *nome definido em 22/10/2026: **TeMandei** (domínio `temandei.com.br`); o pacote `br.com.coleta`, o banco `coleta` e as chaves `coleta.*` seguem com o nome antigo, por serem internos (ADR 0029)*
 - [ ] **0.6** (1) Combinar com um advogado de privacidade e um contador revisor (as entregas chegam nas semanas 7–8).
 - [x] **0.7** (1,5) **Spike de compatibilidade:** projeto mínimo com Java 25 e Spring Boot 4.1.x rodando com Spring Security, Spring Session JDBC, Flyway, ShedLock, Testcontainers, ArchUnit (≥ 1.4.1), Mockito (≥ 5.19), OpenPDF e Argon2 (Bouncy Castle). Anotar qualquer biblioteca que ainda não suporte Spring Framework 7 ou Java 25 e escolher a alternativa antes da semana 1. — *feito: aplicação sobe no Java 25 + Spring Boot 4.1.1 contra o Postgres com Security, Session JDBC, Flyway, Data JPA, ShedLock, Testcontainers, ArchUnit 1.5.1, OpenPDF 3.0.5 (PDF gerado em teste) e Argon2id via Bouncy Castle 1.86. A varredura do Trivy exigiu sobrescrever Tomcat (11.0.27) e Jackson (3.1.7)*
 
@@ -205,7 +205,7 @@ Absorve o que estourou. Ordem de prioridade para o que sobrar: (1) tudo que toca
 ## B1 — Base na AWS (≈ 21 h)
 
 - [ ] **B1.1** (2) Contas AWS separadas (produção e testes), MFA, AWS Budgets e alertas de custo.
-- [ ] **B1.2** (1,5) Domínio e zona no Route 53.
+- [ ] **B1.2** (1,5) Zona no Route 53 para `temandei.com.br` (o domínio já está registrado; ADR 0029).
 - [ ] **B1.3** (2) Estado do Terraform (bucket e trava) e estrutura de módulos em `/infra`.
 - [ ] **B1.4** (2) Rede simples e grupos de segurança.
 - [ ] **B1.5** (3) RDS PostgreSQL (1 AZ, backup de 7 a 14 dias, criptografado) e criação dos 3 papéis do banco.
@@ -220,7 +220,7 @@ Absorve o que estourou. Ordem de prioridade para o que sobrar: (1) tudo que toca
 
 - [ ] **B2.1** (4) `S3Storage`: SSE-KMS, URLs pré-assinadas com tamanho fixado.
 - [ ] **B2.2** (1,5) `FileStorageContractTest` verde no S3.
-- [ ] **B2.3** (3) `SesEmailSender`, identidade do domínio, SPF, DKIM e DMARC.
+- [ ] **B2.3** (3) `SesEmailSender`, identidade do domínio `temandei.com.br`, SPF, DKIM e DMARC (remetente `nao-responda@temandei.com.br`).
 - [ ] **B2.4** (3) Webhook de bounce e reclamação (SNS → endpoint) ligado ao processamento já testado (5.8).
 - [ ] **B2.5** (2,5) Segredos no SSM Parameter Store e perfil `prod`.
 - [ ] **B2.6** (3,5) CloudFront: `/` para o Angular no S3, `/api/*` para o servidor, certificado ACM, HSTS.

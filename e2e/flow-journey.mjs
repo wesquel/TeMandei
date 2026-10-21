@@ -192,7 +192,7 @@ const mailpit = 'http://localhost:8025/api/v1';
 let welcome = null;
 for (let tries = 0; tries < 150 && !welcome; tries++) { // o agendador roda a cada 30 s
   const list = await (await fetch(`${mailpit}/messages?limit=50`)).json();
-  welcome = list.messages.find((m) => m.To.some((a) => a.Address === email) && m.Subject.includes('Bem-vindo(a) ao Coleta'));
+  welcome = list.messages.find((m) => m.To.some((a) => a.Address === email) && m.Subject.includes('Bem-vindo(a) ao TeMandei'));
   if (!welcome) await new Promise((resolve) => setTimeout(resolve, 500));
 }
 const welcomeBody = welcome ? (await (await fetch(`${mailpit}/message/${welcome.ID}`)).json()).Text : '';

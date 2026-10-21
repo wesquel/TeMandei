@@ -18,7 +18,7 @@ import org.springframework.validation.annotation.Validated;
 @ConfigurationProperties("coleta.identity")
 record IdentityProperties(
         @NotBlank String totpEncryptionKey,
-        @DefaultValue("Coleta") String totpIssuer,
+        @DefaultValue("TeMandei") String totpIssuer,
         @DefaultValue("12h") Duration sessionMaxAge,
         @DefaultValue("5") int lockoutThreshold,
         @DefaultValue("30m") Duration lockoutMax) {

@@ -82,7 +82,7 @@ class WaitlistController {
         if (operatorEmail.isEmpty()) {
             return;
         }
-        String body = "Entrou alguém na lista de espera do Coleta.\n\n"
+        String body = "Entrou alguém na lista de espera do TeMandei.\n\n"
                 + "Nome: " + input.nome().trim() + "\n"
                 + "E-mail: " + input.email().trim().toLowerCase(Locale.ROOT) + "\n"
                 + "WhatsApp: " + (blankToNull(input.whatsapp()) == null ? "-" : input.whatsapp().trim()) + "\n"
@@ -94,7 +94,7 @@ class WaitlistController {
                 + "Para ver a lista inteira: make leads\n";
         executor.execute(() -> {
             try {
-                sender.send(new EmailSender.EmailMessage(operatorEmail, "Nova pessoa na lista de espera do Coleta", body, null, java.util.Map.of()));
+                sender.send(new EmailSender.EmailMessage(operatorEmail, "Nova pessoa na lista de espera do TeMandei", body, null, java.util.Map.of()));
             } catch (RuntimeException e) {
                 LOG.warn("Falha ao avisar o operador da lista de espera: {}", e.getClass().getSimpleName());
             }

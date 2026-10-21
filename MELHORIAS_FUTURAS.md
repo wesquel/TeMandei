@@ -118,7 +118,7 @@ Feitas em 19/10/2026 (exceto a última):
   selects restantes (contato, fuso, retenção, horários, situação, papel) têm poucas opções e ficam nativos de propósito.
 - ~~Proteção do "último administrador ativo" sem teste~~ — era alcançável (dois administradores se desativando ao mesmo tempo, sem trava).
   `countActiveAdmins` agora trava as linhas (`FOR UPDATE`) e há teste de concorrência (6 rodadas).
-- **Falta:** imagem de pré-visualização para compartilhar links (WhatsApp, redes): depende do endereço público definitivo.
+- **Falta:** imagem de pré-visualização para compartilhar links (WhatsApp, redes). O endereço já se sabe (`https://temandei.com.br`, ADR 0029) e a landing já tem `og:url` e `canonical`; falta criar a imagem (`og:image`, 1200×630) e publicá-la no domínio.
 
 ## 4. Qualidade que ainda não foi coberta
 

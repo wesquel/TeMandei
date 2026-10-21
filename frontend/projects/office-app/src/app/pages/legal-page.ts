@@ -26,7 +26,7 @@ interface Secao {
   template: `
     <div class="legal">
       <header class="legal__head">
-        <a class="auth-page__brand" routerLink="/">Coleta</a>
+        <a class="auth-page__brand" routerLink="/">TeMandei</a>
         <nav class="legal__nav" [attr.aria-label]="'legal.indice' | transloco">
           @for (d of documentos; track d) {
             <a [routerLink]="['/legal', d]" [class.legal__nav--on]="d === doc()">{{ 'legal.' + d + '.titulo' | transloco }}</a>

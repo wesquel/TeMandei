@@ -16,7 +16,7 @@
     <artifactId>coleta-backend</artifactId>
     <version>0.1.0-SNAPSHOT</version>
     <name>coleta-backend</name>
-    <description>Coleta de documentos para escritorios de contabilidade</description>
+    <description>TeMandei: pedido e coleta de documentos para escritorios de contabilidade</description>
 
     <properties>
         <java.version>25</java.version>

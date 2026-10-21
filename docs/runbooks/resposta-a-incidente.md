@@ -74,7 +74,7 @@ Perguntas, nesta ordem, e onde achar a resposta:
 
 1. **Avise o escritório afetado (controlador) por e-mail e telefone, sem demora**, dizendo o que se sabe e o que não se sabe. Modelo:
 
-   > Assunto: Aviso de segurança sobre a sua conta no Coleta
+   > Assunto: Aviso de segurança sobre a sua conta no TeMandei
    > Em [data e hora] identificamos [o que aconteceu, em uma frase]. Isso pode ter exposto [tipos de dado] de [quantos] clientes seus.
    > Já fizemos [contenção]. Ainda estamos apurando [o que falta]. Recomendamos que você [ação: trocar a senha, avisar os clientes
    > afetados]. Vamos atualizar você até [hora]. Contato direto: [nome, telefone].

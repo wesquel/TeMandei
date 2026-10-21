@@ -2,7 +2,7 @@
 // Ver os e-mails de onboarding (dias 0, 1, 3, 7 e 12) no Mailpit sem esperar 12 dias: "envelhece" o cadastro do escritório.
 //
 //   node tools/onboarding-preview.mjs <e-mail-do-administrador> <dia>      (dia: 0, 1, 3, 7 ou 12)
-//   make onboarding-preview EMAIL=demo@coleta.local DIA=7
+//   make onboarding-preview EMAIL=demo@temandei.local DIA=7
 //
 // Só para desenvolvimento: mexe na data de cadastro e no fim do teste do escritório, abre o horário de envio (0h às 23h) e apaga o
 // registro daquele dia para o agendador mandar de novo. O e-mail chega ao Mailpit (http://localhost:8025) em até ~45 s, e o

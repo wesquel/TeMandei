@@ -11,6 +11,6 @@ export class TranslatedTitleStrategy extends TitleStrategy {
 
   override updateTitle(snapshot: RouterStateSnapshot): void {
     const key = this.buildTitle(snapshot);
-    this.title.setTitle(key ? this.i18n.translate(key) : 'Coleta');
+    this.title.setTitle(key ? this.i18n.translate(key) : 'TeMandei');
   }
 }

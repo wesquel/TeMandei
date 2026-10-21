@@ -22,9 +22,9 @@ spring:
     properties:
       # Dominio do Message-ID. Sem isto o Jakarta Mail descobre o nome da maquina por consulta reversa de DNS a CADA e-mail, o que
       # em algumas redes leva ~20 s por mensagem. Em producao use o dominio de envio verificado.
-      mail.host: coleta.local
+      mail.host: temandei.local
       # Nome que a aplicacao se apresenta ao servidor SMTP (EHLO): tambem evita a consulta reversa de DNS (outros ~10 s por e-mail)
-      mail.smtp.localhost: coleta.local
+      mail.smtp.localhost: temandei.local
   messages:
     basename: messages
     encoding: UTF-8
@@ -48,7 +48,7 @@ coleta:
     office-url: http://localhost:4200
     client-url: http://localhost:4201
   mail:
-    from: "Coleta <nao-responda@coleta.local>"
+    from: "TeMandei <nao-responda@temandei.local>"
     # redirect-to: quando preenchido, todo e-mail vai para este endereco (trava para testar com SMTP real)
     # webhook-secret: segredo do retorno de bounce/reclamacao (POST /api/webhooks/email); vazio = rota desligada
   # requests.link-secret: segredo que deriva o token dos links dos clientes (minimo 32 caracteres); vem do ambiente, nunca do
@@ -76,7 +76,7 @@ coleta:
     session-max-age: 12h
     lockout-threshold: 5
     lockout-max: 30m
-    totp-issuer: Coleta
+    totp-issuer: TeMandei
 
 management:
   endpoints:

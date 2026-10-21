@@ -380,19 +380,19 @@ class NotificationEngine {
                 String link = urls.officeUrl().replaceAll("/$", "") + "/hoje";
                 EmailMessage summary = texts.summary(user.email(), user.nome(), shipment.dia(), counts[1], counts[2], counts[0],
                         link);
-                return summary == null ? null : summary.withSender(officeName + " (Coleta)", null);
+                return summary == null ? null : summary.withSender(officeName + " (TeMandei)", null);
             }
             case "CLIENTE_COMPLETOU": {
                 RequestStore.RequestRow request = requests.findRequest(office, shipment.solicitacaoId()).orElse(null);
                 return request == null ? null
                         : texts.completed(user.email(), user.nome(), request.clienteNome(), request.titulo(), requestLink(request.id()))
-                                .withSender(officeName + " (Coleta)", null);
+                                .withSender(officeName + " (TeMandei)", null);
             }
             case "AVISO_RETENCAO": {
                 RetentionStore.Due due = shipment.solicitacaoId() == null ? null : requestDue(office, shipment.solicitacaoId());
                 return due == null ? null
                         : texts.retentionWarning(user.email(), user.nome(), due.clienteNome(), due.titulo(), due.apagarEm(),
-                                retentionDays(office), requestLink(due.id())).withSender(officeName + " (Coleta)", null);
+                                retentionDays(office), requestLink(due.id())).withSender(officeName + " (TeMandei)", null);
             }
             case "AVISO_CANCELAMENTO": {
                 RetentionStore.Cancellation cancellation = retentionStore.cancellation(office).orElse(null);
@@ -402,7 +402,7 @@ class NotificationEngine {
                 String settings = urls.officeUrl().replaceAll("/$", "") + "/configuracoes";
                 boolean finalWarning = cancellation.exclusaoEm().isBefore(clock.instant().plus(java.time.Duration.ofDays(8)));
                 return texts.cancellation(user.email(), user.nome(), officeName, cancellation.exclusaoEm(), settings, finalWarning)
-                        .withSender(officeName + " (Coleta)", null);
+                        .withSender(officeName + " (TeMandei)", null);
             }
             case "ONBOARDING": {
                 Integer step = shipment.passo();
@@ -424,13 +424,13 @@ class NotificationEngine {
                 return texts.onboarding(step, user.email(), user.nome(),
                         new NoticeTexts.Onboarding(officeName, done, checklist.nextStep(), checklist.clients(), checklist.requests(),
                                 checklist.clientSends(), trial.isPresent() ? trial.getAsInt() : null, base + "/hoje",
-                                base + "/assinatura", base + "/minha-conta")).withSender(officeName + " (Coleta)", null);
+                                base + "/assinatura", base + "/minha-conta")).withSender(officeName + " (TeMandei)", null);
             }
             case "ALERTA_CONTADOR": {
                 RequestStore.RequestRow request = requests.findRequest(office, shipment.solicitacaoId()).orElse(null);
                 return request == null ? null
                         : texts.silentClient(user.email(), user.nome(), request.clienteNome(), request.titulo(), request.prazo(),
-                                requestLink(request.id())).withSender(officeName + " (Coleta)", null);
+                                requestLink(request.id())).withSender(officeName + " (TeMandei)", null);
             }
             default:
                 return null;

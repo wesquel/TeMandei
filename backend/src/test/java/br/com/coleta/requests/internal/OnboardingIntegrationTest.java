@@ -202,7 +202,7 @@ class OnboardingIntegrationTest extends PostgresTestBase {
         List<EmailMessage> mails = onboardingEmails(s);
         assertThat(mails).hasSize(1);
         EmailMessage welcome = mails.get(0);
-        assertThat(welcome.subject()).isEqualTo("Bem-vindo(a) ao Coleta: comece em 3 passos");
+        assertThat(welcome.subject()).isEqualTo("Bem-vindo(a) ao TeMandei: comece em 3 passos");
         assertThat(welcome.textBody()).contains("Olá, Ana Admin!").contains(s.office().officeName())
                 .contains(" [ ] Cadastrar o primeiro cliente, com um contato")
                 .contains(" [ ] Pedir os documentos").contains(" [ ] Acompanhar o envio")
@@ -242,7 +242,7 @@ class OnboardingIntegrationTest extends PostgresTestBase {
         clock.set(noonOfDay(s, 3));
         engine.processOffice(s.officeId());
         EmailMessage dayThree = onboardingEmails(s).getLast();
-        assertThat(dayThree.subject()).isEqualTo("Que tal cadastrar o primeiro cliente? O Coleta cobra por você");
+        assertThat(dayThree.subject()).isEqualTo("Que tal cadastrar o primeiro cliente? O TeMandei cobra por você");
         assertThat(dayThree.textBody()).contains("os lembretes seguem sozinhos por e-mail").contains("botão do WhatsApp");
     }
 
