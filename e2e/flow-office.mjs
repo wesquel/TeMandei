@@ -116,7 +116,7 @@ await admin.getByLabel('Etiquetas').fill('Simples');
 await admin.getByLabel('Etiquetas').press('Enter');
 await admin.getByLabel('Etiquetas').fill('Varejo');
 await admin.getByLabel('Etiquetas').press('Enter');
-await admin.getByRole('button', { name: 'Salvar', exact: true }).click();
+await admin.getByRole('button', { name: 'Criar cliente' }).click();
 await admin.getByText('Cliente criado. Agora adicione um contato.').waitFor();
 check('cliente criado leva para a edição com aviso', true);
 
@@ -146,11 +146,15 @@ await admin.getByLabel('E-mail').fill('joao@padaria.com');
 await admin.getByLabel('Telefone (WhatsApp)').fill('(11) 91234-5678');
 await admin.getByLabel('Avisar por').selectOption('WHATSAPP');
 await admin.getByRole('button', { name: 'Adicionar contato' }).click();
-await admin.waitForFunction(() => [...document.querySelectorAll('input[type="tel"]')].some((el) => el.value === '+5511912345678'));
-check('telefone é guardado em E.164', true);
+await admin.locator('.contact-card__lines').getByText('(11) 91234-5678', { exact: true }).waitFor();
+const clienteId = new URL(admin.url()).pathname.split('/').pop();
+const guardado = await admin.evaluate(async (id) => (await (await fetch(`/api/clientes/${id}`)).json()).contatos[0].telefone, clienteId);
+check('telefone é guardado em E.164 e aparece formatado no cartão', guardado === '+5511912345678');
 check('o primeiro contato vira o principal', (await admin.locator('.an-badge', { hasText: 'Principal' }).count()) === 1);
 await admin.getByRole('button', { name: 'Adicionar contato' }).click();
-await admin.getByText('Informe o e-mail ou o telefone do contato.').waitFor().catch(() => {});
+await admin.getByRole('button', { name: 'Adicionar contato' }).last().click();
+await admin.getByText('Informe o nome do contato.').waitFor();
+check('adicionar contato em branco mostra o erro de cada campo, sem ir ao servidor', true);
 await shot(admin, '12-cliente');
 
 // -------------------------------------------------------------------------------- importação
@@ -169,8 +173,12 @@ writeFileSync(
     'latin1',
   ),
 );
+// a etiqueta foi mexida e não salva de propósito: sair da tela pergunta antes (aqui a pergunta é aceita para seguir o fluxo)
+let perguntaDeSaida = '';
+admin.once('dialog', async (dialog) => { perguntaDeSaida = dialog.message(); await dialog.accept(); });
 await admin.getByRole('link', { name: 'Clientes', exact: true }).click();
 await admin.getByRole('link', { name: 'Importar planilha' }).click();
+check('sair do cliente com etiqueta alterada e não salva pergunta antes', perguntaDeSaida.length > 0);
 await admin.locator('#arquivo').setInputFiles(csvPath);
 await admin.getByRole('heading', { name: '2. Confira as colunas' }).waitFor();
 check('as colunas são reconhecidas pelo nome do cabeçalho (acentos e Windows-1252)',

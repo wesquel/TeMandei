@@ -36,6 +36,20 @@ Status: aceita
 - Trocar o e-mail pela tela manda o link ao **endereço novo** (`token_conta` do tipo `TROCAR_EMAIL`, com o e-mail novo guardado ao lado do
   hash) e só troca depois do clique; a senha atual é exigida e o endereço antigo é avisado.
 
+## Cliente e contatos
+
+- Na edição do cliente os contatos são **cartões**: resumo (quem é, e-mail, telefone formatado, por onde é avisado e os selos "Principal",
+  "E-mail devolveu" e "Não quer mensagens"), edição no próprio cartão e confirmação antes de remover. O formulário de contato novo só abre
+  quando a pessoa pede (ou quando o cliente ainda não tem nenhum).
+- **O contato principal é um botão de rádio** (`role=radiogroup`): marcar um desmarca o anterior na hora, antes da resposta do servidor,
+  e a tela volta atrás se o servidor recusar. A ordem dos cartões não muda ao trocar o principal.
+- Os campos de contato (`app-contact-fields`) têm erro por campo (e-mail com cara de errado, telefone sem DDD, contato sem e-mail nem
+  telefone, canal sem o dado que ele usa) e o canal acompanha o que foi preenchido. O mesmo formulário serve ao primeiro contato do
+  **cliente novo** (opcional, na mesma tela), a adicionar e a editar.
+- Os dados do cliente (nome e etiquetas) ficam num `app-section-card` com Salvar só quando algo mudou e aviso de alterações não salvas
+  (também em `/clientes/novo`). Arquivar saiu do meio da tela para uma seção recolhida no fim; cliente arquivado mostra um aviso com
+  "Restaurar". O atalho "Nova solicitação" já leva o cliente escolhido (`?cliente=`). Cobertura: `e2e/flow-clients.mjs` (39 verificações).
+
 ## Painel no celular (até 860 px)
 
 - O menu lateral vira uma **gaveta**: barra no topo (botão do menu, marca e iniciais) e o menu desliza da esquerda. Fechada, fica fora da

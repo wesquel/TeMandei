@@ -65,14 +65,14 @@ await admin.getByRole('heading', { name: /(Bom dia|Boa tarde|Boa noite), Ana./ }
 
 await admin.getByRole('link', { name: 'Clientes', exact: true }).click();
 await admin.getByRole('link', { name: 'Novo cliente' }).first().click();
+// o cliente já nasce com o primeiro contato (formulário único)
 await admin.getByLabel('Nome do cliente').fill('Padaria Pão Nosso');
-await admin.getByRole('button', { name: 'Salvar', exact: true }).click();
-await admin.getByText('Cliente criado. Agora adicione um contato.').waitFor();
 await admin.getByLabel('Nome do contato').fill('Sr. João');
 await admin.getByLabel('E-mail').fill('joao@padaria.com');
 await admin.getByLabel('Telefone (WhatsApp)').fill('(11) 91234-5678');
-await admin.getByRole('button', { name: 'Adicionar contato' }).click();
-await admin.waitForFunction(() => [...document.querySelectorAll('input[type="tel"]')].some((el) => el.value === '+5511912345678'));
+await admin.getByRole('button', { name: 'Criar cliente' }).click();
+await admin.getByText('Cliente criado com o contato.').waitFor();
+await admin.locator('.contact-card__lines').getByText('(11) 91234-5678', { exact: true }).waitFor();
 
 // ------------------------------------------------------------------ escritório: nova solicitação
 await admin.getByRole('link', { name: 'Solicitações', exact: true }).click();

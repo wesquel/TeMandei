@@ -509,3 +509,27 @@ app-item-row:last-child .item-row { border-bottom: 0; }
   /* aviso de e-mail não confirmado: menos alto */
   .verify-banner { font-size: 13px; line-height: 20px; padding: var(--space-3); gap: var(--space-2); }
 }
+
+/* ---------------------------------------------------------------- contatos do cliente */
+.contacts-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-1) var(--space-4); }
+.archived-banner { align-items: center; flex-wrap: wrap; gap: var(--space-3); }
+.archived-banner > span { flex: 1 1 260px; }
+.danger-details__body { padding-bottom: var(--space-2); }
+.contact-card { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4) var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); box-shadow: var(--shadow-sm); transition: border-color .15s ease; }
+.contact-card--principal { border-color: var(--success); }
+.contact-card--editing { border-color: var(--primary); }
+.contact-card__head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-2) var(--space-3); }
+.contact-card__who { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.contact-card__name { font: 500 16px/24px var(--font-sans); overflow-wrap: anywhere; }
+.contact-card__badges { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.contact-card__badges:empty { display: none; }
+.contact-card__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.contact-card__remove { color: var(--danger); }
+.contact-card__lines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 14px; line-height: 22px; color: var(--text-muted); }
+.contact-card__lines li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.contact-card__lines li > span:not(.contact-card__via) { overflow-wrap: anywhere; }
+.contact-card__preferred { color: var(--text); }
+.contact-card__via { font-size: 12px; line-height: 18px; padding: 0 var(--space-2); border-radius: var(--radius-full); background: var(--primary-soft); color: var(--primary-text); }
+.contact-card__radio { padding-top: var(--space-3); border-top: 1px solid var(--border); }
+.contact-fields { display: flex; flex-direction: column; gap: var(--space-4); }
+@media (max-width: 700px) { .contact-card { padding: var(--space-4); } .contact-card__actions { width: 100%; } .contact-card__actions .an-btn { flex: 1 1 auto; } }

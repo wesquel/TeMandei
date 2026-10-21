@@ -98,6 +98,7 @@ export const routes: Routes = [
       {
         path: 'clientes/novo',
         loadComponent: () => import('./pages/client-form-page').then((m) => m.ClientFormPage),
+        canDeactivate: [semAlteracoesPerdidas],
         title: 'titulos.clienteNovo',
       },
       {
@@ -108,6 +109,7 @@ export const routes: Routes = [
       {
         path: 'clientes/:id',
         loadComponent: () => import('./pages/client-form-page').then((m) => m.ClientFormPage),
+        canDeactivate: [semAlteracoesPerdidas],
         title: 'titulos.cliente',
       },
       {

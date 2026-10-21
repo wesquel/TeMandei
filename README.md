@@ -273,7 +273,7 @@ para o Angular. Em Network, nenhuma requisição vai a domínio externo (as font
 
 ```
 make check      # backend (mais de 350 testes: arquitetura, TOTP, RLS, clientes, modelos, solicitações, armazenamento e
-                # limite de requisições; sobe um Postgres em contêiner, então precisa do Docker) + 48 testes de componente
+                # limite de requisições; sobe um Postgres em contêiner, então precisa do Docker) + 64 testes de componente
                 # do painel (Vitest, `make front-test`) + build de produção dos dois frontends
 make e2e        # doze fluxos no navegador (conta e 2FA, painel, editor de modelos, solicitações com a página do cliente e
                 # revisão, lembretes e recorrências, ZIP/retenção/configurações, assinatura/simulador/operador/legal, landing,

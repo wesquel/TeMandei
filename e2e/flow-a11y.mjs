@@ -112,6 +112,11 @@ await visit(admin, BASE, '/hoje', 'início', (p) => p.locator('h1').waitFor());
 await visit(admin, BASE, '/clientes', 'clientes', (p) => p.locator('table tbody tr').first().waitFor());
 await visit(admin, BASE, '/clientes/novo', 'novo cliente', (p) => p.locator('h1').waitFor());
 await visit(admin, BASE, '/clientes/importar', 'importar clientes', (p) => p.locator('h1').waitFor());
+await visit(admin, BASE, `/clientes/${client.body.id}`, 'cliente com contatos (um em edição)', async (p) => {
+  await p.locator('app-contact-card').first().waitFor();
+  await p.getByRole('button', { name: 'Editar' }).first().click();
+  await p.locator('app-contact-fields').waitFor();
+});
 await visit(admin, BASE, '/solicitacoes', 'solicitações', (p) => p.locator('table tbody tr').first().waitFor());
 await visit(admin, BASE, '/solicitacoes/nova', 'nova solicitação', (p) => p.locator('#cliente').waitFor());
 await visit(admin, BASE, `/solicitacoes/${request.body.solicitacao.id}`, 'solicitação aberta', (p) => p.locator('h1').waitFor());
