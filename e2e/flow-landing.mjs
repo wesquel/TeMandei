@@ -42,6 +42,21 @@ check('a ação principal leva ao formulário', (await desktop.getByRole('link',
 const headings = await desktop.getByRole('heading', { level: 2 }).allInnerTexts();
 check('as seções contam a história (problema, passos, o que muda, conta, segurança, preço, perguntas, lista)', headings.length === 8, `${headings.length} títulos`);
 await shot(desktop, '40-landing');
+check('os cards de funcionalidades dizem a verdade: tudo "Disponível" e nada "Chegando"',
+  (await desktop.locator('#o-que-muda .an-badge', { hasText: 'Disponível' }).count()) === 6 && (await desktop.getByText('Chegando').count()) === 0);
+check('nenhum texto da página promete "a caminho" para o que já existe', !(await desktop.locator('body').innerText()).includes('estão a caminho'));
+const scrollY = () => desktop.evaluate(() => Math.round(window.scrollY));
+const untilTop = async () => { for (let i = 0; i < 40; i++) { if ((await scrollY()) === 0) return true; await desktop.waitForTimeout(100); } return false; };
+await desktop.locator('footer').scrollIntoViewIfNeeded();
+await desktop.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+await desktop.waitForTimeout(700);
+check('a página está no fim antes de voltar ao topo', (await scrollY()) > 3000);
+await desktop.getByRole('link', { name: 'Voltar ao topo', exact: true }).click();
+check('"Voltar ao topo" no rodapé leva ao topo de verdade (scrollY = 0)', await untilTop(), `scrollY=${await scrollY()}`);
+await desktop.evaluate(() => window.scrollTo({ top: 2500, behavior: 'instant' }));
+await desktop.waitForTimeout(300);
+await desktop.getByRole('link', { name: 'Coleta, voltar ao topo' }).click();
+check('a marca no cabeçalho também volta ao topo de verdade', await untilTop(), `scrollY=${await scrollY()}`);
 
 // calculadora: 80 x (3 x 5 + 10) / 60 = 33 h; 200 clientes = 83 h
 check('a calculadora parte do exemplo de 33 horas por mês', (await desktop.locator('#calc-horas').innerText()).startsWith('33'));

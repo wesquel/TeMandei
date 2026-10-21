@@ -28,7 +28,10 @@
   <body>
     <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
 
-    <header class="site-header" id="topo">
+    <!-- O alvo do "voltar ao topo" é este ponto, no início do documento. Se fosse o cabeçalho (que é fixo), o navegador o encontraria
+         já preso no alto da janela e quase não rolaria. -->
+    <div id="topo"></div>
+    <header class="site-header">
       <div class="container site-header__bar">
         <a class="brand" href="#topo" aria-label="Coleta, voltar ao topo"><img class="brand__mark" src="icon.svg" alt="" width="32" height="32" />Coleta</a>
         <nav class="site-nav" aria-label="Seções da página">
@@ -203,7 +206,7 @@
           <header class="section__head">
             <p class="eyebrow">O que muda no seu dia</p>
             <h2 id="muda-titulo">Menos conversa, mais certeza do que chegou.</h2>
-            <p class="section__lead">O que já funciona hoje está marcado como disponível. O resto está a caminho, na ordem em que os fundadores pedirem.</p>
+            <p class="section__lead">Tudo isto já funciona hoje. O que vem depois, como o envio automático pelo WhatsApp, entra na ordem em que os fundadores pedirem.</p>
           </header>
           <div class="grid grid--3 reveal-group">
             <article class="an-card card--feature reveal">
@@ -227,14 +230,14 @@
               <p>O que vence hoje, o que atrasou e o que está pronto para revisar. Aceite ou peça correção em um clique.</p>
             </article>
             <article class="an-card card--feature reveal">
-              <span class="an-badge an-badge-warning">Chegando</span>
+              <span class="an-badge an-badge-success">Disponível</span>
               <h3><i data-icon="send" data-size="20"></i>Lembretes que cobram sozinhos</h3>
-              <p>Só o que falta, no tom do seu escritório, por e-mail e com WhatsApp pronto. Para quando o cliente completar.</p>
+              <p>Só o que falta, por e-mail, em dia útil e no horário do seu escritório. Param sozinhos quando o cliente conclui. O WhatsApp sai pronto, com um clique.</p>
             </article>
             <article class="an-card card--feature reveal">
-              <span class="an-badge an-badge-warning">Chegando</span>
+              <span class="an-badge an-badge-success">Disponível</span>
               <h3><i data-icon="folder_open" data-size="20"></i>Pacote em ZIP e protocolo</h3>
-              <p>Baixe tudo organizado por cliente e mês, e entregue ao cliente um comprovante do que foi recebido.</p>
+              <p>Baixe tudo de uma vez, com nomes padronizados, e entregue ao cliente um protocolo em PDF do que foi recebido.</p>
             </article>
           </div>
         </div>
@@ -394,7 +397,7 @@
             </details>
             <details>
               <summary>E o WhatsApp, é automático?</summary>
-              <p>Por enquanto é de um clique: o sistema deixa a mensagem pronta e abre o WhatsApp para você enviar. Os lembretes automáticos saem por e-mail, e estão a caminho.</p>
+              <p>Por enquanto é de um clique: o sistema deixa a mensagem pronta e abre o WhatsApp para você enviar. Os lembretes automáticos saem por e-mail. O envio automático pelo WhatsApp fica para depois, na ordem em que os fundadores pedirem.</p>
             </details>
             <details>
               <summary>E se alguém enviar um arquivo com vírus?</summary>
