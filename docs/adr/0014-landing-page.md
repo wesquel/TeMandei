@@ -14,7 +14,7 @@ A landing page é a peça de validação da seção 18 da análise: promessa, co
   confere que nenhuma requisição sai do próprio domínio.
 - **Honestidade sobre o produto:** cada recurso aparece como "Disponível" ou "Chegando". A calculadora usa só os números
   que a pessoa informa e diz que o TeMandei não promete eliminar o tempo gasto. Os números da análise (estimativas) não
-  aparecem como fatos. A oferta é a do Plano Fundador da seção 6.1: 20 vagas, 60 dias grátis, R$ 49 por mês para sempre.
+  aparecem como fatos. A oferta é a do Plano Fundador da seção 6.1: 5 vagas, 30 dias grátis, R$ 49 por mês garantido por 12 meses (não "para sempre": o preço depois disso muda com 60 dias de aviso, mantendo desconto de fundador sobre a tabela).
 - **Lista de espera:** `POST /api/public/lista-de-espera` grava em `lista_espera` (V8). A tabela não pertence a nenhum
   escritório (sem RLS) e o papel da aplicação só consegue **inserir**; quem lê é o papel de sistema (`make leads`). Resposta
   idêntica para e-mail novo e repetido (não revela quem já se inscreveu), campo escondido para barrar robôs, consentimento
