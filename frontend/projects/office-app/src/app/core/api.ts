@@ -865,6 +865,8 @@ export interface Assinatura {
   planos: Plano[];
   eventos: { tipo: string; ocorridoEm: string; resultado: string }[];
   temGateway: boolean;
+  /** Entrou por um código de fundador (teste grátis mais longo). */
+  fundador: boolean;
 }
 
 @Injectable({ providedIn: 'root' })

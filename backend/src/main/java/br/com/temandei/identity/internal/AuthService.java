@@ -10,9 +10,12 @@ import java.util.UUID;
 import java.util.function.Supplier;
 
 import br.com.temandei.identity.AuthenticatedUser;
+import br.com.temandei.identity.FounderCodes;
 import br.com.temandei.identity.Papel;
 import br.com.temandei.shared.tenant.TenantContext;
+import br.com.temandei.shared.web.ApiException;
 
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -33,10 +36,13 @@ class AuthService {
     private final Clock clock;
     private final IdentityProperties properties;
     private final org.springframework.context.ApplicationEventPublisher events;
+    private final ObjectProvider<FounderCodes> founders;
 
     AuthService(UserStore store, PasswordHasher hasher, SecretCipher cipher, PlatformTransactionManager txManager,
-                Clock clock, IdentityProperties properties, org.springframework.context.ApplicationEventPublisher events) {
+                Clock clock, IdentityProperties properties, org.springframework.context.ApplicationEventPublisher events,
+                ObjectProvider<FounderCodes> founders) {
         this.events = events;
+        this.founders = founders;
         this.store = store;
         this.hasher = hasher;
         this.cipher = cipher;
@@ -59,7 +65,16 @@ class AuthService {
 
     // ---------------------------------------------------------------- cadastro
 
-    Outcome register(String officeName, String name, String email, String password) {
+    /** @param founderCode codigo de fundador (opcional): se vier, precisa ser valido e estar livre, senao o cadastro nem comeca */
+    Outcome register(String officeName, String name, String email, String password, String founderCode) {
+        String code = founderCode == null ? "" : founderCode.trim();
+        if (!code.isEmpty()) {
+            FounderCodes policy = founders.getIfAvailable();
+            if (policy == null) {
+                throw ApiException.badRequest("CODIGO_FUNDADOR_INVALIDO", "Este código de fundador não é válido ou já foi usado.");
+            }
+            policy.check(code);
+        }
         String normalizedEmail = normalize(email);
         PasswordPolicy.check(password, normalizedEmail).ifPresent(message -> {
             throw new WeakPasswordException(message);
@@ -78,7 +93,7 @@ class AuthService {
                 return new Outcome(new AuthenticatedUser(userId, officeId, name.trim(), normalizedEmail, Papel.ADMIN),
                         AuthStage.FULL);
             }));
-            events.publishEvent(new br.com.temandei.identity.OfficeEvents.OfficeCreated(officeId)); // a cobranca abre o trial
+            events.publishEvent(new br.com.temandei.identity.OfficeEvents.OfficeCreated(officeId, code.isEmpty() ? null : code)); // a cobranca abre o trial
             return outcome;
         } catch (DuplicateKeyException e) {
             throw new EmailAlreadyRegisteredException();

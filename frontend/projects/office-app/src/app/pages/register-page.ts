@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { ApiError } from '../core/api-error';
 import { PasswordInput } from '../shared/password-input';
@@ -8,7 +8,7 @@ import { AuthService } from '../core/auth.service';
 import { AuthBrand, AuthPoints } from '../shared/auth-layout';
 import { Icon } from '@design/icon';
 
-type Campo = 'nomeEscritorio' | 'nome' | 'email' | 'senha';
+type Campo = 'nomeEscritorio' | 'nome' | 'email' | 'senha' | 'codigoFundador';
 
 @Component({
   selector: 'app-register-page',
@@ -65,6 +65,20 @@ type Campo = 'nomeEscritorio' | 'nome' | 'email' | 'senha';
           }
         </div>
 
+        @if (mostrarCodigo()) {
+          <div class="an-field" [class.an-field-error]="invalido('codigoFundador')">
+            <label class="an-field-label" for="codigoFundador">{{ 'auth.cadastro.codigoFundador' | transloco }}</label>
+            <span class="an-field-hint">{{ 'auth.cadastro.codigoFundadorDica' | transloco }}</span>
+            <input id="codigoFundador" class="an-input" type="text" formControlName="codigoFundador" autocomplete="off"
+                   autocapitalize="characters" spellcheck="false" maxlength="60" />
+            @if (invalido('codigoFundador')) {
+              <span class="an-field-hint an-field-hint-error" role="alert">{{ mensagem('codigoFundador', 'auth.cadastro.codigoFundadorInvalido') }}</span>
+            }
+          </div>
+        } @else {
+          <button class="link-btn" type="button" id="tenho-codigo" (click)="mostrarCodigo.set(true)">{{ 'auth.cadastro.tenhoCodigo' | transloco }}</button>
+        }
+
         <button class="an-btn an-btn-md an-btn-primary an-btn-block" type="submit" [disabled]="enviando()">
           {{ (enviando() ? 'auth.cadastro.criando' : 'auth.cadastro.criar') | transloco }}
         </button>
@@ -82,12 +96,18 @@ export class RegisterPage {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly i18n = inject(TranslocoService);
+  private readonly route = inject(ActivatedRoute);
+
+  /** O convite de fundador chega como `/cadastrar?fundador=CODIGO`: o campo já abre preenchido. */
+  private readonly codigoDoLink = this.route.snapshot.queryParamMap.get('fundador') ?? '';
+  protected readonly mostrarCodigo = signal(this.codigoDoLink !== '');
 
   protected readonly form = inject(NonNullableFormBuilder).group({
     nomeEscritorio: ['', [Validators.required, Validators.maxLength(120)]],
     nome: ['', [Validators.required, Validators.maxLength(120)]],
     email: ['', [Validators.required, Validators.email]],
     senha: ['', [Validators.required, Validators.minLength(10), Validators.maxLength(128)]],
+    codigoFundador: [this.codigoDoLink.slice(0, 60), [Validators.maxLength(60)]],
   });
   protected readonly erro = signal('');
   protected readonly enviando = signal(false);
@@ -113,12 +133,16 @@ export class RegisterPage {
     this.errosDoServidor.set({});
     this.enviando.set(true);
     try {
-      await this.auth.register(this.form.getRawValue());
+      const { codigoFundador, ...dados } = this.form.getRawValue();
+      await this.auth.register(this.mostrarCodigo() && codigoFundador.trim() ? { ...dados, codigoFundador: codigoFundador.trim() } : dados);
       await this.router.navigateByUrl(this.auth.homeUrl());
     } catch (error) {
       const apiError = error as ApiError;
       if (apiError.code === 'SENHA_FRACA') {
         this.errosDoServidor.set({ senha: apiError.detail });
+      } else if (apiError.code === 'CODIGO_FUNDADOR_INVALIDO') {
+        this.mostrarCodigo.set(true);
+        this.errosDoServidor.set({ codigoFundador: apiError.detail });
       } else if (apiError.code === 'EMAIL_JA_CADASTRADO') {
         this.errosDoServidor.set({ email: apiError.detail });
       } else if (apiError.code === 'DADOS_INVALIDOS') {

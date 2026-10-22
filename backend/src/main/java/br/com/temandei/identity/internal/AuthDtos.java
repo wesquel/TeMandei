@@ -18,7 +18,8 @@ record RegisterRequest(
         @Size(max = 200, message = "O e-mail é longo demais.")
         String email,
         @NotBlank(message = "Informe a senha.") @Size(max = 128, message = "A senha pode ter no máximo 128 caracteres.")
-        String senha) {
+        String senha,
+        @Size(max = 60, message = "O código de fundador é longo demais.") String codigoFundador) {
 }
 
 record LoginRequest(

@@ -59,6 +59,8 @@ temandei:
   # billing.gateway: fake (padrao na Fase A) ou, na Fase B, asaas
   # billing.fake.enabled: liga a tela de simulacao do gateway (/api/simulacao/gateway); NUNCA em producao
   # operator.token: token do painel do operador (/api/operador); vazio = painel desligado
+  # billing.trial-days / billing.founder-trial-days: dias de teste gratis (14 para quem entra pelo cadastro comum, 30 para fundadores)
+  # billing.founder-codes: codigos de fundador separados por virgula, UM por escritorio (vazio = sem fundadores); gere codigos longos e aleatorios
   # operator.email: quem recebe o aviso de cada pessoa nova na lista de espera da landing; vazio = sem aviso
   scheduler:
     enabled: true             # lembretes, avisos ao escritorio e recorrencia; a trava entre instancias e o ShedLock

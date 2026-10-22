@@ -39,7 +39,7 @@ class AuthController {
     @PostMapping("/register")
     ResponseEntity<SessionResponse> register(@Valid @RequestBody RegisterRequest body, HttpServletRequest request,
                                              HttpServletResponse response) {
-        AuthService.Outcome outcome = auth.register(body.nomeEscritorio(), body.nome(), body.email(), body.senha());
+        AuthService.Outcome outcome = auth.register(body.nomeEscritorio(), body.nome(), body.email(), body.senha(), body.codigoFundador());
         sessions.establish(request, response, outcome.user(), outcome.stage());
         // o link de confirmacao vai para o e-mail digitado; ate la, os avisos da plataforma nao saem para ele
         accounts.sendVerification(outcome.user().escritorioId(), outcome.user().userId(), outcome.user().email(), outcome.user().nome());

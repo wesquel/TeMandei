@@ -99,7 +99,11 @@
       "criar": "Criar conta",
       "criando": "Criando…",
       "jaTemConta": "Já tem conta?",
-      "entrar": "Entrar"
+      "entrar": "Entrar",
+      "tenhoCodigo": "Tenho um código de fundador",
+      "codigoFundador": "Código de fundador",
+      "codigoFundadorDica": "Quem recebeu um convite de fundador ganha 30 dias de teste grátis (os demais têm 14).",
+      "codigoFundadorInvalido": "Este código de fundador não é válido ou já foi usado."
     },
     "verificacao": {
       "titulo": "Verificação em duas etapas",
@@ -1008,7 +1012,8 @@
     },
     "cancelarTitulo": "Cancelar a assinatura",
     "cancelarTexto": "O cancelamento é feito em Configurações e cancela também o escritório: você tem 30 dias para exportar tudo e depois os dados são apagados.",
-    "irParaConfiguracoes": "Ir para Configurações"
+    "irParaConfiguracoes": "Ir para Configurações",
+    "fundador": "Fundador"
   },
   "simulacao": {
     "titulo": "Simulador de cobrança",

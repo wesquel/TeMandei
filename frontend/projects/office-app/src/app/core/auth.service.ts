@@ -45,6 +45,8 @@ export interface RegisterData {
   nome: string;
   email: string;
   senha: string;
+  /** Código de fundador (opcional): dá o teste grátis mais longo. */
+  codigoFundador?: string;
 }
 
 const HOME_BY_STATUS: Record<AuthStatus, string> = {

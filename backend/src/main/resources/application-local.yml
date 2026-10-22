@@ -19,6 +19,9 @@ temandei:
     password: system_dev
   billing:
     webhook-secret: segredo-local-do-webhook-do-gateway-0123456789
+    # Codigo de fundador SO para desenvolvimento (uso unico por escritorio: depois de usado, so apos `make reset-db`). Em producao, os codigos
+    # vem de TEMANDEI_BILLING_FOUNDER_CODES, um por pessoa, longos e aleatorios.
+    founder-codes: FUNDADOR-LOCAL
     fake:
       enabled: true        # tela de simulacao do gateway (so desenvolvimento)
       auto-deliver: true   # o job entrega sozinho a fila do gateway de mentira

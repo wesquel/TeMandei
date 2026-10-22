@@ -7,7 +7,7 @@ Status: aceita (implementa o ADR 0007: primeiro o `FakeGateway`, o Asaas só na 
 - `plano` (tabela, não código): Essencial (50 clientes ativos, 2 usuários, 5 GB, R$ 49), Profissional (150, 5, 20 GB, R$ 99) e
   Escritório (400, 15, 60 GB, R$ 199). **Valores provisórios de partida**; mudar é uma linha na tabela.
 - `assinatura` (uma por escritório, com RLS): `TRIAL` → `ATIVA` ⇄ `ATRASADA` → `CANCELADA`. O cadastro abre o trial de **14 dias, sem
-  cartão** (evento `OfficeCreated`) e cria a assinatura no gateway; se o gateway falhar na hora, um job cria depois.
+  cartão** (30 dias para fundadores, ver ADR 0030; evento `OfficeCreated`) e cria a assinatura no gateway; se o gateway falhar na hora, um job cria depois.
 - Acesso: `TRIAL` e `ATIVA` podem criar coisas; **`ATRASADA` e `CANCELADA` só leem e exportam** (não criam solicitações, os lembretes,
   o resumo e as recorrências param). O **cliente final nunca é punido**: ele continua enviando o que já foi pedido; só o limite de
   armazenamento do plano pode barrá-lo. Pagou, volta na hora.

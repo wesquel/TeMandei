@@ -52,6 +52,20 @@ async function api(method, path, body) {
 
 // ------------------------------------------------------------------ cadastro e teste grátis
 await admin.goto(BASE + '/cadastrar');
+await admin.getByLabel('Nome do escritório').waitFor();
+// código de fundador: o campo fica recolhido, o link ?fundador= já o abre preenchido e um código desconhecido recusa o cadastro
+check('o cadastro comum não mostra o campo de código de fundador, só o atalho', (await admin.getByLabel('Código de fundador').count()) === 0 && (await admin.getByRole('button', { name: 'Tenho um código de fundador' }).count()) === 1);
+const convite = await admin.context().newPage();
+await convite.goto(`${BASE}/cadastrar?fundador=codigo-que-nao-existe`);
+check('o link de convite abre o campo já preenchido', (await convite.getByLabel('Código de fundador').inputValue()) === 'codigo-que-nao-existe');
+await convite.getByLabel('Nome do escritório').fill('Escritório Recusado');
+await convite.getByLabel('Seu nome').fill('Recusado');
+await convite.getByLabel('E-mail').fill(`recusado-${stamp}@teste.com`);
+await convite.getByLabel('Senha', { exact: true }).fill(password);
+await convite.getByRole('button', { name: 'Criar conta' }).click();
+await convite.getByText('Este código de fundador não é válido ou já foi usado.').first().waitFor();
+check('um código de fundador inválido recusa o cadastro com aviso no campo', /cadastrar/.test(convite.url()));
+await convite.close();
 await admin.getByLabel('Nome do escritório').fill('Escritório Cobrança');
 await admin.getByLabel('Seu nome').fill('Bia Cobrança');
 await admin.getByLabel('E-mail').fill(adminEmail);

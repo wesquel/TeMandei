@@ -30,7 +30,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Service
 class SubscriptionService {
 
-    static final int TRIAL_DAYS = 14;
     static final String DEFAULT_PLAN = "ESSENCIAL";
     private static final Logger LOG = LoggerFactory.getLogger(SubscriptionService.class);
     private static final ZoneId FALLBACK_ZONE = ZoneId.of("America/Sao_Paulo");
@@ -50,7 +49,7 @@ class SubscriptionService {
 
     record SubscriptionView(String status, boolean liberada, PlanView plano, Instant trialAte, Long diasDeTrial,
                             Instant proximoVencimento, Usage uso, List<PlanView> planos, List<EventView> eventos,
-                            boolean temGateway) {
+                            boolean temGateway, boolean fundador) {
     }
 
     private final BillingStore store;
@@ -58,9 +57,17 @@ class SubscriptionService {
     private final PaymentGateway gateway;
     private final TransactionTemplate tx;
     private final Clock clock;
+    private final FounderService founders;
+    private final int trialDays;
+    private final int founderTrialDays;
 
     SubscriptionService(BillingStore store, GatewayStore gatewayStore, PaymentGateway gateway,
-                        PlatformTransactionManager txManager, Clock clock) {
+                        PlatformTransactionManager txManager, Clock clock, FounderService founders,
+                        @org.springframework.beans.factory.annotation.Value("${temandei.billing.trial-days:14}") int trialDays,
+                        @org.springframework.beans.factory.annotation.Value("${temandei.billing.founder-trial-days:30}") int founderTrialDays) {
+        this.founders = founders;
+        this.trialDays = trialDays;
+        this.founderTrialDays = founderTrialDays;
         this.store = store;
         this.gatewayStore = gatewayStore;
         this.gateway = gateway;
@@ -70,12 +77,20 @@ class SubscriptionService {
 
     // ------------------------------------------------------------------------------------ cadastro
 
-    /** Escritorio novo: abre o trial de 14 dias (sem cartao) e tenta ja criar a assinatura no gateway. */
+    /**
+     * Escritorio novo: abre o trial (sem cartao) e tenta ja criar a assinatura no gateway. O trial e de 14 dias, ou de 30 se o cadastro
+     * veio com um codigo de fundador valido (que fica gravado como usado por este escritorio).
+     */
     @EventListener
     void on(OfficeEvents.OfficeCreated event) {
         Instant now = clock.instant();
+        boolean founder = event.founderCode() != null && founders.reserve(event.founderCode(), event.officeId());
+        int days = founder ? founderTrialDays : trialDays;
         TenantContext.runAs(br.com.temandei.shared.tenant.EscritorioId.of(event.officeId()), () -> tx.executeWithoutResult(
-                status -> store.insertSubscription(UUID.randomUUID(), event.officeId(), DEFAULT_PLAN, now.plus(Duration.ofDays(TRIAL_DAYS)), now)));
+                status -> store.insertSubscription(UUID.randomUUID(), event.officeId(), DEFAULT_PLAN, now.plus(Duration.ofDays(days)), now)));
+        if (founder) {
+            LOG.info("Escritorio fundador cadastrado: trial de {} dias", days);
+        }
         try {
             gatewayStore.findByOffice(event.officeId()).ifPresent(this::createInGateway);
         } catch (RuntimeException e) {
@@ -115,7 +130,7 @@ class SubscriptionService {
         String[] customer = gatewayStore.customerOf(sub.escritorioId()).orElseThrow();
         long remaining = sub.trialAte() == null ? 0 : daysLeft(clock.instant(), sub.trialAte());
         PaymentGateway.SubscriptionRef ref = gateway.createSubscription(new PaymentGateway.NewSubscription(customer[0], customer[1], null,
-                sub.planoCodigo(), (int) Math.min(TRIAL_DAYS, remaining)));
+                sub.planoCodigo(), (int) Math.min(store.isFounder(sub.escritorioId()) ? founderTrialDays : trialDays, remaining)));
         gatewayStore.setGateway(sub.id(), ref.subscriptionId(), ref.customerId());
     }
 
@@ -138,7 +153,7 @@ class SubscriptionService {
             return new SubscriptionView(sub.status(), SubscriptionRules.writable(sub.status()), planView(plan), sub.trialAte(), trialDays,
                     sub.proximoVencimento(), usage, store.plans().stream().map(SubscriptionService::planView).toList(),
                     store.events(office, 15).stream().map(e -> new EventView(e.tipo(), e.ocorridoEm(), e.resultado())).toList(),
-                    sub.gatewayId() != null);
+                    sub.gatewayId() != null, store.isFounder(office));
         }));
     }
 

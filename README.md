@@ -189,7 +189,7 @@ Para ver a sequência andando sem esperar dias, rode o teste com relógio aceler
 
 ### 2g. Percorrer assinatura, simulador e painel do operador (semana 7)
 
-1. **Assinatura** (menu): todo escritório novo começa em **teste grátis de 14 dias, sem cartão**, no plano Essencial. A tela mostra o
+1. **Assinatura** (menu): todo escritório novo começa em **teste grátis de 14 dias, sem cartão** (30 dias para quem se cadastra com um código de fundador), no plano Essencial. A tela mostra o
    plano, o **uso** ("1 de 2 usuários", "0 de 50 clientes", armazenamento), os três planos para trocar e o histórico. Aviso por e-mail
    a 80% e a 100% do limite; 10% de folga e depois só se barra **cliente novo no mês**, mais um usuário ou mais armazenamento.
 2. **Simulador de cobrança** (botão na tela de Assinatura, só em desenvolvimento): gera **pagamento confirmado, recusado, em atraso,

@@ -15,8 +15,16 @@ public final class OfficeEvents {
     public record RetentionChanged(UUID officeId) {
     }
 
-    /** Escritorio recem-criado: a cobranca abre o trial de 14 dias. */
-    public record OfficeCreated(UUID officeId) {
+    /**
+     * Escritorio recem-criado: a cobranca abre o trial (14 dias; 30 se veio com um codigo de fundador valido).
+     *
+     * @param founderCode o codigo informado no cadastro (ja conferido), ou nulo
+     */
+    public record OfficeCreated(UUID officeId, String founderCode) {
+
+        public OfficeCreated(UUID officeId) {
+            this(officeId, null);
+        }
     }
 
     /** O administrador pediu o cancelamento: os administradores recebem o aviso dos 30 dias para exportar. */

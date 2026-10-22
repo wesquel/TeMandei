@@ -80,6 +80,21 @@ class BillingStore {
                 .param("agora", utc(now)).update();
     }
 
+    /** Este escritorio entrou por um codigo de fundador? (A tabela e global; sempre se filtra pelo escritorio.) */
+    boolean isFounder(UUID office) {
+        return jdbc.sql("select exists (select 1 from fundador where escritorio_fundador_id = :e)").param("e", office)
+                .query(Boolean.class).single();
+    }
+
+    boolean founderCodeUsed(String code) {
+        return jdbc.sql("select exists (select 1 from fundador where codigo = :c)").param("c", code).query(Boolean.class).single();
+    }
+
+    boolean reserveFounder(String code, UUID office) {
+        return jdbc.sql("insert into fundador (codigo, escritorio_fundador_id) values (:c, :e) on conflict do nothing")
+                .param("c", code).param("e", office).update() == 1;
+    }
+
     void setGateway(UUID office, String gatewayId, String customerId) {
         jdbc.sql("""
                         update assinatura set gateway_assinatura_id = :g, gateway_cliente_id = :c, atualizado_em = now()

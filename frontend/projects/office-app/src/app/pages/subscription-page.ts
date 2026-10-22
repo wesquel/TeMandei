@@ -62,7 +62,12 @@ type Recurso = 'clientes' | 'usuarios' | 'armazenamento';
         <div class="an-card stack">
           <div class="card-title">
             <h2>{{ 'assinatura.situacao' | transloco }}</h2>
-            <span [class]="'an-badge an-badge-dotted ' + classeStatus(s.status)">{{ 'assinatura.status.' + s.status | transloco }}</span>
+            <span class="badge-list">
+              @if (s.fundador) {
+                <span class="an-badge an-badge-info" data-fundador>{{ 'assinatura.fundador' | transloco }}</span>
+              }
+              <span [class]="'an-badge an-badge-dotted ' + classeStatus(s.status)">{{ 'assinatura.status.' + s.status | transloco }}</span>
+            </span>
           </div>
           <p>
             {{ 'assinatura.planoAtual' | transloco: { plano: s.plano.nome } }}
