@@ -61,6 +61,7 @@ await admin.getByLabel('Nome do escritório').fill('Escritório Modelos');
 await admin.getByLabel('Seu nome').fill('Marina Modelos');
 await admin.getByLabel('E-mail').fill(adminEmail);
 await admin.getByLabel('Senha', { exact: true }).fill(password);
+await admin.getByLabel('Confirme a senha').fill(password);
 await admin.getByRole('button', { name: 'Criar conta' }).click();
 await admin.getByRole('heading', { name: /(Bom dia|Boa tarde|Boa noite), Marina./ }).waitFor();
 

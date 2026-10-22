@@ -50,6 +50,7 @@ await admin.getByLabel('Nome do escritório').fill('Escritório Jornada');
 await admin.getByLabel('Seu nome').fill('Jô Jornada');
 await admin.getByLabel('E-mail').fill(email);
 await admin.getByLabel('Senha', { exact: true }).fill(password);
+await admin.getByLabel('Confirme a senha').fill(password);
 await admin.getByRole('button', { name: 'Criar conta' }).click();
 await admin.getByRole('heading', { name: /(Bom dia|Boa tarde|Boa noite), Jô./ }).waitFor();
 

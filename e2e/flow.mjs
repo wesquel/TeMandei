@@ -69,6 +69,7 @@ await page.getByLabel('Nome do escritório').fill('Escritório Silva');
 await page.getByLabel('Seu nome').fill('Ana Silva');
 await page.getByLabel('E-mail').fill(email);
 await page.getByLabel('Senha', { exact: true }).fill('1234567890');
+await page.getByLabel('Confirme a senha').fill('1234567890');
 await page.getByRole('button', { name: 'Criar conta' }).click();
 await page.getByText('Essa senha é muito comum').waitFor();
 check('senha comum é rejeitada com mensagem em português', true);
@@ -77,8 +78,8 @@ await shot('02-cadastro-erro');
 // o "olho" mostra e esconde a senha digitada, sem perder o texto
 const senhaInput = page.locator('#senha');
 check('a senha começa escondida e o botão do "olho" diz que pode mostrar',
-  (await senhaInput.getAttribute('type')) === 'password' && (await page.getByRole('button', { name: 'Mostrar senha' }).getAttribute('aria-pressed')) === 'false');
-await page.getByRole('button', { name: 'Mostrar senha' }).click();
+  (await senhaInput.getAttribute('type')) === 'password' && (await page.getByRole('button', { name: 'Mostrar senha' }).first().getAttribute('aria-pressed')) === 'false');
+await page.getByRole('button', { name: 'Mostrar senha' }).first().click();
 await page.locator('#senha[type="text"]').waitFor();
 check('o olho mostra a senha digitada e o botão passa a dizer "Ocultar senha"',
   (await senhaInput.inputValue()) === '1234567890' && (await page.getByRole('button', { name: 'Ocultar senha' }).getAttribute('aria-pressed')) === 'true');
@@ -88,6 +89,7 @@ check('clicar de novo esconde a senha', true);
 
 // 3. Cadastro correto entra direto: o 2FA é opcional
 await page.getByLabel('Senha', { exact: true }).fill(password);
+await page.getByLabel('Confirme a senha').fill(password);
 await page.getByRole('button', { name: 'Criar conta' }).click();
 await page.getByRole('heading', { name: /(Bom dia|Boa tarde|Boa noite), Ana./ }).waitFor();
 check('cadastro entra direto na tela inicial (2FA não é obrigatório)', new URL(page.url()).pathname === '/hoje');

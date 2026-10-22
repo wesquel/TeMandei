@@ -58,6 +58,7 @@ await page.getByLabel('Nome do escritório').fill('Escritório Celular');
 await page.getByLabel('Seu nome').fill('Celina Celular');
 await page.getByLabel('E-mail').fill(email);
 await page.getByLabel('Senha', { exact: true }).fill(password);
+await page.getByLabel('Confirme a senha').fill(password);
 await page.getByRole('button', { name: 'Criar conta' }).click();
 await page.getByRole('heading', { name: /(Bom dia|Boa tarde|Boa noite), Celina./ }).waitFor();
 

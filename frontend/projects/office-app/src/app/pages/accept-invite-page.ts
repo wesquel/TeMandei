@@ -7,6 +7,7 @@ import { InfoConvite, TeamApi } from '../core/api';
 import { AuthService } from '../core/auth.service';
 import { AuthBrand, AuthPoints } from '../shared/auth-layout';
 import { PasswordInput } from '../shared/password-input';
+import { senhasIguais } from '../shared/password-match';
 
 /** Página aberta pelo link do convite: o convidado só define o nome e a senha. */
 @Component({
@@ -42,6 +43,13 @@ import { PasswordInput } from '../shared/password-input';
             <span class="an-field-hint">{{ 'auth.cadastro.dicaSenha' | transloco }}</span>
             <app-password-input inputId="senha" formControlName="senha" autocomplete="new-password" />
           </div>
+          <div class="an-field" [class.an-field-error]="diferentes()">
+            <label class="an-field-label" for="repetir">{{ 'convite.repetirSenha' | transloco }}</label>
+            <app-password-input inputId="repetir" formControlName="repetir" autocomplete="new-password" />
+            @if (diferentes()) {
+              <span class="an-field-hint an-field-hint-error" role="alert">{{ 'conta.senhasDiferentes' | transloco }}</span>
+            }
+          </div>
 
           <button class="an-btn an-btn-md an-btn-primary an-btn-block" type="submit" [disabled]="enviando()">
             {{ (enviando() ? 'convite.entrando' : 'convite.aceitar') | transloco }}
@@ -70,11 +78,17 @@ export class AcceptInvitePage implements OnInit {
   protected readonly form = inject(NonNullableFormBuilder).group({
     nome: ['', [Validators.required, Validators.maxLength(120)]],
     senha: ['', [Validators.required, Validators.minLength(10), Validators.maxLength(128)]],
-  });
+    repetir: ['', Validators.required],
+  }, { validators: senhasIguais });
   protected readonly info = signal<InfoConvite | null>(null);
   protected readonly carregando = signal(true);
   protected readonly enviando = signal(false);
   protected readonly erro = signal('');
+
+  protected diferentes(): boolean {
+    const repetir = this.form.controls.repetir;
+    return repetir.touched && (repetir.invalid || this.form.hasError('senhasDiferentes'));
+  }
 
   async ngOnInit(): Promise<void> {
     this.token = this.route.snapshot.paramMap.get('token') ?? '';

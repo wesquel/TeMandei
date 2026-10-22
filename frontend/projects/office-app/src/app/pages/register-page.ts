@@ -4,6 +4,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { ApiError } from '../core/api-error';
 import { PasswordInput } from '../shared/password-input';
+import { senhasIguais } from '../shared/password-match';
 import { AuthService } from '../core/auth.service';
 import { AuthBrand, AuthPoints } from '../shared/auth-layout';
 import { Icon } from '@design/icon';
@@ -65,6 +66,14 @@ type Campo = 'nomeEscritorio' | 'nome' | 'email' | 'senha' | 'codigoFundador';
           }
         </div>
 
+        <div class="an-field" [class.an-field-error]="diferentes()">
+          <label class="an-field-label" for="repetir">{{ 'auth.cadastro.repetirSenha' | transloco }}</label>
+          <app-password-input inputId="repetir" formControlName="repetir" autocomplete="new-password" [icon]="true" />
+          @if (diferentes()) {
+            <span class="an-field-hint an-field-hint-error" role="alert">{{ 'conta.senhasDiferentes' | transloco }}</span>
+          }
+        </div>
+
         @if (mostrarCodigo()) {
           <div class="an-field" [class.an-field-error]="invalido('codigoFundador')">
             <label class="an-field-label" for="codigoFundador">{{ 'auth.cadastro.codigoFundador' | transloco }}</label>
@@ -107,12 +116,19 @@ export class RegisterPage {
     nome: ['', [Validators.required, Validators.maxLength(120)]],
     email: ['', [Validators.required, Validators.email]],
     senha: ['', [Validators.required, Validators.minLength(10), Validators.maxLength(128)]],
+    repetir: ['', Validators.required],
     codigoFundador: [this.codigoDoLink.slice(0, 60), [Validators.maxLength(60)]],
-  });
+  }, { validators: senhasIguais });
   protected readonly erro = signal('');
   protected readonly enviando = signal(false);
   /** Mensagens por campo devolvidas pelo servidor (ex.: senha comum demais). */
   private readonly errosDoServidor = signal<Partial<Record<Campo, string>>>({});
+
+  /** A confirmação só reclama depois de a pessoa passar por ela (ou de tentar enviar), e some assim que as senhas batem. */
+  protected diferentes(): boolean {
+    const repetir = this.form.controls.repetir;
+    return repetir.touched && (repetir.invalid || this.form.hasError('senhasDiferentes'));
+  }
 
   protected invalido(campo: Campo): boolean {
     const control = this.form.controls[campo];
@@ -133,7 +149,7 @@ export class RegisterPage {
     this.errosDoServidor.set({});
     this.enviando.set(true);
     try {
-      const { codigoFundador, ...dados } = this.form.getRawValue();
+      const { codigoFundador, repetir, ...dados } = this.form.getRawValue();
       await this.auth.register(this.mostrarCodigo() && codigoFundador.trim() ? { ...dados, codigoFundador: codigoFundador.trim() } : dados);
       await this.router.navigateByUrl(this.auth.homeUrl());
     } catch (error) {

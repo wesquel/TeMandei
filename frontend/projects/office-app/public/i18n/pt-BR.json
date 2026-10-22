@@ -103,7 +103,8 @@
       "tenhoCodigo": "Tenho um código de fundador",
       "codigoFundador": "Código de fundador",
       "codigoFundadorDica": "Quem recebeu um convite de fundador ganha 30 dias de teste grátis (os demais têm 14).",
-      "codigoFundadorInvalido": "Este código de fundador não é válido ou já foi usado."
+      "codigoFundadorInvalido": "Este código de fundador não é válido ou já foi usado.",
+      "repetirSenha": "Confirme a senha"
     },
     "verificacao": {
       "titulo": "Verificação em duas etapas",
@@ -568,7 +569,8 @@
     "entrando": "Entrando…",
     "aceitar": "Aceitar convite",
     "invalidoTitulo": "Convite indisponível",
-    "invalido": "Este convite é inválido ou já expirou. Peça um novo ao administrador do escritório."
+    "invalido": "Este convite é inválido ou já expirou. Peça um novo ao administrador do escritório.",
+    "repetirSenha": "Confirme a senha"
   },
   "solicitacoes": {
     "titulo": "Solicitações",

@@ -28,6 +28,7 @@ await shot(desktop, '02-cadastrar');
 await desktop.goto(BASE + '/entrar');
 await desktop.getByLabel('E-mail').fill('demo@temandei.local');
 await desktop.getByLabel('Senha', { exact: true }).fill('Cafe-com-leite-2026');
+await desktop.getByLabel('Confirme a senha').fill('Cafe-com-leite-2026');
 await desktop.getByRole('button', { name: 'Entrar', exact: true }).click();
 await desktop.locator('.an-sidebar').waitFor();
 await settle();
