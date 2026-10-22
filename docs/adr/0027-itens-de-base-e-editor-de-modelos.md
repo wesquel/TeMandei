@@ -50,6 +50,15 @@ Status: aceita
   (também em `/clientes/novo`). Arquivar saiu do meio da tela para uma seção recolhida no fim; cliente arquivado mostra um aviso com
   "Restaurar". O atalho "Nova solicitação" já leva o cliente escolhido (`?cliente=`). Cobertura: `e2e/flow-clients.mjs` (39 verificações).
 
+## Itens da solicitação: obrigatório x opcional
+
+- Obrigatório e opcional eram só uma palavra pequena e cinza no meio de uma linha. Agora a lista tem **duas faixas**, na mesma ordem que o
+  cliente vê (obrigatórios primeiro, opcionais depois), cada uma com um cabeçalho: nome, "N de M prontos" e o que significa ("Precisam
+  estar aceitos para concluir" / "Não impedem a conclusão"). O cabeçalho só aparece quando existem os dois tipos.
+- Cada item ganhou uma **etiqueta ao lado do título**: "Obrigatório" cheia (azul suave) e "Opcional" tracejada e neutra; o número do item
+  do opcional também é tracejado. A forma, não só a cor, diferencia (não conflita com as cores de status). O número segue contando de uma
+  faixa para a outra. Cobertura: `flow-requests` (3 verificações novas) e `flow-a11y`.
+
 ## Painel no celular (até 860 px)
 
 - O menu lateral vira uma **gaveta**: barra no topo (botão do menu, marca e iniciais) e o menu desliza da esquerda. Fechada, fica fora da

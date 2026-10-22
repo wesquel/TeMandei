@@ -576,7 +576,9 @@ await admin.locator('.req-item__head').first().waitFor();
 check('ao abrir a solicitação de novo, os itens aceitos já vêm fechados', (await admin.locator('.req-item__head[aria-expanded="true"]').count()) === 0);
 await admin.locator('.req-item__head').first().click();
 const firstHead = admin.locator('.req-item__head').nth(3);
-check('o item fechado cabe numa linha: título, obrigatório, o que chegou e quem aceitou, juntos', (await firstHead.boundingBox()).height <= 48 && (await firstHead.locator('.req-item__meta').innerText()).split(' · ').length >= 3);
+const metaFechado = await firstHead.locator('.req-item__meta').innerText();
+check('o item fechado cabe numa linha: título, a etiqueta obrigatório, o que chegou e quem aceitou, juntos',
+  (await firstHead.boundingBox()).height <= 48 && metaFechado.includes('Obrigatório') && metaFechado.includes('arquivo') && metaFechado.includes('aceito por'));
 check('abrir um aceito mostra o que o cliente mandou e o "Desfazer aceite"', await eventually(() => admin.getByRole('button', { name: 'Desfazer aceite' }).count(), 1));
 check('o item aceito mostra quem o aceitou e quando', await eventually(() => admin.locator('.req-item__hint--ok').first().innerText(), (v) => /Aceito por Ana Silva em \d\d\/\d\d \d\d:\d\d/.test(v)));
 await admin.getByRole('button', { name: 'Histórico' }).click();
@@ -637,6 +639,14 @@ const requestId3 = new URL(admin.url()).pathname.split('/').pop();
 const available = admin.locator('.req-available');
 check('o opcional que ficou de fora aparece numa lista à parte, fechada', (await available.count()) === 1 && (await available.locator('.req-available__head').getAttribute('aria-expanded')) === 'false' && (await available.innerText()).includes('(1)'));
 check('ele não conta no andamento nem aparece na lista de itens do cliente', (await admin.locator('.req-items__list .req-item').count()) === 2);
+check('obrigatórios e opcionais ficam em faixas separadas, com título, contagem e o que cada uma significa',
+  (await admin.locator('.req-group-head').allInnerTexts()).map((x) => x.replace(/\s+/g, ' ')).join('|').toLowerCase().includes('obrigatórios 0 de 1 prontos')
+  && (await admin.locator('.req-group-head[data-grupo="opcionais"]').innerText()).includes('não impedem a conclusão'));
+check('cada item traz a etiqueta "Obrigatório" ou "Opcional" ao lado do título, e o opcional tem o número tracejado',
+  (await admin.locator('.req-item[data-obrigatorio="true"] .req-tag--required').count()) === 1
+  && (await admin.locator('.req-item[data-obrigatorio="false"] .req-tag--optional').count()) === 1
+  && (await admin.locator('.req-item--optional .row__index--optional').count()) === 1);
+check('os obrigatórios vêm antes dos opcionais, como o cliente vê', (await admin.locator('.req-items__list > li').evaluateAll((els) => els.map((e) => e.className.split(' ')[0]))).join(',') === 'req-group-head,req-item,req-group-head,req-item');
 await available.locator('.req-available__head').click();
 await shot(admin, '37-opcionais-disponiveis');
 await available.getByRole('button', { name: 'Solicitar ao cliente' }).click();

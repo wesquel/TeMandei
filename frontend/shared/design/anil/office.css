@@ -533,3 +533,17 @@ app-item-row:last-child .item-row { border-bottom: 0; }
 .contact-card__radio { padding-top: var(--space-3); border-top: 1px solid var(--border); }
 .contact-fields { display: flex; flex-direction: column; gap: var(--space-4); }
 @media (max-width: 700px) { .contact-card { padding: var(--space-4); } .contact-card__actions { width: 100%; } .contact-card__actions .an-btn { flex: 1 1 auto; } }
+
+/* ---------------------------------------------------------------- obrigatório x opcional nos itens da solicitação */
+.req-tag { display: inline-flex; align-items: center; flex: none; height: 20px; padding: 0 var(--space-2); border-radius: var(--radius-full); font: 500 12px/18px var(--font-sans); letter-spacing: .01em; }
+.req-tag--required { background: var(--primary-soft); color: var(--primary-text); }
+.req-tag--optional { border: 1px dashed var(--border-strong); color: var(--text-muted); }
+.row__index--optional { background: transparent; border: 1px dashed var(--border-strong); }
+.req-group-head { list-style: none; display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--space-3); padding: var(--space-3) var(--space-6); background: var(--surface-2); border-top: 1px solid var(--border); }
+.req-items__list > .req-group-head:first-child { border-top: 0; }
+.req-group-head h3 { font: 600 13px/20px var(--font-sans); letter-spacing: .06em; text-transform: uppercase; color: var(--primary-text); }
+.req-group-head--optional h3 { color: var(--text-muted); }
+.req-group-head__count { font: 500 12px/20px var(--font-sans); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.req-group-head__hint { flex: 1 1 100%; }
+@media (min-width: 701px) { .req-group-head__hint { flex: 1 1 auto; text-align: right; } }
+@media (max-width: 700px) { .req-group-head { padding-inline: var(--space-4); } }

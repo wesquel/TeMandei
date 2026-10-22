@@ -248,18 +248,30 @@ interface Aviso {
           }
 
           <ul class="req-items__list">
-            @for (item of itensPedidos(); track item.id; let i = $index) {
-              <li class="req-item" [class.req-item--ok]="item.status === 'ACEITO'" [class.req-item--fix]="item.status === 'CORRECAO_PEDIDA'">
+            @for (linha of linhas(); track linha.item.id) {
+              @let item = linha.item;
+              @if (linha.grupo; as g) {
+                <li class="req-group-head" [class.req-group-head--optional]="g.chave === 'opcionais'" [attr.data-grupo]="g.chave">
+                  <h3>{{ 'solicitacao.grupo.' + g.chave | transloco }}</h3>
+                  <span class="req-group-head__count">{{ 'solicitacao.grupo.prontos' | transloco: { feitos: g.prontos, total: g.total } }}</span>
+                  <span class="text-sm text-muted req-group-head__hint">{{ 'solicitacao.grupo.' + g.chave + 'Dica' | transloco }}</span>
+                </li>
+              }
+              <li class="req-item" [class.req-item--ok]="item.status === 'ACEITO'" [class.req-item--fix]="item.status === 'CORRECAO_PEDIDA'"
+                  [class.req-item--optional]="!item.obrigatorio" [attr.data-obrigatorio]="item.obrigatorio">
                 <button type="button" class="req-item__head" [attr.aria-expanded]="aberto(item)" [attr.aria-controls]="'corpo-' + item.id"
                         (click)="alternar(item)">
-                  <span class="row__index" aria-hidden="true">{{ i + 1 }}</span>
+                  <span class="row__index" [class.row__index--optional]="!item.obrigatorio" aria-hidden="true">{{ linha.n }}</span>
                   <span class="req-item__title">
                     <span class="row__title">{{ item.titulo }}</span>
                     <span class="req-item__meta" [attr.title]="meta(item)">
+                      <span class="req-tag" [class.req-tag--required]="item.obrigatorio" [class.req-tag--optional]="!item.obrigatorio">
+                        {{ (item.obrigatorio ? 'solicitacao.obrigatorio' : 'solicitacao.opcional') | transloco }}
+                      </span>
                       @if (item.sensivel) {
                         <app-icon name="lock" [size]="14" />
                       }
-                      {{ meta(item) }}
+                      {{ detalheDoItem(item) }}
                     </span>
                   </span>
                   <span [class]="'an-badge an-badge-dotted ' + classeItem(item)">{{ 'solicitacao.statusItem.' + item.status | transloco }}</span>
@@ -626,6 +638,26 @@ export class RequestDetailPage implements OnInit {
   /** Itens que o cliente recebeu e os opcionais que ainda ficaram de fora do pedido. */
   protected readonly itensPedidos = computed(() => (this.solicitacao()?.itens ?? []).filter((i) => i.solicitado));
   protected readonly itensDisponiveis = computed(() => (this.solicitacao()?.itens ?? []).filter((i) => !i.solicitado));
+  /**
+   * Os itens pedidos em duas faixas, como o cliente os vê: primeiro os obrigatórios, depois os opcionais. Quando há as duas, cada faixa
+   * abre com um cabeçalho (nome, quantos estão prontos e o que significa); o número do item segue contando de um ao outro.
+   */
+  protected readonly linhas = computed(() => {
+    const todos = this.itensPedidos();
+    const obrigatorios = todos.filter((i) => i.obrigatorio);
+    const opcionais = todos.filter((i) => !i.obrigatorio);
+    const duas = obrigatorios.length > 0 && opcionais.length > 0;
+    const grupo = (chave: 'obrigatorios' | 'opcionais', itens: ItemSolicitacao[]) => ({
+      chave,
+      total: itens.length,
+      prontos: itens.filter((i) => i.status === 'ACEITO' || i.status === 'NAO_SE_APLICA').length,
+    });
+    return [...obrigatorios, ...opcionais].map((item, i) => ({
+      item,
+      n: i + 1,
+      grupo: duas ? (i === 0 ? grupo('obrigatorios', obrigatorios) : i === obrigatorios.length ? grupo('opcionais', opcionais) : null) : null,
+    }));
+  });
   /** Há algum arquivo do cliente nesta solicitação (o aviso "sem antivírus" só faz sentido com arquivo). */
   protected readonly temArquivos = computed(() => this.itensPedidos().some((i) => i.arquivos.length > 0));
   protected readonly temEnviados = computed(() => this.itensPedidos().some((i) => i.status === 'ENVIADO'));
@@ -757,7 +789,12 @@ export class RequestDetailPage implements OnInit {
    * e quem aceitou (ou pediu a correção).
    */
   protected meta(item: ItemSolicitacao): string {
-    const partes = [this.i18n.translate(item.obrigatorio ? 'solicitacao.obrigatorio' : 'solicitacao.opcional')];
+    return [this.i18n.translate(item.obrigatorio ? 'solicitacao.obrigatorio' : 'solicitacao.opcional'), this.detalheDoItem(item)].filter(Boolean).join(' · ');
+  }
+
+  /** O resto da linha de detalhes, sem o "obrigatório/opcional" (que é uma etiqueta à parte, bem visível). */
+  protected detalheDoItem(item: ItemSolicitacao): string {
+    const partes: string[] = [];
     if (!this.aberto(item)) {
       const resumo = this.resumo(item);
       if (resumo) partes.push(resumo);

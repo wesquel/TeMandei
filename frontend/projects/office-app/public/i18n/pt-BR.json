@@ -813,7 +813,14 @@
     "arquivosApagados": "Os arquivos desta solicitação foram apagados em {{ data }} pelo prazo de retenção. O protocolo e o histórico continuam disponíveis.",
     "arquivosSeraoApagados": "Os arquivos serão apagados em {{ data }} pelo prazo de retenção. Baixe o ZIP antes, se precisar.",
     "semAntivirus": "Os arquivos dos clientes não passam por antivírus. Abra-os num computador protegido e com o antivírus atualizado.",
-    "semAntivirusLink": "Saiba mais"
+    "semAntivirusLink": "Saiba mais",
+    "grupo": {
+      "obrigatorios": "Obrigatórios",
+      "opcionais": "Opcionais",
+      "prontos": "{{feitos}} de {{total}} prontos",
+      "obrigatoriosDica": "Precisam estar aceitos para concluir a solicitação.",
+      "opcionaisDica": "O cliente pode enviar, mas não impedem a conclusão."
+    }
   },
   "hoje": {
     "bomDia": "Bom dia, {{nome}}.",
