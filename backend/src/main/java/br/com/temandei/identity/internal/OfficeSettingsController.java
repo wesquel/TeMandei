@@ -64,7 +64,7 @@ class OfficeSettingsController {
             @NotBlank(message = "Informe o nome do escritório.") @Size(max = 120, message = "O nome é longo demais.") String nome,
             @NotBlank(message = "Escolha o fuso horário.") String fuso,
             @NotNull(message = "Informe os dias de retenção.") @Min(value = 7, message = "A retenção mínima é de 7 dias.")
-            @Max(value = 3650, message = "A retenção máxima é de 3650 dias.") Integer diasRetencao,
+            @Max(value = 365, message = "A retenção máxima é de 365 dias.") Integer diasRetencao,
             @NotNull(message = "Informe a hora inicial dos lembretes.") @Min(value = 0, message = "Hora inválida.")
             @Max(value = 22, message = "Hora inválida.") Integer lembreteInicio,
             @NotNull(message = "Informe a hora final dos lembretes.") @Min(value = 1, message = "Hora inválida.")

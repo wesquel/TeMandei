@@ -74,7 +74,7 @@ import { Icon } from '@design/icon';
 
       <h2>{{ 'modelos.biblioteca' | transloco }}</h2>
       <p class="text-muted">{{ 'modelos.bibliotecaDica' | transloco }}</p>
-      <div class="grid-2">
+      <div class="cards-equal">
         @for (modelo of biblioteca(); track modelo.id) {
           <article class="an-card stack-sm">
             <div class="card-title">

@@ -449,6 +449,12 @@ class LifecycleIntegrationTest extends PostgresTestBase {
         assertThat(current.body().path("temLogo").asBoolean(true)).isFalse();
 
         assertThat(s.office().api().put("/api/escritorio", settings(90, 18, 10)).status()).as("fim antes do inicio").isEqualTo(400);
+        assertThat(s.office().api().put("/api/escritorio", settings(366, 8, 20)).status()).as("retencao acima de 365 dias").isEqualTo(400);
+        assertThat(s.office().api().put("/api/escritorio", settings(3650, 8, 20)).status()).as("o antigo teto de 3650 nao vale mais").isEqualTo(400);
+        assertThat(s.office().api().put("/api/escritorio", settings(6, 8, 20)).status()).as("retencao abaixo de 7 dias").isEqualTo(400);
+        ApiClient.Response top = s.office().api().put("/api/escritorio", settings(365, 8, 20));
+        assertThat(top.status()).as("365 dias e o maximo e vale").isEqualTo(200);
+        assertThat(top.body().path("diasRetencao").asInt()).isEqualTo(365);
         Map<String, Object> badZone = settings(90, 8, 20);
         badZone.put("fuso", "Marte/Olimpo");
         assertThat(s.office().api().put("/api/escritorio", badZone).status()).isEqualTo(400);

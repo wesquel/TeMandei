@@ -26,7 +26,7 @@ const FUSOS: Record<string, string> = {
   'America/Noronha': 'Fernando de Noronha (UTC−2)',
 };
 
-/** Prazos de guarda que cobrem quase todo escritório; qualquer outro valor (7 a 3650) vai em "Outro". */
+/** Prazos de guarda que cobrem quase todo escritório; qualquer outro valor (7 a 365) vai em "Outro". */
 const RETENCOES = [30, 60, 90, 180, 365];
 const OUTRO = 'outro';
 
@@ -81,101 +81,104 @@ type Cartao = 'escritorio' | 'emails' | 'arquivos';
         }
 
         <div class="cards-grid">
-          <app-section-card cartao="escritorio" [title]="'config.escritorio' | transloco" [description]="'config.escritorioDica' | transloco"
-                            [editavel]="admin()" [dirty]="sujo('escritorio')" [saving]="ocupado()" (save)="salvar('escritorio')">
-            <div class="an-field">
-              <label class="an-field-label" for="cfg-nome">{{ 'config.nome' | transloco }}</label>
-              <input id="cfg-nome" class="an-input" maxlength="120" [disabled]="!admin()" [value]="form().nome" (input)="mudar('nome', $any($event.target).value)" />
-            </div>
-            <div class="an-field">
-              <label class="an-field-label" for="cfg-fuso">{{ 'config.fuso' | transloco }}</label>
-              <select id="cfg-fuso" class="an-input" [disabled]="!admin()" (change)="mudar('fuso', $any($event.target).value)">
-                @for (z of fusos(); track z.id) {
-                  <option [value]="z.id" [selected]="z.id === form().fuso">{{ z.nome }}</option>
-                }
-              </select>
-              <span class="an-field-hint">{{ 'config.fusoDica' | transloco }}</span>
-            </div>
-          </app-section-card>
-
-          <app-section-card cartao="emails" [title]="'config.emails' | transloco" [description]="'config.emailsDica' | transloco"
-                            [editavel]="admin()" [dirty]="sujo('emails')" [saving]="ocupado()" (save)="salvar('emails')">
-            <div class="grid-2">
+          <div class="cards-col">
+            <app-section-card cartao="escritorio" [title]="'config.escritorio' | transloco" [description]="'config.escritorioDica' | transloco"
+                              [editavel]="admin()" [dirty]="sujo('escritorio')" [saving]="ocupado()" (save)="salvar('escritorio')">
               <div class="an-field">
-                <label class="an-field-label" for="cfg-inicio">{{ 'config.lembreteInicio' | transloco }}</label>
-                <select id="cfg-inicio" class="an-input" [disabled]="!admin()" (change)="mudar('lembreteInicio', +$any($event.target).value)">
-                  @for (h of horas; track h) {
-                    <option [value]="h" [selected]="h === form().lembreteInicio">{{ h }}h</option>
-                  }
-                </select>
+                <label class="an-field-label" for="cfg-nome">{{ 'config.nome' | transloco }}</label>
+                <input id="cfg-nome" class="an-input" maxlength="120" [disabled]="!admin()" [value]="form().nome" (input)="mudar('nome', $any($event.target).value)" />
               </div>
               <div class="an-field">
-                <label class="an-field-label" for="cfg-fim">{{ 'config.lembreteFim' | transloco }}</label>
-                <select id="cfg-fim" class="an-input" [disabled]="!admin()" (change)="mudar('lembreteFim', +$any($event.target).value)">
-                  @for (h of horas; track h) {
-                    <option [value]="h" [selected]="h === form().lembreteFim">{{ h }}h</option>
+                <label class="an-field-label" for="cfg-fuso">{{ 'config.fuso' | transloco }}</label>
+                <select id="cfg-fuso" class="an-input" [disabled]="!admin()" (change)="mudar('fuso', $any($event.target).value)">
+                  @for (z of fusos(); track z.id) {
+                    <option [value]="z.id" [selected]="z.id === form().fuso">{{ z.nome }}</option>
                   }
                 </select>
+                <span class="an-field-hint">{{ 'config.fusoDica' | transloco }}</span>
               </div>
-            </div>
-            <details class="hint-more">
-              <summary>{{ 'comum.saibaMais' | transloco }}</summary>
-              <p class="text-sm text-muted">{{ 'config.lembreteDica' | transloco }}</p>
-            </details>
-            <div class="an-field">
-              <label class="an-field-label" for="cfg-remetente">{{ 'config.remetente' | transloco }}</label>
-              <input id="cfg-remetente" class="an-input" maxlength="80" [disabled]="!admin()" [value]="form().remetenteNome"
-                     [placeholder]="c.nome" (input)="mudar('remetenteNome', $any($event.target).value)" />
-              <span class="an-field-hint">{{ 'config.remetenteDica' | transloco }}</span>
-            </div>
-            <div class="an-field">
-              <label class="an-field-label" for="cfg-responder">{{ 'config.responderPara' | transloco }}</label>
-              <input id="cfg-responder" class="an-input" type="email" maxlength="200" [disabled]="!admin()" [value]="form().responderPara"
-                     (input)="mudar('responderPara', $any($event.target).value)" />
-              <span class="an-field-hint">{{ 'config.responderParaDica' | transloco }}</span>
-            </div>
-          </app-section-card>
+            </app-section-card>
 
-          <app-section-card cartao="arquivos" [title]="'config.arquivos' | transloco" [description]="'config.arquivosDica' | transloco"
-                            [editavel]="admin()" [dirty]="sujo('arquivos')" [saving]="ocupado()" (save)="salvar('arquivos')">
-            <div class="an-field">
-              <label class="an-field-label" for="cfg-retencao">{{ 'config.retencao' | transloco }}</label>
-              <select id="cfg-retencao" class="an-input" [disabled]="!admin()" (change)="escolherRetencao($any($event.target).value)">
-                @for (d of retencoes; track d) {
-                  <option [value]="d" [selected]="!retencaoOutro() && d === form().diasRetencao">{{ 'config.retencaoDias' | transloco: { n: d } }}</option>
+            <app-section-card cartao="arquivos" [title]="'config.arquivos' | transloco" [description]="'config.arquivosDica' | transloco"
+                              [editavel]="admin()" [dirty]="sujo('arquivos')" [saving]="ocupado()" (save)="salvar('arquivos')">
+              <div class="an-field">
+                <label class="an-field-label" for="cfg-retencao">{{ 'config.retencao' | transloco }}</label>
+                <select id="cfg-retencao" class="an-input" [disabled]="!admin()" (change)="escolherRetencao($any($event.target).value)">
+                  @for (d of retencoes; track d) {
+                    <option [value]="d" [selected]="!retencaoOutro() && d === form().diasRetencao">{{ 'config.retencaoDias' | transloco: { n: d } }}</option>
+                  }
+                  <option [value]="outro" [selected]="retencaoOutro()">{{ 'config.retencaoOutro' | transloco }}</option>
+                </select>
+                @if (retencaoOutro()) {
+                  <input id="cfg-retencao-outro" class="an-input" type="number" min="7" max="365" [disabled]="!admin()" [value]="form().diasRetencao"
+                         [attr.aria-label]="'config.retencao' | transloco" (input)="mudar('diasRetencao', +$any($event.target).value)" />
                 }
-                <option [value]="outro" [selected]="retencaoOutro()">{{ 'config.retencaoOutro' | transloco }}</option>
-              </select>
-              @if (retencaoOutro()) {
-                <input id="cfg-retencao-outro" class="an-input" type="number" min="7" max="3650" [disabled]="!admin()" [value]="form().diasRetencao"
-                       [attr.aria-label]="'config.retencao' | transloco" (input)="mudar('diasRetencao', +$any($event.target).value)" />
+                <span class="an-field-hint">{{ 'config.retencaoDicaCurta' | transloco }}</span>
+              </div>
+              <details class="hint-more">
+                <summary>{{ 'comum.saibaMais' | transloco }}</summary>
+                <p class="text-sm text-muted">{{ 'config.retencaoDica' | transloco }}</p>
+              </details>
+            </app-section-card>
+          </div>
+          <div class="cards-col">
+            <app-section-card cartao="emails" [title]="'config.emails' | transloco" [description]="'config.emailsDica' | transloco"
+                              [editavel]="admin()" [dirty]="sujo('emails')" [saving]="ocupado()" (save)="salvar('emails')">
+              <div class="grid-2">
+                <div class="an-field">
+                  <label class="an-field-label" for="cfg-inicio">{{ 'config.lembreteInicio' | transloco }}</label>
+                  <select id="cfg-inicio" class="an-input" [disabled]="!admin()" (change)="mudar('lembreteInicio', +$any($event.target).value)">
+                    @for (h of horas; track h) {
+                      <option [value]="h" [selected]="h === form().lembreteInicio">{{ h }}h</option>
+                    }
+                  </select>
+                </div>
+                <div class="an-field">
+                  <label class="an-field-label" for="cfg-fim">{{ 'config.lembreteFim' | transloco }}</label>
+                  <select id="cfg-fim" class="an-input" [disabled]="!admin()" (change)="mudar('lembreteFim', +$any($event.target).value)">
+                    @for (h of horas; track h) {
+                      <option [value]="h" [selected]="h === form().lembreteFim">{{ h }}h</option>
+                    }
+                  </select>
+                </div>
+              </div>
+              <details class="hint-more">
+                <summary>{{ 'comum.saibaMais' | transloco }}</summary>
+                <p class="text-sm text-muted">{{ 'config.lembreteDica' | transloco }}</p>
+              </details>
+              <div class="an-field">
+                <label class="an-field-label" for="cfg-remetente">{{ 'config.remetente' | transloco }}</label>
+                <input id="cfg-remetente" class="an-input" maxlength="80" [disabled]="!admin()" [value]="form().remetenteNome"
+                       [placeholder]="c.nome" (input)="mudar('remetenteNome', $any($event.target).value)" />
+                <span class="an-field-hint">{{ 'config.remetenteDica' | transloco }}</span>
+              </div>
+              <div class="an-field">
+                <label class="an-field-label" for="cfg-responder">{{ 'config.responderPara' | transloco }}</label>
+                <input id="cfg-responder" class="an-input" type="email" maxlength="200" [disabled]="!admin()" [value]="form().responderPara"
+                       (input)="mudar('responderPara', $any($event.target).value)" />
+                <span class="an-field-hint">{{ 'config.responderParaDica' | transloco }}</span>
+              </div>
+            </app-section-card>
+
+            <app-section-card cartao="logo" [title]="'config.logo' | transloco" [description]="'config.logoDica' | transloco" [editavel]="false">
+              @if (c.temLogo) {
+                <img class="logo-preview" [src]="logoUrl()" [alt]="'config.logoAlt' | transloco" width="120" height="80" />
               }
-              <span class="an-field-hint">{{ 'config.retencaoDicaCurta' | transloco }}</span>
-            </div>
-            <details class="hint-more">
-              <summary>{{ 'comum.saibaMais' | transloco }}</summary>
-              <p class="text-sm text-muted">{{ 'config.retencaoDica' | transloco }}</p>
-            </details>
-          </app-section-card>
-
-          <app-section-card cartao="logo" [title]="'config.logo' | transloco" [description]="'config.logoDica' | transloco" [editavel]="false">
-            @if (c.temLogo) {
-              <img class="logo-preview" [src]="logoUrl()" [alt]="'config.logoAlt' | transloco" width="120" height="80" />
-            }
-            @if (admin()) {
-              <div class="actions">
-                <label class="an-btn an-btn-sm an-btn-secondary" for="cfg-logo">
-                  <app-icon name="upload" [size]="15" />{{ (c.temLogo ? 'config.trocarLogo' : 'config.enviarLogo') | transloco }}
-                </label>
-                <input id="cfg-logo" class="sr-only" type="file" accept=".png,.jpg,.jpeg,image/png,image/jpeg" (change)="enviarLogo($event)" />
-                @if (c.temLogo) {
-                  <button class="an-btn an-btn-sm an-btn-ghost" type="button" [disabled]="ocupado()" (click)="removerLogo()">
-                    <app-icon name="delete" [size]="15" />{{ 'config.removerLogo' | transloco }}
-                  </button>
-                }
-              </div>
-            }
-          </app-section-card>
+              @if (admin()) {
+                <div class="actions">
+                  <label class="an-btn an-btn-sm an-btn-secondary" for="cfg-logo">
+                    <app-icon name="upload" [size]="15" />{{ (c.temLogo ? 'config.trocarLogo' : 'config.enviarLogo') | transloco }}
+                  </label>
+                  <input id="cfg-logo" class="sr-only" type="file" accept=".png,.jpg,.jpeg,image/png,image/jpeg" (change)="enviarLogo($event)" />
+                  @if (c.temLogo) {
+                    <button class="an-btn an-btn-sm an-btn-ghost" type="button" [disabled]="ocupado()" (click)="removerLogo()">
+                      <app-icon name="delete" [size]="15" />{{ 'config.removerLogo' | transloco }}
+                    </button>
+                  }
+                </div>
+              }
+            </app-section-card>
+          </div>
         </div>
 
         @if (admin() && !c.canceladoEm) {

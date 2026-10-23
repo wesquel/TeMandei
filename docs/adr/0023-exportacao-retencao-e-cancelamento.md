@@ -36,7 +36,7 @@ para sempre, e quem cancela tem tempo para exportar antes da exclusão total.
 
 ## Configurações do escritório
 
-Nome, fuso, retenção (7 a 3650 dias), **janela dos lembretes** (hora inicial e final no fuso do escritório; o envio padrão é às 9h,
+Nome, fuso, retenção (7 a 365 dias; o teto sobe no futuro, V22), **janela dos lembretes** (hora inicial e final no fuso do escritório; o envio padrão é às 9h,
 ou na primeira hora da janela), nome do remetente e "responder para" (resolve o que o ADR 0022 deixou sem tela) e **logo**.
 Todos consultam, só administradores alteram (`SecurityConfig`). O logo é PNG ou JPG de até 512 KB, conferido e recodificado pelos
 bytes (`FileInspector`, o mesmo das imagens dos clientes), guardado pelo `FileStorage` (nova operação `put`, só para objetos

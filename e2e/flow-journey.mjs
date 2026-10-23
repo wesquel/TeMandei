@@ -168,7 +168,7 @@ for (const r of requests) {
   const text = await admin.locator('.page').innerText();
   check(`[${r.name}] o escritório vê a solicitação completa, com a resposta e o arquivo`, text.includes('Simples Nacional') && text.includes('extrato-'));
 
-  check(`[${r.name}] a tela avisa que os arquivos não passam por antivírus, com o link para saber mais`, (await admin.locator('[data-sem-antivirus]').innerText()).includes('não passam por antivírus') && (await admin.locator('[data-sem-antivirus] a').getAttribute('href')) === '/legal/seguranca');
+  check(`[${r.name}] a tela dá a dica de abrir os arquivos em um computador seguro, com o link para saber mais`, (await admin.locator('[data-sem-antivirus]').innerText()).includes('computador seguro') && (await admin.locator('[data-sem-antivirus] a').getAttribute('href')) === '/legal/seguranca');
 
   const [download] = await Promise.all([admin.waitForEvent('download'), admin.getByRole('link', { name: 'Baixar ZIP' }).click()]);
   const zipPath = join(dir, `${r.name.replace(/\W+/g, '-')}.zip`);

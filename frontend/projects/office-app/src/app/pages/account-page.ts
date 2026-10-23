@@ -37,90 +37,93 @@ import { SectionCard } from '../shared/section-card';
       }
 
       <div class="cards-grid">
-        <!-- Perfil -->
-        <app-section-card cartao="perfil" [title]="'minhaConta.perfil.titulo' | transloco" [description]="'minhaConta.perfil.dica' | transloco"
-                          [dirty]="nomeMudou()" [saving]="salvandoNome()" (save)="salvarNome()">
-          <div class="an-field">
-            <label class="an-field-label" for="conta-nome">{{ 'minhaConta.perfil.nome' | transloco }}</label>
-            <input id="conta-nome" class="an-input" maxlength="120" autocomplete="name" [disabled]="!perfil()" [value]="nome()" (input)="nome.set($any($event.target).value)" />
-          </div>
-          <div class="an-field">
-            <span class="an-field-label">{{ 'minhaConta.perfil.email' | transloco }}</span>
-            <div class="profile-email">
-              <span data-perfil-email>{{ perfil()?.email }}</span>
-              @if (perfil(); as p) {
-                <span class="an-badge an-badge-dotted" [class.an-badge-success]="p.emailVerificado" [class.an-badge-warning]="!p.emailVerificado"
-                      data-email-estado>
-                  {{ (p.emailVerificado ? 'minhaConta.perfil.confirmado' : 'minhaConta.perfil.pendente') | transloco }}
-                </span>
-              }
+        <div class="cards-col">
+          <!-- Perfil -->
+          <app-section-card cartao="perfil" [title]="'minhaConta.perfil.titulo' | transloco" [description]="'minhaConta.perfil.dica' | transloco"
+                            [dirty]="nomeMudou()" [saving]="salvandoNome()" (save)="salvarNome()">
+            <div class="an-field">
+              <label class="an-field-label" for="conta-nome">{{ 'minhaConta.perfil.nome' | transloco }}</label>
+              <input id="conta-nome" class="an-input" maxlength="120" autocomplete="name" [disabled]="!perfil()" [value]="nome()" (input)="nome.set($any($event.target).value)" />
             </div>
-            <div class="actions">
-              @if (perfil() && !perfil()!.emailVerificado) {
-                <button class="an-btn an-btn-sm an-btn-secondary" type="button" [disabled]="reenviando()" (click)="reenviarConfirmacao()">
-                  {{ 'minhaConta.perfil.reenviar' | transloco }}
+            <div class="an-field">
+              <span class="an-field-label">{{ 'minhaConta.perfil.email' | transloco }}</span>
+              <div class="profile-email">
+                <span data-perfil-email>{{ perfil()?.email }}</span>
+                @if (perfil(); as p) {
+                  <span class="an-badge an-badge-dotted" [class.an-badge-success]="p.emailVerificado" [class.an-badge-warning]="!p.emailVerificado"
+                        data-email-estado>
+                    {{ (p.emailVerificado ? 'minhaConta.perfil.confirmado' : 'minhaConta.perfil.pendente') | transloco }}
+                  </span>
+                }
+              </div>
+              <div class="actions">
+                @if (perfil() && !perfil()!.emailVerificado) {
+                  <button class="an-btn an-btn-sm an-btn-secondary" type="button" [disabled]="reenviando()" (click)="reenviarConfirmacao()">
+                    {{ 'minhaConta.perfil.reenviar' | transloco }}
+                  </button>
+                }
+                <button class="an-btn an-btn-sm an-btn-secondary" type="button" data-trocar-email (click)="abrirTrocaEmail()">
+                  {{ 'minhaConta.perfil.trocarEmail' | transloco }}
                 </button>
-              }
-              <button class="an-btn an-btn-sm an-btn-secondary" type="button" data-trocar-email (click)="abrirTrocaEmail()">
-                {{ 'minhaConta.perfil.trocarEmail' | transloco }}
+              </div>
+            </div>
+          </app-section-card>
+
+          <!-- Senha -->
+          <app-section-card cartao="senha" [title]="'conta.trocar.titulo' | transloco" [description]="'conta.trocar.dica' | transloco" [editavel]="false">
+            <div class="actions">
+              <button class="an-btn an-btn-sm an-btn-secondary" type="button" data-trocar-senha (click)="abrirTrocaSenha()">
+                {{ 'conta.trocar.titulo' | transloco }}
               </button>
             </div>
-          </div>
-        </app-section-card>
-
-        <!-- Verificação em duas etapas -->
-        <app-section-card cartao="doisFatores" [title]="'minhaConta.doisFatores.titulo' | transloco" [editavel]="false">
-          <span cardBadge>
+          </app-section-card>
+        </div>
+        <div class="cards-col">
+          <!-- Verificação em duas etapas -->
+          <app-section-card cartao="doisFatores" [title]="'minhaConta.doisFatores.titulo' | transloco" [editavel]="false">
+            <span cardBadge>
+              @if (status(); as s) {
+                <span class="an-badge an-badge-dotted" [class.an-badge-success]="s.ativo" [class.an-badge-warning]="!s.ativo" data-2fa-estado>
+                  {{ (s.ativo ? 'minhaConta.doisFatores.ligada' : 'minhaConta.doisFatores.desligada') | transloco }}
+                </span>
+              }
+            </span>
             @if (status(); as s) {
-              <span class="an-badge an-badge-dotted" [class.an-badge-success]="s.ativo" [class.an-badge-warning]="!s.ativo" data-2fa-estado>
-                {{ (s.ativo ? 'minhaConta.doisFatores.ligada' : 'minhaConta.doisFatores.desligada') | transloco }}
-              </span>
+              @if (s.ativo) {
+                <p class="text-muted">{{ 'seguranca.ativada' | transloco: { n: s.codigosRecuperacaoRestantes } }}</p>
+                <div class="actions">
+                  <button class="an-btn an-btn-sm an-btn-secondary" type="button" data-desativar-2fa (click)="abrirDesativar()">
+                    {{ 'seguranca.desativarTitulo' | transloco }}
+                  </button>
+                </div>
+              } @else {
+                <p class="text-muted">{{ 'seguranca.desativada' | transloco }}</p>
+                <div class="actions">
+                  <button class="an-btn an-btn-md an-btn-primary" type="button" data-ativar-2fa (click)="ativar()">{{ 'seguranca.ativar' | transloco }}</button>
+                </div>
+              }
             }
-          </span>
-          @if (status(); as s) {
-            @if (s.ativo) {
-              <p class="text-muted">{{ 'seguranca.ativada' | transloco: { n: s.codigosRecuperacaoRestantes } }}</p>
-              <div class="actions">
-                <button class="an-btn an-btn-sm an-btn-secondary" type="button" data-desativar-2fa (click)="abrirDesativar()">
-                  {{ 'seguranca.desativarTitulo' | transloco }}
-                </button>
-              </div>
-            } @else {
-              <p class="text-muted">{{ 'seguranca.desativada' | transloco }}</p>
-              <div class="actions">
-                <button class="an-btn an-btn-md an-btn-primary" type="button" data-ativar-2fa (click)="ativar()">{{ 'seguranca.ativar' | transloco }}</button>
-              </div>
+          </app-section-card>
+
+          <!-- Avisos por e-mail -->
+          <app-section-card cartao="avisos" [title]="'seguranca.avisosTitulo' | transloco" [description]="'seguranca.avisosDica' | transloco"
+                            [dirty]="avisosMudaram()" [saving]="salvandoAvisos()" (save)="salvarAvisos()">
+            @if (avisos(); as p) {
+              <label class="check--inline">
+                <input type="checkbox" [checked]="p.avisarConclusao" (change)="mudarAviso('avisarConclusao', $any($event.target).checked)" />
+                {{ 'seguranca.avisarConclusao' | transloco }}
+              </label>
+              <label class="check--inline">
+                <input type="checkbox" [checked]="p.resumoDiario" (change)="mudarAviso('resumoDiario', $any($event.target).checked)" />
+                {{ 'seguranca.resumoDiario' | transloco }}
+              </label>
+              <label class="check--inline">
+                <input type="checkbox" [checked]="p.dicasInicio" (change)="mudarAviso('dicasInicio', $any($event.target).checked)" />
+                {{ 'seguranca.dicasInicio' | transloco }}
+              </label>
             }
-          }
-        </app-section-card>
-
-        <!-- Senha -->
-        <app-section-card cartao="senha" [title]="'conta.trocar.titulo' | transloco" [description]="'conta.trocar.dica' | transloco" [editavel]="false">
-          <div class="actions">
-            <button class="an-btn an-btn-sm an-btn-secondary" type="button" data-trocar-senha (click)="abrirTrocaSenha()">
-              {{ 'conta.trocar.titulo' | transloco }}
-            </button>
-          </div>
-        </app-section-card>
-
-        <!-- Avisos por e-mail -->
-        <app-section-card cartao="avisos" [title]="'seguranca.avisosTitulo' | transloco" [description]="'seguranca.avisosDica' | transloco"
-                          [dirty]="avisosMudaram()" [saving]="salvandoAvisos()" (save)="salvarAvisos()">
-          @if (avisos(); as p) {
-            <label class="check--inline">
-              <input type="checkbox" [checked]="p.avisarConclusao" (change)="mudarAviso('avisarConclusao', $any($event.target).checked)" />
-              {{ 'seguranca.avisarConclusao' | transloco }}
-            </label>
-            <label class="check--inline">
-              <input type="checkbox" [checked]="p.resumoDiario" (change)="mudarAviso('resumoDiario', $any($event.target).checked)" />
-              {{ 'seguranca.resumoDiario' | transloco }}
-            </label>
-            <label class="check--inline">
-              <input type="checkbox" [checked]="p.dicasInicio" (change)="mudarAviso('dicasInicio', $any($event.target).checked)" />
-              {{ 'seguranca.dicasInicio' | transloco }}
-            </label>
-          }
-        </app-section-card>
+          </app-section-card>
+        </div>
 
         <!-- Aparelhos -->
         <app-section-card class="cards-grid__wide" cartao="aparelhos" [title]="'conta.sessoes.titulo' | transloco" [description]="'conta.sessoes.dica' | transloco"

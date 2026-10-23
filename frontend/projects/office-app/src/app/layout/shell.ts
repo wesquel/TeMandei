@@ -85,14 +85,16 @@ const CELULAR = '(max-width: 860px)';
       </aside>
       <main class="main">
         @if (semEmailConfirmado()) {
-          <div class="an-alert an-alert-warning verify-banner" role="status" data-email-pendente>
-            <span>{{ 'conta.banner.texto' | transloco: { email: auth.usuario()?.email } }}</span>
-            <button class="an-btn an-btn-sm an-btn-secondary" type="button" [disabled]="reenviando()" (click)="reenviar()">
-              {{ 'conta.banner.reenviar' | transloco }}
-            </button>
-            @if (reenviado()) {
-              <span class="text-sm" data-email-reenviado>{{ 'conta.banner.reenviado' | transloco }}</span>
-            }
+          <div class="verify-wrap">
+            <div class="an-alert an-alert-warning verify-banner" role="status" data-email-pendente>
+              <span>{{ 'conta.banner.texto' | transloco: { email: auth.usuario()?.email } }}</span>
+              <button class="an-btn an-btn-sm an-btn-secondary" type="button" [disabled]="reenviando()" (click)="reenviar()">
+                {{ 'conta.banner.reenviar' | transloco }}
+              </button>
+              @if (reenviado()) {
+                <span class="text-sm" data-email-reenviado>{{ 'conta.banner.reenviado' | transloco }}</span>
+              }
+            </div>
           </div>
         }
         <router-outlet />
