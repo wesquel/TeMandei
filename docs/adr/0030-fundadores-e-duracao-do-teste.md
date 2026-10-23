@@ -24,5 +24,5 @@ Status: aceita
 ## Operação durante o piloto
 
 - Ligar a um novo fundador: pôr o código em `TEMANDEI_BILLING_FOUNDER_CODES` (ou em `application-*.yml`), reiniciar e mandar o link.
-- **Atenção ao dia 30 do primeiro fundador.** Só existe o gateway de pagamento de mentira (o Asaas é da Fase B), então, quando o teste
-  acabar, a conta passa a só leitura e exportação. Até lá é preciso ter o Asaas, ou um jeito do operador estender o teste de um escritório.
+- **Dia 30 do primeiro fundador:** com o Asaas ligado (ADR 0031), o fundador assina na tela Assinatura (primeiro vencimento no último dia
+  do teste). Se não assinar nem pagar, 1 dia depois do fim a conta vira só leitura e exportação, com um e-mail avisando.

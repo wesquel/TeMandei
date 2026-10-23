@@ -50,7 +50,8 @@ avisa a ANPD e os titulares é o controlador, mas a operadora tem que avisar o c
 | `temandei.requests.link-secret` | ambiente | todos os links de clientes deixam de valer (renovar um a um) |
 | `temandei.storage.signing-key` | ambiente | só as URLs de arquivo em curso morrem (minutos) |
 | `temandei.identity.totp-encryption-key` | ambiente | **não troque sem recriptografar**: todos os 2FA configurados deixam de funcionar |
-| `temandei.billing.webhook-secret` | ambiente + painel do gateway | trocar nos dois lados ao mesmo tempo, ou os webhooks voltam 401 |
+| `temandei.billing.asaas.webhook-token` | ambiente + webhook do Asaas | trocar nos dois lados ao mesmo tempo, ou os webhooks voltam 401 |
+| `temandei.billing.asaas.api-key` | ambiente (`application-secrets-asaas.yml` no local) | gerar outra no Asaas, trocar na aplicação e revogar a antiga; vazou = revogar na hora |
 | `temandei.mail.webhook-secret` | ambiente + provedor de e-mail | idem |
 | `temandei.operator.token` | ambiente | o painel do operador passa a pedir o novo token |
 | Senha do SMTP | ambiente (`application-secrets.yml` no local) | trocar no provedor e na aplicação |

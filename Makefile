@@ -1,4 +1,4 @@
-.PHONY: help load load-reminders onboarding-preview backup backup-agendar backup-desagendar backup-teste restore-check restore-office-teste up down logs reset-db backend fronts fronts-stop fronts-status front build test front-install front-build front-test front-client landing leads check e2e measure demo secrets scan hooks
+.PHONY: asaas-smoke asaas-webhook help load load-reminders onboarding-preview backup backup-agendar backup-desagendar backup-teste restore-check restore-office-teste up down logs reset-db backend fronts fronts-stop fronts-status front build test front-install front-build front-test front-client landing leads check e2e measure demo secrets scan hooks
 
 help:
 	@echo "make up        sobe Postgres, Mailpit e o gateway Nginx (requer Docker em execucao)"
@@ -9,6 +9,8 @@ help:
 	@echo "make fronts-stop    derruba os 3 fronts"
 	@echo "make fronts-status  mostra quais fronts estao no ar"
 	@echo "make front      sobe so o painel em primeiro plano (http://localhost:4200)"
+	@echo "make asaas-smoke    confere a chave do sandbox do Asaas (cria e apaga uma assinatura de teste)"
+	@echo "make asaas-webhook  cadastra/lista o webhook do Asaas (ARGS=...)"
 	@echo "make build     compila o backend"
 	@echo "make test      roda os testes do backend"
 	@echo "make check     build + testes do backend + testes de componente do painel + regras de arquitetura (use antes de cada commit)"
@@ -95,6 +97,14 @@ backup-desagendar:
 
 backup-teste:
 	node tools/check-rotation.mjs
+
+# Asaas SANDBOX com a chave de verdade (backend/application-secrets-asaas.yml): cria e apaga uma assinatura de teste. Opcoes: ARGS=--receber ou ARGS=--manter
+asaas-smoke:
+	node tools/asaas-smoke.mjs $(ARGS)
+
+# Cadastra o webhook no Asaas: make asaas-webhook ARGS="criar https://SEU-ENDERECO/api/webhooks/gateway" (ou ARGS=listar)
+asaas-webhook:
+	node tools/asaas-webhook.mjs $(ARGS)
 
 restore-check:
 	node tools/db-backup.mjs verify

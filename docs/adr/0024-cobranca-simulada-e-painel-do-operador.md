@@ -1,13 +1,14 @@
 # 0024. Cobrança simulada, limites por plano e painel do operador (semana 7)
 
-Status: aceita (implementa o ADR 0007: primeiro o `FakeGateway`, o Asaas só na Fase B)
+Status: aceita; **a parte do gateway simulado foi substituída pelo ADR 0031** (Asaas). Planos, limites, painel do operador e páginas
+legais continuam valendo como escrito aqui.
 
 ## Planos e assinatura
 
 - `plano` (tabela, não código): Essencial (50 clientes ativos, 2 usuários, 5 GB, R$ 49), Profissional (150, 5, 20 GB, R$ 99) e
   Escritório (400, 15, 60 GB, R$ 199). **Valores provisórios de partida**; mudar é uma linha na tabela.
 - `assinatura` (uma por escritório, com RLS): `TRIAL` → `ATIVA` ⇄ `ATRASADA` → `CANCELADA`. O cadastro abre o trial de **14 dias, sem
-  cartão** (30 dias para fundadores, ver ADR 0030; evento `OfficeCreated`) e cria a assinatura no gateway; se o gateway falhar na hora, um job cria depois.
+  cartão** (30 dias para fundadores, ver ADR 0030; evento `OfficeCreated`). A assinatura no gateway só é criada quando o administrador pede (ADR 0031).
 - Acesso: `TRIAL` e `ATIVA` podem criar coisas; **`ATRASADA` e `CANCELADA` só leem e exportam** (não criam solicitações, os lembretes,
   o resumo e as recorrências param). O **cliente final nunca é punido**: ele continua enviando o que já foi pedido; só o limite de
   armazenamento do plano pode barrá-lo. Pagou, volta na hora.
@@ -23,7 +24,7 @@ mais um usuário, mais arquivos. Cliente que já conta no mês nunca é bloquead
 vaga. Trocar para um plano onde o uso atual não cabe é recusado. A regra mora em `UsageService` (`PlanGuard` para os demais módulos;
 `InvitePolicy` é o gancho que a identidade consulta sem conhecer planos).
 
-## O gateway simulado e o caminho do webhook
+## O gateway (simulado, até o ADR 0031) e o caminho do webhook
 
 - `PaymentGateway` (porta) → `FakeGateway`: estado "do lado de lá" em tabelas `fake_*` fora do alcance da aplicação comum, trial
   modelado como primeira cobrança com vencimento em 14 dias (como se espera do Asaas), e os mesmos nomes de evento do Asaas

@@ -1,8 +1,10 @@
 /*
- * Fluxo da semana 7 no navegador: assinatura (teste grátis, uso, planos), o simulador do gateway (pagar, atrasar, cancelar e os
- * defeitos do gateway real), o bloqueio por inadimplência, o painel do operador e as páginas legais.
+ * Fluxo da assinatura no navegador: teste grátis, uso, planos, o cartão de pagamento do Asaas (CPF/CNPJ), o painel do operador e as
+ * páginas legais. A cobrança de ponta a ponta (assinar, pagar, atrasar, cancelar, webhooks) é testada no backend contra um Asaas de
+ * teste e, contra o sandbox de verdade, por `make asaas-smoke`.
  *
- * Pré-requisitos: `make up`, o backend (perfil local, com o simulador ligado) e o painel em execução.
+ * Pré-requisitos: `make up`, o backend (perfil local; com a chave do sandbox ele mostra o cartão de CPF/CNPJ, sem ela o aviso de
+ * pagamento indisponível) e o painel em execução.
  * Uso:  node e2e/flow-billing.mjs        (BASE muda o endereço do painel)
  */
 import { chromium } from 'playwright';
@@ -105,81 +107,34 @@ await admin.locator('.plan', { hasText: 'Profissional' }).getByRole('button', { 
 await admin.getByText('Plano trocado para Profissional.').waitFor();
 check('trocar de plano atualiza os limites (0 de 150 clientes)', await eventually(() => admin.locator('.usage').first().innerText(), (t) => t.includes('0 de 150')));
 
-// ------------------------------------------------------------------ simulador: pagar, atrasar, pagar, cancelar
-await admin.getByRole('link', { name: 'Simulador de cobrança' }).click();
-await admin.getByRole('heading', { name: 'Simulador de cobrança', level: 1 }).waitFor();
-const state = admin.locator('[data-testid="estado-app"]');
-await state.waitFor();
-check('o simulador começa com a assinatura em teste grátis nos dois lados', (await state.innerText()) === 'Teste grátis' && (await admin.locator('[data-testid="estado-gateway"]').innerText()) === 'TRIAL');
-
-async function simular(botao, esperado) {
-  await admin.getByRole('button', { name: botao, exact: true }).click();
-  await admin.getByRole('button', { name: 'Entregar webhooks agora' }).click();
-  return eventually(() => state.innerText(), (t) => t === esperado);
+// ------------------------------------------------------------------ pagamento (Asaas): CPF/CNPJ e assinar
+// Com a chave do sandbox em backend/application-secrets-asaas.yml o cartão "Pagamento" pede o CPF/CNPJ e oferece "Assinar"; sem ela, avisa
+// que o pagamento não está disponível. O botão "Assinar" NÃO é clicado aqui: ele cria cliente e assinatura de verdade no sandbox do Asaas
+// (isso é testado no backend, contra um Asaas de teste, e por `make asaas-smoke`, contra o sandbox).
+const estado = await api('GET', '/api/assinatura');
+const comPagamento = estado.body?.pagamentoDisponivel === true;
+check('a tela diz se o pagamento está disponível neste ambiente', (await admin.locator('[data-pagamento]').count()) === 1);
+if (comPagamento) {
+  check('com a chave do Asaas, o cartão pede o CPF ou CNPJ e ainda não oferece assinar', (await admin.locator('[data-pagamento="dados"]').count()) === 1 && (await admin.locator('#assinar').count()) === 0);
+  await admin.locator('#documento').fill('11.222.333/0001-82');
+  await admin.getByRole('button', { name: 'Salvar', exact: true }).click();
+  check('um CNPJ com dígito errado é recusado com o motivo', await eventually(() => admin.locator('.an-alert-danger').innerText().catch(() => ''), (t) => t.includes('CPF ou CNPJ válido')));
+  await admin.locator('#documento').fill('11.222.333/0001-81');
+  await admin.getByRole('button', { name: 'Salvar', exact: true }).click();
+  await admin.getByText('CPF/CNPJ salvo.').waitFor();
+  check('com o CNPJ salvo aparece "Assinar o plano Profissional" e a data da primeira cobrança', await eventually(async () => {
+    const texto = await admin.locator('[data-pagamento="dados"]').innerText();
+    return texto.includes('Assinar o plano Profissional') && texto.includes('A primeira cobrança vence em');
+  }, Boolean));
+  await admin.reload();
+  await admin.locator('#documento').waitFor();
+  check('o CNPJ fica guardado e volta formatado', (await admin.locator('#documento').inputValue()) === '11.222.333/0001-81');
+} else {
+  check('sem a chave do Asaas, o cartão avisa que o pagamento não está disponível', (await admin.locator('[data-pagamento="indisponivel"]').count()) === 1);
 }
-
-check('pagamento confirmado: a assinatura fica ativa', await simular('Pagamento confirmado', 'Ativa'));
-check('pagamento em atraso: a assinatura fica em atraso', await simular('Pagamento em atraso', 'Em atraso'));
-
-// em atraso: so le e exporta
-const blocked = await api('POST', '/api/solicitacoes', { clienteId: client.body.id, modeloId: template.body.id });
-check('em atraso, criar solicitação é recusado com o motivo', blocked.status === 409 && blocked.body?.code === 'ASSINATURA_ATRASADA');
-check('em atraso, consultar continua funcionando', (await api('GET', '/api/solicitacoes')).status === 200);
-await admin.goto(BASE + '/assinatura');
-check('a tela de assinatura avisa o atraso', await eventually(() => admin.locator('.an-alert-warning', { hasText: 'Pagamento em atraso' }).count(), (n) => n === 1));
-
-await admin.goto(BASE + '/simulacao');
-await state.waitFor();
-check('pagou: o acesso volta na hora', await simular('Pagamento confirmado', 'Ativa'));
-check('e voltou a poder criar solicitações', (await api('POST', '/api/solicitacoes', { clienteId: client.body.id, modeloId: template.body.id, lembretesAutomaticos: false })).status === 201);
-
-// defeitos do gateway real
-await admin.locator('label', { hasText: 'Entregar o próximo evento duas vezes' }).locator('input').check();
-await admin.getByRole('button', { name: 'Aplicar comportamento' }).click();
-await admin.getByRole('button', { name: 'Nota fiscal autorizada', exact: true }).click();
-await admin.getByRole('button', { name: 'Entregar webhooks agora' }).click();
-await admin.getByRole('button', { name: 'Aplicar comportamento' }).waitFor();
-check('um evento entregue duas vezes não muda nada (continua ativa)', (await state.innerText()) === 'Ativa');
-await admin.goto(BASE + '/assinatura');
-await admin.getByRole('heading', { name: 'Histórico da assinatura' }).waitFor();
-check('a nota fiscal aparece uma única vez no histórico', await eventually(async () => (await admin.locator('.plain-list__row', { hasText: 'Nota fiscal emitida' }).count()), (n) => n === 1));
-
-await admin.goto(BASE + '/simulacao');
-await state.waitFor();
-await admin.locator('label', { hasText: 'Entregar o próximo evento duas vezes' }).locator('input').uncheck();
-await admin.locator('#sim-falhas').fill('6');
-await admin.getByRole('button', { name: 'Aplicar comportamento' }).click();
-await admin.getByRole('button', { name: 'Pagamento em atraso', exact: true }).click();
-for (let i = 0; i < 4; i++) await admin.getByRole('button', { name: 'Nota fiscal autorizada', exact: true }).click();
-await admin.getByRole('button', { name: 'Entregar webhooks agora' }).click(); // 5 eventos, 5 falhas seguidas: a fila pausa
-check('depois de falhas seguidas a fila do gateway pausa', await eventually(() => admin.getByText(/fila do gateway está pausada/).count(), (n) => n === 1));
-check('com a fila pausada o TeMandei não soube do atraso (ainda ativa)', (await state.innerText()) === 'Ativa');
-await admin.getByRole('button', { name: 'Reconciliar agora' }).click();
-check('a reconciliação consulta o gateway e corrige o estado sem webhook', await eventually(() => state.innerText(), (t) => t === 'Em atraso'));
-await admin.locator('#sim-falhas').fill('0');
-await admin.getByRole('button', { name: 'Aplicar comportamento' }).click();
-await admin.getByRole('button', { name: 'Retomar a fila' }).click();
-await admin.getByRole('button', { name: 'Entregar webhooks agora' }).click();
-check('retomada a fila, tudo converge (em atraso, nada corrompido)', await eventually(() => state.innerText(), (t) => t === 'Em atraso'));
-
-await simular('Pagamento confirmado', 'Ativa');
-check('cancelar no gateway cancela a assinatura', await simular('Cancelar no gateway', 'Cancelada'));
-await admin.goto(BASE + '/assinatura');
-check('cancelada: a tela oferece assinar de novo', await eventually(() => admin.locator('.an-alert-danger', { hasText: 'Assinatura cancelada' }).count(), (n) => n === 1) && (await admin.getByRole('button', { name: 'Assinar este plano' }).count()) === 3);
-await admin.goto(BASE + '/configuracoes');
-await admin.getByText('Cancelamento pedido').waitFor();
-check('o cancelamento da assinatura iniciou os 30 dias para exportar o escritório', true);
-
-await admin.goto(BASE + '/assinatura');
-await admin.locator('.plan', { hasText: 'Essencial' }).getByRole('button', { name: 'Assinar este plano' }).click();
-await admin.getByText('Assinatura criada.').waitFor();
-check('assinar de novo deixa a assinatura aguardando o pagamento (em atraso)', (await admin.locator('.an-badge', { hasText: 'Em atraso' }).count()) === 1);
-await admin.goto(BASE + '/simulacao');
-await state.waitFor();
-check('pagando de novo ela volta a ficar ativa', await simular('Pagamento confirmado', 'Ativa'));
-await admin.goto(BASE + '/configuracoes');
-await admin.locator('#cfg-retencao').waitFor();
-check('e o cancelamento do escritório é desfeito junto', (await admin.getByText('Cancelamento pedido').count()) === 0);
+check('o simulador de cobrança não existe mais', (await admin.getByRole('link', { name: 'Simulador de cobrança' }).count()) === 0);
+const semSimulador = await api('GET', '/api/simulacao/gateway');
+check('e a rota do simulador também sumiu', semSimulador.status === 404);
 
 // ------------------------------------------------------------------ painel do operador
 const operator = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
@@ -193,7 +148,7 @@ await operator.getByRole('button', { name: 'Entrar' }).click();
 await operator.getByRole('heading', { name: 'Funil' }).waitFor();
 check('o painel mostra escritórios, assinaturas, erros e funil', (await operator.locator('.kpi').count()) >= 6 && (await operator.getByRole('heading', { name: 'Erros' }).count()) === 1);
 const row = operator.locator('tbody tr', { hasText: 'Escritório Cobrança' }).first();
-check('o escritório do teste aparece com plano, assinatura e contagens', await eventually(async () => (await row.innerText().catch(() => '')), (t) => t.includes('ESSENCIAL') && t.includes('ATIVA')));
+check('o escritório do teste aparece com plano, assinatura e contagens', await eventually(async () => (await row.innerText().catch(() => '')), (t) => t.includes('PROFISSIONAL') && t.includes('TRIAL')));
 const operatorText = await operator.locator('main').innerText();
 check('o painel não mostra e-mail nem dados de clientes finais', !operatorText.includes(adminEmail) && !operatorText.includes('@'));
 

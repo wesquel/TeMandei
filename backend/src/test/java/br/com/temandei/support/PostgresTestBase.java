@@ -24,8 +24,7 @@ public abstract class PostgresTestBase {
     /** Chave AES-256 so para testes (32 bytes em base64). */
     public static final String TEST_ENCRYPTION_KEY = "dGVzdC1rZXktb25seS1mb3ItdW5pdC10ZXN0cy0zMkI=";
 
-    /** Segredo da assinatura dos webhooks do gateway de pagamento e token do painel do operador, so para testes. */
-    public static final String TEST_WEBHOOK_SECRET = "segredo-de-teste-do-webhook-do-gateway";
+    /** Token do painel do operador, so para testes. */
     public static final String TEST_OPERATOR_TOKEN = "token-de-teste-do-operador-0123456789";
 
     /** Segredo que deriva o token dos links dos clientes, so para testes. */
@@ -76,8 +75,6 @@ public abstract class PostgresTestBase {
         registry.add("temandei.identity.totp-encryption-key", () -> TEST_ENCRYPTION_KEY);
         registry.add("temandei.storage.signing-key", () -> TEST_SIGNING_KEY);
         registry.add("temandei.requests.link-secret", () -> TEST_LINK_SECRET);
-        registry.add("temandei.billing.webhook-secret", () -> TEST_WEBHOOK_SECRET);
-        registry.add("temandei.billing.fake.enabled", () -> "true");
         registry.add("temandei.operator.token", () -> TEST_OPERATOR_TOKEN);
         // Papel do sistema (ignora o RLS): so os jobs usam, para descobrir quais escritorios tem trabalho.
         registry.add("temandei.system-db.url", PostgresTestBase::jdbcUrl);

@@ -37,7 +37,7 @@ Até a semana 3 o sistema entrega: **cadastro, login com sessão, 2FA opcional e
 (semana 2); e **solicitações com link para o cliente final, envio de arquivos por URL assinada e a página do cliente
 no celular** (semana 3); e **validação dos arquivos pelo conteúdo, aceitar e pedir correção, concluir, download auditado e o painel "Hoje"** (semana 4); e **lembretes automáticos por e-mail, avisos ao escritório, resumo das 8h, e-mail que devolve e recorrência mensal** (semana 5);
 e **ZIP e protocolo em PDF, retenção dos arquivos, configurações do escritório (logo, horário dos lembretes) e cancelamento com
-exclusão total** (semana 6); e **assinatura com teste grátis, limites por plano, gateway de pagamento simulado, painel do operador e páginas
+exclusão total** (semana 6); e **assinatura com teste grátis, limites por plano, pagamento pelo Asaas, painel do operador e páginas
 legais** (semana 7); e **endurecimento (acesso cruzado com e sem o filtro do código, carga, backup com restauração conferida),
 onboarding e runbooks** (semana 8); e **esqueci a senha, confirmar e-mail, trocar a senha, aparelhos conectados e desativar usuário**
 (semana 9); e **Minha conta, Configurações em cartões com salvar por cartão, troca de e-mail pela tela, itens de base e um editor de
@@ -176,7 +176,7 @@ Para ver a sequência andando sem esperar dias, rode o teste com relógio aceler
 1. **Exportar:** na tela da solicitação, **Baixar ZIP** (pasta `Cliente / AAAA-MM Título`, arquivos como `01 Extrato.pdf`, mais
    `00 Respostas.txt`) e **Protocolo (PDF)** (pedido, itens e o que chegou, lembretes e linha do tempo). Os dois ficam no histórico.
 2. **Configurações** (menu): nome, fuso, **horário dos lembretes**, nome do remetente e "respostas vão para", **retenção** (7 a
-   3650 dias) e **logo** (PNG/JPG até 512 KB). O logo aparece na página do cliente e no protocolo. Mudar a retenção recalcula a data
+   365 dias) e **logo** (PNG/JPG até 512 KB). O logo aparece na página do cliente e no protocolo. Mudar a retenção recalcula a data
    em que os arquivos de cada solicitação serão apagados (aviso azul no topo da solicitação).
 3. **Retenção:** 7 dias antes de apagar, os administradores recebem um e-mail; no dia, os arquivos saem do disco e do banco, mas o
    protocolo, o histórico e as respostas permanecem. Para ver sem esperar: `mvn -f backend/pom.xml test -Dtest=LifecycleIntegrationTest`
@@ -187,23 +187,24 @@ Para ver a sequência andando sem esperar dias, rode o teste com relógio aceler
 5. **ZIP grande:** `mvn -f backend/pom.xml test -Dtest=ZipMemoryIntegrationTest` gera 300 MB e confere que o servidor não os
    carrega na memória.
 
-### 2g. Percorrer assinatura, simulador e painel do operador (semana 7)
+### 2g. Percorrer assinatura, pagamento (Asaas) e painel do operador
 
 1. **Assinatura** (menu): todo escritório novo começa em **teste grátis de 14 dias, sem cartão** (30 dias para quem se cadastra com um código de fundador), no plano Essencial. A tela mostra o
    plano, o **uso** ("1 de 2 usuários", "0 de 50 clientes", armazenamento), os três planos para trocar e o histórico. Aviso por e-mail
    a 80% e a 100% do limite; 10% de folga e depois só se barra **cliente novo no mês**, mais um usuário ou mais armazenamento.
-2. **Simulador de cobrança** (botão na tela de Assinatura, só em desenvolvimento): gera **pagamento confirmado, recusado, em atraso,
-   cancelamento e nota fiscal** e entrega os webhooks assinados na aplicação. Com a assinatura **em atraso** você só consulta e
-   exporta (criar solicitação volta 409 e os lembretes param); **pagou, volta na hora**. Cancelar no gateway inicia os 30 dias para
-   exportar; **Assinar de novo** (tela de Assinatura) desfaz.
-3. **Defeitos do gateway real**, na mesma tela: entregar o próximo evento **duas vezes**, do **mais novo para o mais antigo**, **falhar**
-   as próximas entregas (depois de 5 seguidas a fila **pausa**) e **Reconciliar agora**, que consulta o gateway e corrige o estado
-   sem webhook. Nada disso corrompe a assinatura: vale o instante em que o evento ocorreu, não a ordem de chegada.
+2. **Pagamento pelo Asaas** (cartão "Pagamento" da tela de Assinatura): sem chave do Asaas só vale o teste grátis. Com a chave do
+   **sandbox** em `backend/application-secrets-asaas.yml` (veja `docs/runbooks/asaas.md`), informe o CPF/CNPJ, **Assine o plano**, **Abra a
+   fatura**, pague no sandbox e toque em **Já paguei, atualizar**. Com a assinatura **em atraso** você só consulta e exporta (criar
+   solicitação volta 409 e os lembretes param); **pagou, volta na hora**. Cancelar o escritório cancela a assinatura no Asaas e inicia os 30 dias
+   para exportar; **Assinar de novo** desfaz. `make asaas-smoke` confere a chave e as respostas do sandbox.
+3. **Webhook e reconciliação**: o Asaas avisa por `POST /api/webhooks/gateway` (cabeçalho `asaas-access-token`; `make asaas-webhook`
+   cadastra); sem webhook, a reconciliação consulta o Asaas a cada poucos minutos. Evento repetido, fora de ordem ou perdido não corrompe a
+   assinatura: vale o instante em que o evento ocorreu, não a ordem de chegada. Os testes usam um Asaas de teste local (`AsaasStub`).
 4. **Painel do operador:** `http://localhost:4200/operador` (token de desenvolvimento em `application-local.yml`,
    `temandei.operator.token`): escritórios, assinaturas, uso, erros e funil. Só números; nunca clientes finais, solicitações ou arquivos.
 5. **Páginas legais** (públicas, sem login): `/legal/termos`, `/legal/privacidade`, `/legal/dpa`, `/legal/suboperadores`,
    `/legal/retencao` e `/legal/seguranca`. São **rascunhos** até o advogado revisar, e dizem que não há antivírus.
-6. Por baixo: `mvn -f backend/pom.xml test -Dtest='BillingIntegrationTest,SubscriptionRulesTest,OperatorIntegrationTest'`.
+6. Por baixo: `mvn -f backend/pom.xml test -Dtest='BillingIntegrationTest,AsaasGatewayTest,SubscriptionRulesTest,OperatorIntegrationTest'`.
 
 ### 2h. Percorrer onboarding, backup e carga (semana 8)
 
@@ -273,10 +274,10 @@ para o Angular. Em Network, nenhuma requisição vai a domínio externo (as font
 
 ```
 make check      # backend (mais de 350 testes: arquitetura, TOTP, RLS, clientes, modelos, solicitações, armazenamento e
-                # limite de requisições; sobe um Postgres em contêiner, então precisa do Docker) + 64 testes de componente
+                # limite de requisições; sobe um Postgres em contêiner, então precisa do Docker) + 75 testes de componente
                 # do painel (Vitest, `make front-test`) + build de produção dos dois frontends
 make e2e        # doze fluxos no navegador (conta e 2FA, painel, editor de modelos, solicitações com a página do cliente e
-                # revisão, lembretes e recorrências, ZIP/retenção/configurações, assinatura/simulador/operador/legal, landing,
+                # revisão, lembretes e recorrências, ZIP/retenção/configurações, assinatura/pagamento/operador/legal, landing,
                 # a jornada completa em iPhone e Android emulados com ZIP e protocolo, a conta: senha, e-mail, aparelhos e
                 # equipe, o painel no celular e a acessibilidade automática com axe nos dois temas); precisa de make up, make backend e make fronts
 make backup-agendar        # backup diário do banco e dos arquivos (rotação 7 diários + 4 semanais); veja o runbook de backup

@@ -6,6 +6,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -15,6 +16,7 @@ import java.util.UUID;
 import br.com.temandei.billing.PaymentGateway.EventTypes;
 import br.com.temandei.notifications.EmailSender.EmailMessage;
 import br.com.temandei.support.ApiClient;
+import br.com.temandei.support.AsaasStub;
 import br.com.temandei.support.MutableClock;
 import br.com.temandei.support.PostgresTestBase;
 import br.com.temandei.support.RecordingEmailConfig;
@@ -32,10 +34,13 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 
 /**
- * Semana 7: assinatura, gateway simulado e limites por plano, de ponta a ponta. Os webhooks sao assinados e entregues por HTTP
- * ao endpoint real; o tempo e controlado por {@link MutableClock}.
+ * Assinatura, Asaas e limites por plano, de ponta a ponta. O Asaas e o {@link AsaasStub} (um servidor HTTP local que fala a API v3),
+ * entao o adaptador real conversa pela rede; os webhooks sao entregues por HTTP ao endpoint real, no formato do Asaas, e o tempo e
+ * controlado por {@link MutableClock}.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Import({RecordingEmailConfig.class, BillingIntegrationTest.TestClock.class})
@@ -43,6 +48,9 @@ class BillingIntegrationTest extends PostgresTestBase {
 
     private static final Instant T0 = Instant.parse("2026-10-19T15:00:00Z");
     private static final String TEST_PLAN = "TESTE10";
+    /** CNPJ com digitos verificadores corretos (o do exemplo classico). */
+    private static final String CNPJ = "11.222.333/0001-81";
+    private static final AsaasStub ASAAS = AsaasStub.instance();
 
     @TestConfiguration
     static class TestClock {
@@ -53,6 +61,13 @@ class BillingIntegrationTest extends PostgresTestBase {
         }
     }
 
+    @DynamicPropertySource
+    static void asaas(DynamicPropertyRegistry registry) {
+        registry.add("temandei.billing.asaas.api-key", () -> AsaasStub.API_KEY);
+        registry.add("temandei.billing.asaas.base-url", ASAAS::baseUrl);
+        registry.add("temandei.billing.asaas.webhook-token", () -> AsaasStub.WEBHOOK_TOKEN);
+    }
+
     @LocalServerPort
     int port;
 
@@ -60,22 +75,12 @@ class BillingIntegrationTest extends PostgresTestBase {
     MutableClock clock;
 
     @Autowired
-    FakeGatewayControl control;
-
-    @Autowired
-    FakeGateway fakeGateway;
-
-    @Autowired
     GatewayProcessor processor;
-
-    @Autowired
-    SubscriptionService subscriptions;
 
     @BeforeEach
     void reset() {
         clock.set(T0);
-        control.setBehavior(false, false, 0);
-        control.resume();
+        ASAAS.clearFailures();
     }
 
     @AfterAll
@@ -90,6 +95,7 @@ class BillingIntegrationTest extends PostgresTestBase {
 
     // ------------------------------------------------------------------------------------ montagem
 
+    /** {@code gatewayId} e nulo enquanto o escritorio nao assinou (so teste gratis). */
     private record Tenant(Office office, UUID officeId, String gatewayId) {
     }
 
@@ -99,21 +105,45 @@ class BillingIntegrationTest extends PostgresTestBase {
             rs.next();
             return rs.getObject(1, UUID.class);
         }, office.officeName());
-        String gateway = query("select gateway_assinatura_id from assinatura where escritorio_id = ?", rs -> {
+        return new Tenant(office, id, null);
+    }
+
+    /** Um escritorio que ja informou o CNPJ e assinou o plano Essencial (a assinatura existe no Asaas, ainda no teste gratis). */
+    private Tenant subscribed() {
+        Tenant t = tenant();
+        login(t.office());
+        assertThat(t.office().api().put("/api/assinatura/dados-de-cobranca", Map.of("documento", CNPJ)).status()).isEqualTo(200);
+        ApiClient.Response created = t.office().api().post("/api/assinatura/assinar", Map.of("plano", "ESSENCIAL"));
+        assertThat(created.status()).as(created.raw()).isEqualTo(200);
+        return new Tenant(t.office(), t.officeId(), gatewayIdOf(t.officeId()));
+    }
+
+    private static String gatewayIdOf(UUID officeId) {
+        return query("select gateway_assinatura_id from assinatura where escritorio_id = ?", rs -> {
             rs.next();
             return rs.getString(1);
-        }, id);
-        return new Tenant(office, id, gateway);
+        }, officeId);
     }
 
     private String url() {
-        return "http://localhost:" + port + "/api/webhooks/gateway";
+        return "/api/webhooks/gateway";
     }
 
-    /** Entrega o que o gateway tem na fila (assinado, por HTTP) e processa o que chegou. */
-    private void sync() {
-        control.deliverPending(url());
+    private ApiClient.Response post(String body, String token) {
+        return new ApiClient(port).postRaw(url(), body, token == null ? Map.of() : Map.of("asaas-access-token", token));
+    }
+
+    /** O Asaas avisa (assinado com o token) e a aplicacao processa a fila. */
+    private void emit(Tenant t, String type, Instant at) {
+        String body = EventTypes.SUBSCRIPTION_DELETED.equals(type)
+                ? ASAAS.subscriptionWebhook("evt_" + UUID.randomUUID(), type, t.gatewayId(), at)
+                : ASAAS.paymentWebhook("evt_" + UUID.randomUUID(), type, t.gatewayId(), at);
+        assertThat(post(body, AsaasStub.WEBHOOK_TOKEN).status()).isEqualTo(200);
         processor.processPending();
+    }
+
+    private void emit(Tenant t, String type) {
+        emit(t, type, clock.instant());
     }
 
     private String status(Tenant t) {
@@ -211,13 +241,12 @@ class BillingIntegrationTest extends PostgresTestBase {
         }, args);
     }
 
-    // ===================================================================================== trial e ciclo
+    // ================================================================================= teste e assinar
 
     @Test
-    void aNewOfficeStartsAFourteenDayTrialWithItsSubscriptionAlreadyAtTheGateway() {
+    void aNewOfficeStartsAFourteenDayTrialWithNothingCreatedAtAsaasYet() {
         Tenant t = tenant();
 
-        assertThat(t.gatewayId()).startsWith("sub_");
         JsonView view = view(t);
         assertThat(view.status()).isEqualTo("TRIAL");
         assertThat(view.body().path("liberada").asBoolean(false)).isTrue();
@@ -226,25 +255,144 @@ class BillingIntegrationTest extends PostgresTestBase {
         assertThat(view.body().path("planos").size()).isGreaterThanOrEqualTo(3);
         assertThat(view.body().path("uso").path("usuarios").path("usado").asInt()).isEqualTo(1);
         assertThat(view.body().path("uso").path("clientes").path("limite").asInt()).isEqualTo(50);
-        assertThat(control.stateOf(t.gatewayId())).isEqualTo("TRIAL");
+        assertThat(view.body().path("temGateway").asBoolean(true)).isFalse();
+        assertThat(view.body().path("pagamentoDisponivel").asBoolean(false)).isTrue();
+        assertThat(view.body().path("documentoCobranca").isNull()).isTrue();
+        assertThat(ASAAS.customersOf(t.officeId().toString())).as("nenhum cliente no Asaas antes de assinar").isEmpty();
+        assertThat(gatewayIdOf(t.officeId())).isNull();
     }
 
     @Test
-    void payLateAndPayAgainChangesAccessAndWritesAreBlockedWhileLate() {
+    void subscribingNeedsAValidTaxIdAndCreatesTheCustomerAndTheMonthlySubscriptionDueOnTheLastTrialDay() {
         Tenant t = tenant();
+        login(t.office());
+
+        ApiClient.Response noDocument = t.office().api().post("/api/assinatura/assinar", Map.of("plano", "ESSENCIAL"));
+        assertThat(noDocument.status()).isEqualTo(409);
+        assertThat(noDocument.text("code")).isEqualTo("DADOS_DE_COBRANCA_PENDENTES");
+        ApiClient.Response invalid = t.office().api().put("/api/assinatura/dados-de-cobranca", Map.of("documento", "11.222.333/0001-82"));
+        assertThat(invalid.status()).isEqualTo(400);
+        assertThat(invalid.text("code")).isEqualTo("DOCUMENTO_INVALIDO");
+        ApiClient.Response saved = t.office().api().put("/api/assinatura/dados-de-cobranca", Map.of("documento", CNPJ));
+        assertThat(saved.status()).as(saved.raw()).isEqualTo(200);
+        assertThat(saved.text("documentoCobranca")).isEqualTo(CNPJ);
+
+        ApiClient.Response created = t.office().api().post("/api/assinatura/assinar", Map.of("plano", "ESSENCIAL"));
+        assertThat(created.status()).as(created.raw()).isEqualTo(200);
+        assertThat(created.text("status")).as("continua no teste gratis").isEqualTo("TRIAL");
+        assertThat(created.body().path("temGateway").asBoolean(false)).isTrue();
+
+        String gatewayId = gatewayIdOf(t.officeId());
+        AsaasStub.Subscription sub = ASAAS.subscription(gatewayId);
+        assertThat(sub.billingType).as("o cliente escolhe Pix, boleto ou cartao na fatura").isEqualTo("UNDEFINED");
+        assertThat(sub.cycle).isEqualTo("MONTHLY");
+        assertThat(sub.value).isEqualByComparingTo("49.00");
+        assertThat(sub.nextDueDate).as("o 1o vencimento e o ultimo dia do teste (14 dias a partir de 19/10)").isEqualTo("2026-11-02");
+        assertThat(sub.externalReference).isEqualTo(t.officeId().toString());
+        AsaasStub.Customer customer = ASAAS.customer(sub.customer);
+        assertThat(customer.cpfCnpj()).as("so letras e numeros").isEqualTo("11222333000181");
+        assertThat(customer.email()).isEqualTo(t.office().email());
+        assertThat(customer.externalReference()).isEqualTo(t.officeId().toString());
+        assertThat(ASAAS.requests().stream().filter(r -> r.method().equals("POST") && r.path().equals("/subscriptions")).findFirst().orElseThrow().body())
+                .as("nada de cartao na chamada").doesNotContain("creditCard");
+
+        // assinar de novo nao cria outra, e o documento deixa de mudar por aqui
+        ApiClient.Response again = t.office().api().post("/api/assinatura/assinar", Map.of("plano", "ESSENCIAL"));
+        assertThat(again.status()).isEqualTo(409);
+        assertThat(again.text("code")).isEqualTo("ASSINATURA_JA_CRIADA");
+        assertThat(t.office().api().put("/api/assinatura/dados-de-cobranca", Map.of("documento", "529.982.247-25")).text("code")).isEqualTo("DOCUMENTO_TRAVADO");
+        assertThat(ASAAS.customersOf(t.officeId().toString())).hasSize(1);
+    }
+
+    @Test
+    void subscribingToAnotherPlanChargesThatPlanAndAsaasFailuresAreReportedWithoutLeavingHalfASubscription() {
+        Tenant t = tenant();
+        login(t.office());
+        t.office().api().put("/api/assinatura/dados-de-cobranca", Map.of("documento", CNPJ));
+
+        // o Asaas fora do ar: 503 para a pessoa, nada gravado, e o cliente nao fica duplicado na nova tentativa
+        ASAAS.fail("POST", "/subscriptions", 500, "{}", 1);
+        ApiClient.Response down = t.office().api().post("/api/assinatura/assinar", Map.of("plano", "PROFISSIONAL"));
+        assertThat(down.status()).isEqualTo(503);
+        assertThat(down.text("code")).isEqualTo("PAGAMENTO_INDISPONIVEL");
+        assertThat(gatewayIdOf(t.officeId())).isNull();
+
+        ApiClient.Response ok = t.office().api().post("/api/assinatura/assinar", Map.of("plano", "PROFISSIONAL"));
+        assertThat(ok.status()).as(ok.raw()).isEqualTo(200);
+        assertThat(ASAAS.subscription(gatewayIdOf(t.officeId())).value).isEqualByComparingTo("99.00");
+        assertThat(ok.body().path("plano").path("codigo").asString("")).isEqualTo("PROFISSIONAL");
+        assertThat(ASAAS.customersOf(t.officeId().toString())).as("o cliente foi reaproveitado").hasSize(1);
+    }
+
+    @Test
+    void whenAsaasRefusesTheDataThePersonSeesTheReasonAndAnExpiredKeyIsReportedAsUnavailable() {
+        Tenant t = tenant();
+        login(t.office());
+        t.office().api().put("/api/assinatura/dados-de-cobranca", Map.of("documento", CNPJ));
+
+        ASAAS.fail("POST", "/customers", 400, "{\"errors\":[{\"code\":\"invalid_object\",\"description\":\"O CPF/CNPJ informado não existe na Receita.\"}]}", 1);
+        ApiClient.Response refused = t.office().api().post("/api/assinatura/assinar", Map.of("plano", "ESSENCIAL"));
+        assertThat(refused.status()).isEqualTo(400);
+        assertThat(refused.text("code")).isEqualTo("COBRANCA_RECUSADA");
+        assertThat(refused.text("detail")).contains("não existe na Receita");
+
+        ASAAS.fail("POST", "/customers", 401, "{\"errors\":[{\"code\":\"invalid_access_token\",\"description\":\"chave\"}]}", 1);
+        ApiClient.Response badKey = t.office().api().post("/api/assinatura/assinar", Map.of("plano", "ESSENCIAL"));
+        assertThat(badKey.status()).isEqualTo(503);
+        assertThat(badKey.text("code")).isEqualTo("PAGAMENTO_INDISPONIVEL");
+        assertThat(badKey.raw()).as("a chave nunca aparece na resposta").doesNotContain("aact");
+        assertThat(gatewayIdOf(t.officeId())).isNull();
+    }
+
+    @Test
+    void theInvoiceLinkComesFromAsaasPrefersTheOverdueOneAndTheRefreshButtonPullsThePaymentWithoutAWebhook() {
+        Tenant t = tenant();
+        login(t.office());
+        assertThat(t.office().api().get("/api/assinatura/fatura").text("code")).isEqualTo("SEM_ASSINATURA_NO_GATEWAY");
+        t = subscribed(t);
+
+        ApiClient.Response invoice = t.office().api().get("/api/assinatura/fatura");
+        assertThat(invoice.status()).as(invoice.raw()).isEqualTo(200);
+        assertThat(invoice.text("url")).startsWith("https://sandbox.asaas.com/i/");
+
+        // venceu sem pagar: o Asaas marca atrasada; a reconciliacao pega sem webhook
+        ASAAS.markOverdue(t.gatewayId());
+        ApiClient.Response refreshed = t.office().api().post("/api/assinatura/atualizar", null);
+        assertThat(refreshed.status()).as(refreshed.raw()).isEqualTo(200);
+        assertThat(refreshed.text("status")).isEqualTo("ATRASADA");
+        assertThat(t.office().api().get("/api/assinatura/fatura").text("url")).isEqualTo(invoice.text("url"));
+
+        // "ja paguei": o escritorio paga no Asaas e toca em atualizar
+        clock.advance(Duration.ofMinutes(1));
+        ASAAS.pay(t.gatewayId());
+        assertThat(t.office().api().post("/api/assinatura/atualizar", null).text("status")).isEqualTo("ATIVA");
+        ApiClient.Response none = t.office().api().get("/api/assinatura/fatura");
+        assertThat(none.status()).isEqualTo(404);
+        assertThat(none.text("code")).isEqualTo("SEM_FATURA_ABERTA");
+    }
+
+    private Tenant subscribed(Tenant t) {
+        assertThat(t.office().api().put("/api/assinatura/dados-de-cobranca", Map.of("documento", CNPJ)).status()).isEqualTo(200);
+        assertThat(t.office().api().post("/api/assinatura/assinar", Map.of("plano", "ESSENCIAL")).status()).isEqualTo(200);
+        return new Tenant(t.office(), t.officeId(), gatewayIdOf(t.officeId()));
+    }
+
+    // ===================================================================================== ciclo
+
+    @Test
+    void payLateAndPayAgainChangesAccessAndWritesAreBlockedWhileLate() {
+        Tenant t = subscribed();
         String template = template(t.office());
         String clientId = newClient(t.office(), "Cliente A");
-        assertThat(request(t.office(), clientId, template).status()).as("no trial pode criar").isEqualTo(201);
+        assertThat(request(t.office(), clientId, template).status()).as("no teste pode criar").isEqualTo(201);
 
         // pagamento confirmado: ativa
-        control.emit(t.gatewayId(), EventTypes.PAYMENT_CONFIRMED);
-        sync();
+        emit(t, EventTypes.PAYMENT_CONFIRMED);
         assertThat(status(t)).isEqualTo("ATIVA");
 
         // atraso: so le e exporta; o cliente final continua conseguindo enviar
-        clock.advance(java.time.Duration.ofMinutes(5));
-        control.emit(t.gatewayId(), EventTypes.PAYMENT_OVERDUE);
-        sync();
+        clock.advance(Duration.ofMinutes(5));
+        emit(t, EventTypes.PAYMENT_OVERDUE);
         assertThat(status(t)).isEqualTo("ATRASADA");
         assertThat(mailTo(t.office().email()).stream().filter(m -> m.subject().contains("em atraso"))).hasSize(1);
         login(t.office());
@@ -255,9 +403,8 @@ class BillingIntegrationTest extends PostgresTestBase {
         assertThat(view(t).body().path("liberada").asBoolean(true)).isFalse();
 
         // pagou: volta na hora
-        clock.advance(java.time.Duration.ofMinutes(5));
-        control.emit(t.gatewayId(), EventTypes.PAYMENT_CONFIRMED);
-        sync();
+        clock.advance(Duration.ofMinutes(5));
+        emit(t, EventTypes.PAYMENT_RECEIVED);
         assertThat(status(t)).isEqualTo("ATIVA");
         assertThat(mailTo(t.office().email()).stream().filter(m -> m.subject().contains("acesso foi restabelecido"))).hasSize(1);
         login(t.office());
@@ -266,11 +413,10 @@ class BillingIntegrationTest extends PostgresTestBase {
 
     @Test
     void cancellingAtTheGatewayStartsTheThirtyDaysToExportAndNothingReopensIt() {
-        Tenant t = tenant();
-        control.emit(t.gatewayId(), EventTypes.PAYMENT_CONFIRMED);
-        clock.advance(java.time.Duration.ofMinutes(1));
-        control.emit(t.gatewayId(), EventTypes.SUBSCRIPTION_DELETED);
-        sync();
+        Tenant t = subscribed();
+        emit(t, EventTypes.PAYMENT_CONFIRMED);
+        clock.advance(Duration.ofMinutes(1));
+        emit(t, EventTypes.SUBSCRIPTION_DELETED);
 
         assertThat(status(t)).isEqualTo("CANCELADA");
         assertThat(count("select count(*) from escritorio where id = ? and cancelado_em is not null and exclusao_em > cancelado_em + interval '29 days'", t.officeId()))
@@ -279,23 +425,22 @@ class BillingIntegrationTest extends PostgresTestBase {
         assertThat(mailTo(t.office().email()).stream().filter(m -> m.subject().startsWith("Cancelamento do escritório"))).isEmpty(); // so depois do job
 
         // um pagamento "atrasado" nao reabre
-        clock.advance(java.time.Duration.ofMinutes(1));
-        control.emit(t.gatewayId(), EventTypes.PAYMENT_CONFIRMED);
-        sync();
+        clock.advance(Duration.ofMinutes(1));
+        emit(t, EventTypes.PAYMENT_CONFIRMED);
         assertThat(status(t)).isEqualTo("CANCELADA");
     }
 
     @Test
-    void cancellingTheOfficeCancelsTheSubscriptionAtTheGatewayAndSubscribingAgainBringsItBack() {
-        Tenant t = tenant();
+    void cancellingTheOfficeDeletesTheSubscriptionAtAsaasAndSubscribingAgainReusesTheCustomer() {
+        Tenant t = subscribed();
         String template = template(t.office());
         String clientId = newClient(t.office(), "Cliente volta");
         ApiClient.Response cancelled = t.office().api().post("/api/escritorio/cancelamento", Map.of("senha", TestOffices.PASSWORD));
         assertThat(cancelled.status()).as(cancelled.raw()).isEqualTo(200);
-        assertThat(control.pendingCount()).isPositive();
-        sync();
+        assertThat(ASAAS.subscription(t.gatewayId()).deleted).as("a aplicacao pediu a remocao ao Asaas").isTrue();
+        assertThat(status(t)).as("quem cancela de verdade e o aviso do Asaas, nao o pedido").isNotEqualTo("CANCELADA");
+        emit(t, EventTypes.SUBSCRIPTION_DELETED);
         assertThat(status(t)).isEqualTo("CANCELADA");
-        assertThat(control.stateOf(t.gatewayId())).isEqualTo("CANCELED");
 
         // trocar de plano com a assinatura cancelada nao vale
         login(t.office());
@@ -306,110 +451,194 @@ class BillingIntegrationTest extends PostgresTestBase {
         assertThat(again.text("status")).isEqualTo("ATRASADA");
         assertThat(again.body().path("plano").path("codigo").asString("")).isEqualTo("PROFISSIONAL");
         assertThat(count("select count(*) from escritorio where id = ? and cancelado_em is null", t.officeId())).isEqualTo(1);
-        String newGatewayId = query("select gateway_assinatura_id from assinatura where escritorio_id = ?", rs -> {
-            rs.next();
-            return rs.getString(1);
-        }, t.officeId());
+        String newGatewayId = gatewayIdOf(t.officeId());
         assertThat(newGatewayId).isNotEqualTo(t.gatewayId());
-        clock.advance(java.time.Duration.ofMinutes(1));
-        control.emit(newGatewayId, EventTypes.PAYMENT_CONFIRMED);
-        sync();
+        assertThat(ASAAS.subscription(newGatewayId).nextDueDate).as("sem teste gratis: cobra ja").isEqualTo("2026-10-19");
+        assertThat(ASAAS.customersOf(t.officeId().toString())).as("o mesmo cliente do Asaas").hasSize(1);
+        clock.advance(Duration.ofMinutes(1));
+        Tenant renewed = new Tenant(t.office(), t.officeId(), newGatewayId);
+        emit(renewed, EventTypes.PAYMENT_CONFIRMED);
         assertThat(status(t)).isEqualTo("ATIVA");
         login(t.office());
         assertThat(request(t.office(), clientId, template).status()).isEqualTo(201);
     }
 
     @Test
-    void anUnpaidTrialBecomesLateByReconciliationEvenWithoutAnyWebhook() {
+    void aTrialThatEndsWithoutASubscriptionBecomesReadOnlyWithItsOwnNotice() {
         Tenant t = tenant();
-        clock.advance(java.time.Duration.ofDays(16)); // trial de 14 dias + 1 dia de graca
+        String template = template(t.office());
+        String clientId = newClient(t.office(), "Cliente do teste");
+        clock.advance(Duration.ofDays(14).plusHours(12)); // o teste acabou mas ainda esta na folga de 1 dia
+        processor.expireTrials();
         assertThat(status(t)).isEqualTo("TRIAL");
 
-        int fixed = processor.reconcile(java.time.Duration.ZERO);
+        clock.advance(Duration.ofDays(2).plusHours(6));
+        assertThat(processor.expireTrials()).isGreaterThanOrEqualTo(1);
+
+        assertThat(status(t)).isEqualTo("ATRASADA");
+        assertThat(count("select count(*) from assinatura_evento where escritorio_id = ? and tipo = 'TRIAL_EXPIRADO'", t.officeId())).isEqualTo(1);
+        assertThat(mailTo(t.office().email()).stream().filter(m -> m.subject().equals("O teste grátis terminou"))).hasSize(1);
+        login(t.office());
+        assertThat(request(t.office(), clientId, template).text("code")).isEqualTo("ASSINATURA_ATRASADA");
+        // e ele ainda pode assinar: a 1a cobranca vence hoje
+        assertThat(t.office().api().put("/api/assinatura/dados-de-cobranca", Map.of("documento", CNPJ)).status()).isEqualTo(200);
+        ApiClient.Response created = t.office().api().post("/api/assinatura/assinar", Map.of("plano", "ESSENCIAL"));
+        assertThat(created.status()).as(created.raw()).isEqualTo(200);
+        assertThat(ASAAS.subscription(gatewayIdOf(t.officeId())).nextDueDate).isEqualTo("2026-11-05");
+    }
+
+    @Test
+    void aSubscriptionPaidBeforeTheEndOfTheTrialIsNotExpiredWhenTheTrialDaysPass() {
+        Tenant paid = subscribed();
+        emit(paid, EventTypes.PAYMENT_CONFIRMED);
+        clock.advance(Duration.ofDays(30));
+        processor.expireTrials();
+        assertThat(status(paid)).isEqualTo("ATIVA");
+    }
+
+    @Test
+    void anUnpaidSubscriptionBecomesLateByReconciliationEvenWithoutAnyWebhook() {
+        Tenant t = subscribed();
+        clock.advance(Duration.ofDays(16));
+        ASAAS.markOverdue(t.gatewayId()); // o Asaas marca a cobranca vencida no dia seguinte ao vencimento
+        assertThat(status(t)).isEqualTo("TRIAL");
+
+        int fixed = processor.reconcile(Duration.ZERO);
 
         assertThat(fixed).isGreaterThanOrEqualTo(1);
         assertThat(status(t)).isEqualTo("ATRASADA");
         assertThat(count("select count(*) from assinatura_evento where escritorio_id = ? and tipo = 'RECONCILIACAO'", t.officeId())).isEqualTo(1);
+        assertThat(mailTo(t.office().email()).stream().filter(m -> m.subject().equals("O teste grátis terminou"))).hasSize(1);
+    }
+
+    @Test
+    void aSubscriptionDeletedDirectlyAtAsaasIsCaughtByReconciliation() {
+        Tenant t = subscribed();
+        emit(t, EventTypes.PAYMENT_CONFIRMED);
+        ASAAS.subscription(t.gatewayId()).deleted = true;
+
+        processor.reconcile(Duration.ZERO);
+
+        assertThat(status(t)).isEqualTo("CANCELADA");
+    }
+
+    @Test
+    void changingPlanUpdatesTheValueAtAsaasOnlyForFutureChargesAndAFailureLeavesThePlanAlone() {
+        ensureTestPlan();
+        Tenant t = subscribed();
+        login(t.office());
+
+        ASAAS.fail("PUT", "/subscriptions", 500, "{}", 1);
+        ApiClient.Response down = t.office().api().post("/api/assinatura/plano", Map.of("plano", "PROFISSIONAL"));
+        assertThat(down.status()).isEqualTo(503);
+        assertThat(view(t).body().path("plano").path("codigo").asString("")).as("o plano nao mudou").isEqualTo("ESSENCIAL");
+        assertThat(ASAAS.subscription(t.gatewayId()).value).isEqualByComparingTo("49.00");
+
+        ApiClient.Response up = t.office().api().post("/api/assinatura/plano", Map.of("plano", "PROFISSIONAL"));
+        assertThat(up.status()).as(up.raw()).isEqualTo(200);
+        assertThat(up.body().path("plano").path("codigo").asString("")).isEqualTo("PROFISSIONAL");
+        AsaasStub.Subscription sub = ASAAS.subscription(t.gatewayId());
+        assertThat(sub.value).isEqualByComparingTo("99.00");
+        assertThat(sub.lastUpdatePending).as("a cobranca ja gerada continua no valor antigo").isFalse();
+        assertThat(count("select count(*) from escritorio where id = ? and plano = 'PROFISSIONAL'", t.officeId())).isEqualTo(1);
+
+        // 4 usuarios (convites) nao cabem no plano de teste (3)
+        for (int i = 0; i < 4; i++) {
+            assertThat(t.office().api().post("/api/usuarios/convites", Map.of("email", "u-" + UUID.randomUUID() + "@teste.com", "papel", "COLAB")).status()).isEqualTo(201);
+        }
+        ApiClient.Response down2 = t.office().api().post("/api/assinatura/plano", Map.of("plano", TEST_PLAN));
+        assertThat(down2.status()).isEqualTo(409);
+        assertThat(down2.text("code")).isEqualTo("USO_ACIMA_DO_PLANO");
+        assertThat(t.office().api().post("/api/assinatura/plano", Map.of("plano", "NAO_EXISTE")).status()).isEqualTo(400);
     }
 
     // ============================================================================ webhooks
 
-    private ApiClient.Response post(String body, String signature) {
-        return new ApiClient(port).postRaw("/api/webhooks/gateway", body, signature == null ? Map.of() : Map.of(FakeGateway.SIGNATURE_HEADER, signature));
-    }
-
-    private String eventBody(String id, String type, String subscription, Instant at) {
-        return "{\"id\":\"" + id + "\",\"event\":\"" + type + "\",\"dateCreated\":\"" + at + "\",\"payment\":{\"subscription\":\"" + subscription
-                + "\"},\"campoQueNaoConhecemos\":{\"a\":[1,2,3]}}";
+    private String body(String id, String type, String subscription, Instant at) {
+        return ASAAS.paymentWebhook(id, type, subscription, at);
     }
 
     @Test
-    void theWebhookChecksTheSignatureAnswersFastAndToleratesUnknownFieldsAndTypes() {
-        Tenant t = tenant();
+    void theWebhookChecksTheTokenAnswersFastAndToleratesUnknownFieldsAndTypes() {
+        Tenant t = subscribed();
         Instant now = clock.instant();
-        String body = eventBody("evt_teste_" + UUID.randomUUID(), EventTypes.PAYMENT_CONFIRMED, t.gatewayId(), now);
+        String body = body("evt_teste_" + UUID.randomUUID(), EventTypes.PAYMENT_CONFIRMED, t.gatewayId(), now);
 
-        assertThat(post(body, null).status()).as("sem assinatura").isEqualTo(401);
-        assertThat(post(body, "t=1,v1=abc").status()).as("assinatura errada").isEqualTo(401);
-        assertThat(post(body, fakeGateway.sign(body + " ", now)).status()).as("corpo adulterado").isEqualTo(401);
-        assertThat(post(body, fakeGateway.sign(body, now.minusSeconds(3600))).status()).as("mensagem velha demais").isEqualTo(401);
-        assertThat(post("isto nao e json", fakeGateway.sign("isto nao e json", now)).status()).isEqualTo(400);
-        String noId = "{\"event\":\"PAYMENT_CONFIRMED\"}";
-        assertThat(post(noId, fakeGateway.sign(noId, now)).status()).isEqualTo(400);
+        assertThat(post(body, null).status()).as("sem token").isEqualTo(401);
+        assertThat(post(body, "token-errado-token-errado-token-errado-0000").status()).as("token errado").isEqualTo(401);
+        assertThat(post(body, AsaasStub.WEBHOOK_TOKEN + "x").status()).as("token com sobra").isEqualTo(401);
+        assertThat(post("isto nao e json", AsaasStub.WEBHOOK_TOKEN).status()).isEqualTo(400);
+        assertThat(post("{\"event\":\"PAYMENT_CONFIRMED\"}", AsaasStub.WEBHOOK_TOKEN).status()).isEqualTo(400);
+        assertThat(post("{\"id\":\"x\",\"event\":\"PAYMENT_CONFIRMED\",\"dateCreated\":\"ontem\"}", AsaasStub.WEBHOOK_TOKEN).status()).isEqualTo(400);
         assertThat(status(t)).as("nada disso mexeu no estado").isEqualTo("TRIAL");
 
         // valido: responde 200 e so grava; quem muda o estado e o processamento
-        assertThat(post(body, fakeGateway.sign(body, now)).status()).isEqualTo(200);
+        assertThat(post(body, AsaasStub.WEBHOOK_TOKEN).status()).isEqualTo(200);
         assertThat(status(t)).isEqualTo("TRIAL");
         processor.processPending();
         assertThat(status(t)).isEqualTo("ATIVA");
 
-        // tipo que nao conhecemos: gravado e ignorado
-        String unknown = eventBody("evt_novo_" + UUID.randomUUID(), "PAYMENT_ALGO_NOVO_DO_GATEWAY", t.gatewayId(), now.plusSeconds(5));
-        assertThat(post(unknown, fakeGateway.sign(unknown, now)).status()).isEqualTo(200);
+        // tipos que nao conhecemos (o Asaas tem dezenas): gravados e ignorados
+        for (String type : List.of("PAYMENT_ALGO_NOVO_DO_GATEWAY", "PAYMENT_CREATED", "PAYMENT_UPDATED", "PAYMENT_DELETED", "PAYMENT_CHECKOUT_VIEWED")) {
+            String unknown = body("evt_novo_" + UUID.randomUUID(), type, t.gatewayId(), now.plusSeconds(5));
+            assertThat(post(unknown, AsaasStub.WEBHOOK_TOKEN).status()).isEqualTo(200);
+        }
         processor.processPending();
         assertThat(status(t)).isEqualTo("ATIVA");
-        assertThat(count("select count(*) from evento_gateway where gateway_assinatura_id = ? and status = 'IGNORADO'", t.gatewayId())).isEqualTo(1);
+        assertThat(count("select count(*) from evento_gateway where gateway_assinatura_id = ? and status = 'IGNORADO'", t.gatewayId())).isEqualTo(5);
     }
 
     @Test
-    void theApplicationRoleCannotReadTheGatewayInboxOrTheSimulatorState() throws SQLException {
+    void theEventTimeIsReadInBrasiliaTime() {
+        Tenant t = subscribed();
+        Instant at = Instant.parse("2026-10-19T15:00:00Z"); // 12:00 em Brasilia
+        String body = body("evt_fuso_" + UUID.randomUUID(), EventTypes.PAYMENT_CONFIRMED, t.gatewayId(), at);
+        assertThat(body).contains("\"dateCreated\":\"2026-10-19 12:00:00\"");
+
+        assertThat(post(body, AsaasStub.WEBHOOK_TOKEN).status()).isEqualTo(200);
+
+        assertThat(count("select count(*) from evento_gateway where gateway_assinatura_id = ? and ocorrido_em = ?::timestamptz", t.gatewayId(), "2026-10-19T15:00:00Z"))
+                .isEqualTo(1);
+    }
+
+    @Test
+    void theApplicationRoleCannotReadTheGatewayInboxAndTheSimulatorTablesAreGone() throws SQLException {
         try (Connection db = connectAs("temandei_app", APP_PASSWORD); PreparedStatement ps = db.prepareStatement("select count(*) from evento_gateway")) {
             org.assertj.core.api.Assertions.assertThatThrownBy(ps::executeQuery).hasMessageContaining("permission denied");
         }
-        try (Connection db = connectAs("temandei_app", APP_PASSWORD); PreparedStatement ps = db.prepareStatement("select count(*) from fake_assinatura")) {
-            org.assertj.core.api.Assertions.assertThatThrownBy(ps::executeQuery).hasMessageContaining("permission denied");
-        }
+        assertThat(count("select count(*) from information_schema.tables where table_name like 'fake\\_%'")).isZero();
     }
 
     @Test
     void aRepeatedEventIsProcessedOnlyOnce() {
-        Tenant t = tenant();
-        control.setBehavior(true, false, 0); // o proximo evento sera entregue duas vezes
-        control.emit(t.gatewayId(), EventTypes.PAYMENT_CONFIRMED);
-
-        sync();
+        Tenant t = subscribed();
+        String body = body("evt_repetido_" + UUID.randomUUID(), EventTypes.PAYMENT_CONFIRMED, t.gatewayId(), clock.instant());
+        assertThat(post(body, AsaasStub.WEBHOOK_TOKEN).status()).isEqualTo(200);
+        assertThat(post(body, AsaasStub.WEBHOOK_TOKEN).status()).as("o Asaas entrega pelo menos uma vez").isEqualTo(200);
+        processor.processPending();
 
         assertThat(status(t)).isEqualTo("ATIVA");
-        assertThat(count("select count(*) from evento_gateway where gateway_assinatura_id = ? and repeticoes = 1", t.gatewayId())).as("o gateway reenviou uma vez").isEqualTo(1);
+        assertThat(count("select count(*) from evento_gateway where gateway_assinatura_id = ? and repeticoes = 1", t.gatewayId())).as("reenviado uma vez").isEqualTo(1);
         assertThat(count("select count(*) from assinatura_evento where escritorio_id = ? and tipo = 'PAYMENT_CONFIRMED'", t.officeId())).isEqualTo(1);
-        // e entregar o mesmo corpo de novo, na mao, tambem nao muda nada
-        sync();
+        // e entregar o mesmo corpo de novo, depois de processado, tambem nao muda nada
+        assertThat(post(body, AsaasStub.WEBHOOK_TOKEN).status()).isEqualTo(200);
+        processor.processPending();
         assertThat(count("select count(*) from assinatura_evento where escritorio_id = ? and tipo = 'PAYMENT_CONFIRMED'", t.officeId())).isEqualTo(1);
     }
 
     @Test
     void shuffledDeliveryEndsInTheStateOfTheLatestOccurredEvent() {
-        Tenant t = tenant();
+        Tenant t = subscribed();
         Instant base = clock.instant();
-        control.setBehavior(false, true, 0); // entrega do mais novo para o mais antigo
-        control.emitAt(t.gatewayId(), EventTypes.PAYMENT_CONFIRMED, base.plusSeconds(10));
-        control.emitAt(t.gatewayId(), EventTypes.PAYMENT_OVERDUE, base.plusSeconds(20));
-        control.emitAt(t.gatewayId(), EventTypes.PAYMENT_CONFIRMED, base.plusSeconds(30));
-        control.emitAt(t.gatewayId(), EventTypes.INVOICE_AUTHORIZED, base.plusSeconds(31));
-        control.emitAt(t.gatewayId(), EventTypes.INVOICE_ERROR, base.plusSeconds(32));
+        // chegam do mais novo para o mais antigo
+        for (Object[] e : List.of(new Object[] {EventTypes.INVOICE_ERROR, 32}, new Object[] {EventTypes.INVOICE_AUTHORIZED, 31},
+                new Object[] {EventTypes.PAYMENT_CONFIRMED, 30}, new Object[] {EventTypes.PAYMENT_OVERDUE, 20},
+                new Object[] {EventTypes.PAYMENT_CONFIRMED, 10})) {
+            String body = body("evt_" + UUID.randomUUID(), (String) e[0], t.gatewayId(), base.plusSeconds((Integer) e[1]));
+            assertThat(post(body, AsaasStub.WEBHOOK_TOKEN).status()).isEqualTo(200);
+        }
 
-        sync();
+        processor.processPending();
 
         assertThat(status(t)).isEqualTo("ATIVA");
         List<String> results = query("select resultado from assinatura_evento where escritorio_id = ? order by ocorrido_em", rs -> {
@@ -426,15 +655,15 @@ class BillingIntegrationTest extends PostgresTestBase {
 
     @Test
     void anOlderEventArrivingAfterANewerOneIsRecordedButIgnored() {
-        Tenant t = tenant();
+        Tenant t = subscribed();
         Instant base = clock.instant();
-        String newer = eventBody("evt_novo_" + UUID.randomUUID(), EventTypes.PAYMENT_CONFIRMED, t.gatewayId(), base.plusSeconds(30));
-        String older = eventBody("evt_velho_" + UUID.randomUUID(), EventTypes.PAYMENT_OVERDUE, t.gatewayId(), base.plusSeconds(20));
+        String newer = body("evt_novo_" + UUID.randomUUID(), EventTypes.PAYMENT_CONFIRMED, t.gatewayId(), base.plusSeconds(30));
+        String older = body("evt_velho_" + UUID.randomUUID(), EventTypes.PAYMENT_OVERDUE, t.gatewayId(), base.plusSeconds(20));
 
-        assertThat(post(newer, fakeGateway.sign(newer, base)).status()).isEqualTo(200);
+        assertThat(post(newer, AsaasStub.WEBHOOK_TOKEN).status()).isEqualTo(200);
         processor.processPending();
         assertThat(status(t)).isEqualTo("ATIVA");
-        assertThat(post(older, fakeGateway.sign(older, base)).status()).isEqualTo(200);
+        assertThat(post(older, AsaasStub.WEBHOOK_TOKEN).status()).isEqualTo(200);
         processor.processPending();
 
         assertThat(status(t)).as("o atraso de antes da confirmacao nao desfaz a confirmacao").isEqualTo("ATIVA");
@@ -444,47 +673,30 @@ class BillingIntegrationTest extends PostgresTestBase {
     @Test
     void anEventThatArrivesBeforeTheSubscriptionIsRecordedIsRetriedAndThenGivenUp() {
         Instant now = clock.instant();
-        String body = eventBody("evt_orfao_" + UUID.randomUUID(), EventTypes.PAYMENT_CONFIRMED, "sub_que_nao_existe", now);
-        assertThat(post(body, fakeGateway.sign(body, now)).status()).isEqualTo(200);
+        String body = body("evt_orfao_" + UUID.randomUUID(), EventTypes.PAYMENT_CONFIRMED, "sub_que_nao_existe", now);
+        assertThat(post(body, AsaasStub.WEBHOOK_TOKEN).status()).isEqualTo(200);
 
         processor.processPending();
         assertThat(count("select count(*) from evento_gateway where gateway_assinatura_id = 'sub_que_nao_existe' and status = 'RECEBIDO' and tentativas = 1")).isEqualTo(1);
         for (int i = 0; i < 6; i++) {
-            clock.advance(java.time.Duration.ofMinutes(1));
+            clock.advance(Duration.ofMinutes(1));
             processor.processPending();
         }
         assertThat(count("select count(*) from evento_gateway where gateway_assinatura_id = 'sub_que_nao_existe' and status = 'IGNORADO'")).isEqualTo(1);
     }
 
     @Test
-    void afterConsecutiveFailuresTheGatewayPausesItsQueueAndReconciliationRecoversTheState() {
-        Tenant t = tenant();
-        control.emit(t.gatewayId(), EventTypes.PAYMENT_CONFIRMED);
-        control.setBehavior(false, false, 50); // a aplicacao "nao responde": todas as entregas falham
-
-        FakeGatewayControl.Result first = control.deliverPending(url());
-
-        assertThat(first.failed()).isEqualTo(1);
-        for (int i = 0; i < 4; i++) {
-            control.emit(t.gatewayId(), EventTypes.INVOICE_AUTHORIZED);
-        }
-        FakeGatewayControl.Result second = control.deliverPending(url());
-        assertThat(second.paused()).as("depois de falhas seguidas a fila pausa").isTrue();
-        FakeGatewayControl.Result paused = control.deliverPending(url());
-        assertThat(paused.delivered()).isZero();
-        processor.processPending();
+    void whenNoWebhookEverArrivesReconciliationRecoversThePaymentAndLaterWebhooksCorruptNothing() {
+        Tenant t = subscribed();
+        ASAAS.pay(t.gatewayId());
         assertThat(status(t)).as("nenhum webhook chegou").isEqualTo("TRIAL");
 
-        // a reconciliacao pergunta ao gateway e corrige sem webhook
-        processor.reconcile(java.time.Duration.ZERO);
+        processor.reconcile(Duration.ZERO);
         assertThat(status(t)).isEqualTo("ATIVA");
 
-        // retomada a fila, os eventos atrasados chegam e nada se corrompe
-        control.setBehavior(false, false, 0);
-        control.resume();
-        sync();
+        // o webhook atrasado chega depois e nao estraga nada
+        emit(t, EventTypes.PAYMENT_CONFIRMED, clock.instant().minusSeconds(60));
         assertThat(status(t)).isEqualTo("ATIVA");
-        assertThat(control.pendingCount()).isZero();
     }
 
     // ==================================================================================== limites
@@ -541,7 +753,7 @@ class BillingIntegrationTest extends PostgresTestBase {
     @Test
     void storageBeyondThePlanBlocksNewUploadsButNotTheClientOfALateSubscription() {
         ensureTestPlan();
-        Tenant t = tenant();
+        Tenant t = subscribed();
         usePlan(t, TEST_PLAN); // 1 MB (limite duro de ~1,1 MB)
         ApiClient.Response template = t.office().api().post("/api/modelos", Map.of("nome", "Modelo " + UUID.randomUUID(), "categoria", "OUTRO",
                 "prazoPadraoDias", 7, "itens", List.of(Map.of("titulo", "Arquivo", "instrucao", "x", "tipo", "ARQUIVO", "obrigatorio", true))));
@@ -552,8 +764,7 @@ class BillingIntegrationTest extends PostgresTestBase {
         ApiClient publicClient = new ApiClient(port);
 
         // assinatura atrasada: o cliente final ainda consegue enviar (so o escritorio fica limitado)
-        control.emit(t.gatewayId(), EventTypes.PAYMENT_OVERDUE);
-        sync();
+        emit(t, EventTypes.PAYMENT_OVERDUE);
         assertThat(status(t)).isEqualTo("ATRASADA");
         ApiClient.Response small = publicClient.post("/api/public/r/" + token + "/itens/" + itemId + "/envios", Map.of("nome", "a.pdf", "tamanho", 1000));
         assertThat(small.status()).as(small.raw()).isEqualTo(201);
@@ -565,43 +776,16 @@ class BillingIntegrationTest extends PostgresTestBase {
     }
 
     @Test
-    void changingPlanUpdatesTheGatewayAndRefusesAPlanTheCurrentUsageDoesNotFit() {
-        ensureTestPlan();
-        Tenant t = tenant();
-        login(t.office());
-        ApiClient.Response up = t.office().api().post("/api/assinatura/plano", Map.of("plano", "PROFISSIONAL"));
-        assertThat(up.status()).as(up.raw()).isEqualTo(200);
-        assertThat(up.body().path("plano").path("codigo").asString("")).isEqualTo("PROFISSIONAL");
-        String atGateway = BillingIntegrationTest.<String>query("select plano_codigo from fake_assinatura where id = ?", rs -> {
-            rs.next();
-            return rs.getString(1);
-        }, t.gatewayId());
-        String onOffice = BillingIntegrationTest.<String>query("select plano from escritorio where id = ?", rs -> {
-            rs.next();
-            return rs.getString(1);
-        }, t.officeId());
-        assertThat(atGateway).isEqualTo("PROFISSIONAL");
-        assertThat(onOffice).isEqualTo("PROFISSIONAL");
-
-        // 4 usuarios (convites) nao cabem no plano de teste (3)
-        for (int i = 0; i < 4; i++) {
-            assertThat(t.office().api().post("/api/usuarios/convites", Map.of("email", "u-" + UUID.randomUUID() + "@teste.com", "papel", "COLAB")).status()).isEqualTo(201);
-        }
-        ApiClient.Response down = t.office().api().post("/api/assinatura/plano", Map.of("plano", TEST_PLAN));
-        assertThat(down.status()).isEqualTo(409);
-        assertThat(down.text("code")).isEqualTo("USO_ACIMA_DO_PLANO");
-        assertThat(t.office().api().post("/api/assinatura/plano", Map.of("plano", "NAO_EXISTE")).status()).isEqualTo(400);
-    }
-
-    @Test
     void eachOfficeOnlySeesItsOwnSubscription() {
-        Tenant a = tenant();
-        Tenant b = tenant();
-        control.emit(a.gatewayId(), EventTypes.PAYMENT_CONFIRMED);
-        sync();
+        Tenant a = subscribed();
+        Tenant b = subscribed();
+        ASAAS.pay(a.gatewayId());
+        emit(a, EventTypes.PAYMENT_CONFIRMED);
 
         assertThat(view(a).status()).isEqualTo("ATIVA");
         assertThat(view(b).status()).isEqualTo("TRIAL");
-        assertThat(b.office().api().get("/api/simulacao/gateway").body().path("assinaturaGateway").asString("")).isEqualTo(b.gatewayId());
+        // a fatura de um nao e a do outro
+        assertThat(a.office().api().get("/api/assinatura/fatura").status()).isEqualTo(404);
+        assertThat(b.office().api().get("/api/assinatura/fatura").status()).isEqualTo(200);
     }
 }

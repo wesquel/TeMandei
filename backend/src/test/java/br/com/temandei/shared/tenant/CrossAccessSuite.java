@@ -234,9 +234,8 @@ abstract class CrossAccessSuite extends PostgresTestBase {
             "GET /api/escritorio/logo", "POST /api/escritorio/logo", "DELETE /api/escritorio/logo",
             "POST /api/escritorio/cancelamento", "POST /api/escritorio/reativacao", "GET /api/conta/notificacoes",
             "PUT /api/conta/notificacoes", "GET /api/assinatura", "POST /api/assinatura/plano", "POST /api/assinatura/reativar",
-            "GET /api/simulacao/gateway", "POST /api/simulacao/gateway/eventos", "POST /api/simulacao/gateway/entregar",
-            "POST /api/simulacao/gateway/comportamento", "POST /api/simulacao/gateway/retomar",
-            "POST /api/simulacao/gateway/reconciliar", "GET /api/auth/me", "GET /api/auth/2fa/status",
+            "PUT /api/assinatura/dados-de-cobranca", "POST /api/assinatura/assinar", "GET /api/assinatura/fatura",
+            "POST /api/assinatura/atualizar", "GET /api/auth/me", "GET /api/auth/2fa/status",
             "POST /api/auth/2fa/setup", "POST /api/auth/2fa/confirm", "POST /api/auth/2fa/disable", "POST /api/auth/logout");
 
     /** Rotas publicas ou com credencial propria (nao usam a sessao do escritorio); cada uma tem o seu teste. */
@@ -360,7 +359,7 @@ abstract class CrossAccessSuite extends PostgresTestBase {
         }
         for (String own : List.of("GET /api/clientes", "GET /api/modelos", "GET /api/recorrencias", "GET /api/solicitacoes",
                 "GET /api/painel/hoje", "GET /api/usuarios", "GET /api/escritorio", "GET /api/assinatura",
-                "GET /api/conta/notificacoes", "GET /api/auth/me", "GET /api/clientes/etiquetas", "GET /api/simulacao/gateway")) {
+                "GET /api/conta/notificacoes", "GET /api/auth/me", "GET /api/clientes/etiquetas", "GET /api/assinatura/fatura")) {
             ApiClient.Response response = new ApiClient(port).get(own.substring(4));
             if (response.status() != 401) {
                 wrong.add(own + " -> " + response.status());
@@ -385,8 +384,10 @@ abstract class CrossAccessSuite extends PostgresTestBase {
         assertThat(colab.post("/api/escritorio/reativacao", null).status()).isEqualTo(403);
         assertThat(colab.post("/api/assinatura/plano", Map.of("plano", "PROFISSIONAL")).status()).isEqualTo(403);
         assertThat(colab.post("/api/assinatura/reativar", null).status()).isEqualTo(403);
-        assertThat(colab.get("/api/simulacao/gateway").status()).isEqualTo(403);
-        assertThat(colab.post("/api/simulacao/gateway/eventos", Map.of("tipo", "PAYMENT_CONFIRMED")).status()).isEqualTo(403);
+        assertThat(colab.put("/api/assinatura/dados-de-cobranca", Map.of("documento", "11222333000181")).status()).isEqualTo(403);
+        assertThat(colab.post("/api/assinatura/assinar", Map.of("plano", "PROFISSIONAL")).status()).isEqualTo(403);
+        assertThat(colab.get("/api/assinatura/fatura").status()).isEqualTo(403);
+        assertThat(colab.post("/api/assinatura/atualizar", null).status()).isEqualTo(403);
         // o que o colaborador pode: trabalhar nos dados do proprio escritorio
         assertThat(colab.get("/api/clientes/" + f.clientId()).status()).isEqualTo(200);
         assertThat(colab.get("/api/solicitacoes/" + f.requestId()).status()).isEqualTo(200);

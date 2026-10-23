@@ -157,10 +157,26 @@ class GatewayStore {
                 .param("antes", utc(olderThan)).param("n", limit).query(BillingStore.SUB).list();
     }
 
+    /** Testes gratis que passaram do fim sem nenhuma assinatura no gateway (a cobranca do gateway nunca vai chegar para eles). */
     @SystemScope
-    List<BillingStore.Sub> withoutGateway(int limit) {
-        return db().client().sql("select * from assinatura where gateway_assinatura_id is null and status <> 'CANCELADA' limit :n")
-                .param("n", limit).query(BillingStore.SUB).list();
+    List<BillingStore.Sub> expiredTrialsWithoutGateway(Instant endedBefore, int limit) {
+        return db().client().sql("""
+                        select * from assinatura where status = 'TRIAL' and gateway_assinatura_id is null and trial_ate < :antes
+                        order by trial_ate limit :n""")
+                .param("antes", utc(endedBefore)).param("n", limit).query(BillingStore.SUB).list();
+    }
+
+    /** A linha da assinatura travada ate o fim da transacao: serializa quem tenta assinar ao mesmo tempo. */
+    @SystemScope
+    Optional<BillingStore.Sub> lockByOffice(UUID office) {
+        return db().client().sql("select * from assinatura where escritorio_id = :e for update").param("e", office)
+                .query(BillingStore.SUB).optional();
+    }
+
+    @SystemScope
+    Optional<String> documentOf(UUID office) {
+        return db().client().sql("select documento_cobranca from escritorio where id = :e").param("e", office)
+                .query(String.class).optional();
     }
 
     /** Dados do cliente para criar a assinatura no gateway: nome do escritorio e e-mail do primeiro administrador. */

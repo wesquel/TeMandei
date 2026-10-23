@@ -5,6 +5,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 
 import br.com.temandei.billing.PaymentGateway;
@@ -33,6 +34,8 @@ class GatewayProcessor {
     private static final int MAX_ATTEMPTS = 5;
     private static final int MAX_PER_PASS = 200;
     private static final Duration NEXT_CHARGE = Duration.ofDays(30);
+    /** Depois do fim do teste, um dia de folga antes de a conta virar so leitura (o gateway real tambem so avisa o atraso no dia seguinte). */
+    private static final Duration GRACE_AFTER_TRIAL = Duration.ofDays(1);
     /** Um evento que precisou esperar (assinatura ainda nao registrada) so e tentado de novo depois disto. */
     private static final Duration RETRY_AFTER = Duration.ofSeconds(30);
 
@@ -129,39 +132,87 @@ class GatewayProcessor {
         int fixed = 0;
         for (BillingStore.Sub sub : store.dueForReconciliation(now.minus(staleAfter), 100)) {
             try {
-                SubscriptionSnapshot snapshot = gateway.fetchSubscription(sub.gatewayId());
-                String target = SubscriptionRules.fromGateway(snapshot.state());
-                AtomicReference<SubscriptionEffects.Change> change = new AtomicReference<>();
-                store.db().inTransaction(() -> {
-                    BillingStore.Sub fresh = store.findByOffice(sub.escritorioId()).orElse(sub);
-                    if (!target.equals(fresh.status()) && !SubscriptionRules.TRIAL.equals(target)) {
-                        String syntheticType = switch (target) {
-                            case SubscriptionRules.ACTIVE -> EventTypes.PAYMENT_CONFIRMED;
-                            case SubscriptionRules.LATE -> EventTypes.PAYMENT_OVERDUE;
-                            default -> EventTypes.SUBSCRIPTION_DELETED;
-                        };
-                        SubscriptionRules.Decision decision = SubscriptionRules.decide(fresh.status(), fresh.estadoOcorridoEm(),
-                                fresh.estadoEvento(), syntheticType, now);
-                        store.apply(fresh, new SubscriptionRules.Decision(decision.newStatus(), "RECONCILIADO_" + decision.result(), decision.advances()),
-                                "RECONCILIACAO", now, now);
-                        if (decision.changes()) {
-                            change.set(new SubscriptionEffects.Change(fresh, fresh.status(), decision.newStatus()));
-                        }
-                    }
-                    if (snapshot.nextDueDate() != null) {
-                        store.setNextDue(fresh.id(), snapshot.nextDueDate());
-                    }
-                    store.markSynced(fresh.id(), now);
-                    return null;
-                });
-                if (change.get() != null) {
+                if (reconcileOne(sub, now)) {
                     fixed++;
-                    effects.afterChange(change.get());
                 }
             } catch (RuntimeException e) {
                 LOG.warn("Reconciliacao da assinatura {} falhou: {}", sub.id(), e.getClass().getSimpleName());
             }
         }
         return fixed;
+    }
+
+    /** Confere agora a assinatura deste escritorio (o "ja paguei" da tela). Falhas do gateway sobem para quem chamou. */
+    void syncOffice(UUID office) {
+        store.findByOffice(office).filter(s -> s.gatewayId() != null && !SubscriptionRules.CANCELED.equals(s.status()))
+                .ifPresent(s -> reconcileOne(s, clock.instant()));
+    }
+
+    /** Pergunta o estado ao gateway e corrige o nosso. Devolve verdadeiro se o estado mudou. */
+    private boolean reconcileOne(BillingStore.Sub sub, Instant now) {
+        SubscriptionSnapshot snapshot = gateway.fetchSubscription(sub.gatewayId());
+        String target = SubscriptionRules.fromGateway(snapshot.state());
+        AtomicReference<SubscriptionEffects.Change> change = new AtomicReference<>();
+        store.db().inTransaction(() -> {
+            BillingStore.Sub fresh = store.findByOffice(sub.escritorioId()).orElse(sub);
+            if (!target.equals(fresh.status()) && !SubscriptionRules.TRIAL.equals(target)) {
+                String syntheticType = switch (target) {
+                    case SubscriptionRules.ACTIVE -> EventTypes.PAYMENT_CONFIRMED;
+                    case SubscriptionRules.LATE -> EventTypes.PAYMENT_OVERDUE;
+                    default -> EventTypes.SUBSCRIPTION_DELETED;
+                };
+                SubscriptionRules.Decision decision = SubscriptionRules.decide(fresh.status(), fresh.estadoOcorridoEm(),
+                        fresh.estadoEvento(), syntheticType, now);
+                store.apply(fresh, new SubscriptionRules.Decision(decision.newStatus(), "RECONCILIADO_" + decision.result(), decision.advances()),
+                        "RECONCILIACAO", now, now);
+                if (decision.changes()) {
+                    change.set(new SubscriptionEffects.Change(fresh, fresh.status(), decision.newStatus()));
+                }
+            }
+            if (snapshot.nextDueDate() != null) {
+                store.setNextDue(fresh.id(), snapshot.nextDueDate());
+            }
+            store.markSynced(fresh.id(), now);
+            return null;
+        });
+        if (change.get() != null) {
+            effects.afterChange(change.get());
+            return true;
+        }
+        return false;
+    }
+
+    // ---------------------------------------------------------------------------- teste sem assinatura
+
+    /**
+     * Quem nunca assinou nao recebe cobranca do gateway, entao ninguem o avisaria de que o teste acabou: passado um dia do fim, a conta
+     * vira so leitura (atrasada) por um evento local {@code TRIAL_EXPIRADO}. Devolve quantos escritorios mudaram.
+     */
+    int expireTrials() {
+        Instant now = clock.instant();
+        int expired = 0;
+        for (BillingStore.Sub sub : store.expiredTrialsWithoutGateway(now.minus(GRACE_AFTER_TRIAL), 100)) {
+            try {
+                AtomicReference<SubscriptionEffects.Change> change = new AtomicReference<>();
+                store.db().inTransaction(() -> {
+                    BillingStore.Sub fresh = store.findByOffice(sub.escritorioId()).orElse(sub);
+                    Instant endedAt = sub.trialAte().plus(GRACE_AFTER_TRIAL);
+                    SubscriptionRules.Decision decision = SubscriptionRules.decide(fresh.status(), fresh.estadoOcorridoEm(),
+                            fresh.estadoEvento(), SubscriptionRules.TRIAL_EXPIRED, endedAt);
+                    store.apply(fresh, decision, SubscriptionRules.TRIAL_EXPIRED, endedAt, now);
+                    if (decision.changes()) {
+                        change.set(new SubscriptionEffects.Change(fresh, fresh.status(), decision.newStatus()));
+                    }
+                    return null;
+                });
+                if (change.get() != null) {
+                    expired++;
+                    effects.afterChange(change.get());
+                }
+            } catch (RuntimeException e) {
+                LOG.warn("Nao foi possivel encerrar o teste da assinatura {}: {}", sub.id(), e.getClass().getSimpleName());
+            }
+        }
+        return expired;
     }
 }

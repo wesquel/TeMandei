@@ -1,5 +1,7 @@
 # Perfil local (Fase A). Senhas iguais as de .env.example; servem so ao Postgres do docker-compose.
 spring:
+  config:
+    import: "optional:file:./application-secrets-asaas.yml"
   datasource:
     # A aplicacao usa o papel sem privilegio de dono, para o RLS valer.
     url: jdbc:postgresql://localhost:5432/temandei
@@ -18,13 +20,13 @@ temandei:
     username: temandei_system
     password: system_dev
   billing:
-    webhook-secret: segredo-local-do-webhook-do-gateway-0123456789
+    asaas:
+      # Sandbox do Asaas. A chave fica em backend/application-secrets-asaas.yml (fora do git); sem ela nao ha pagamento, so o teste gratis.
+      base-url: https://api-sandbox.asaas.com/v3
+      webhook-token: token-local-do-webhook-do-asaas-0123456789abcdef
     # Codigo de fundador SO para desenvolvimento (uso unico por escritorio: depois de usado, so apos `make reset-db`). Em producao, os codigos
     # vem de TEMANDEI_BILLING_FOUNDER_CODES, um por pessoa, longos e aleatorios.
     founder-codes: FUNDADOR-LOCAL
-    fake:
-      enabled: true        # tela de simulacao do gateway (so desenvolvimento)
-      auto-deliver: true   # o job entrega sozinho a fila do gateway de mentira
   operator:
     token: operador-local-so-para-desenvolvimento
     email: operador@temandei.local   # recebe o aviso de cada pessoa nova na lista de espera (Mailpit)

@@ -3,12 +3,14 @@ package br.com.temandei.billing.internal;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Supplier;
 
+import br.com.temandei.billing.GatewayException;
 import br.com.temandei.billing.PaymentGateway;
 import br.com.temandei.identity.AuthenticatedUser;
 import br.com.temandei.identity.OfficeEvents;
@@ -17,15 +19,20 @@ import br.com.temandei.shared.web.ApiException;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * A assinatura do ponto de vista do escritorio: abrir o trial no cadastro, mostrar plano, uso e historico, trocar de plano e assinar
- * de novo depois de cancelar. O cancelamento NAO nasce aqui: ele vem do cancelamento do escritorio (Configuracoes, ADR 0023) ou do
- * gateway, e os dois se encontram no evento do webhook.
+ * A assinatura do ponto de vista do escritorio: abrir o teste gratis no cadastro, mostrar plano, uso e historico, guardar o
+ * CPF/CNPJ de cobranca, assinar (criar a assinatura no Asaas), abrir a fatura, trocar de plano e assinar de novo depois de cancelar.
+ * O cancelamento NAO nasce aqui: ele vem do cancelamento do escritorio (Configuracoes, ADR 0023) ou do gateway, e os dois se
+ * encontram no evento do webhook.
+ * <p>
+ * Nenhum escritorio e criado no Asaas no cadastro: so quando o administrador pede para assinar (ADR 0031). Antes disso o escritorio
+ * so tem o teste gratis, e se ele acabar sem assinatura o job o encerra ({@link GatewayProcessor#expireTrials()}).
  */
 @Service
 class SubscriptionService {
@@ -33,6 +40,8 @@ class SubscriptionService {
     static final String DEFAULT_PLAN = "ESSENCIAL";
     private static final Logger LOG = LoggerFactory.getLogger(SubscriptionService.class);
     private static final ZoneId FALLBACK_ZONE = ZoneId.of("America/Sao_Paulo");
+    /** O Asaas conta o vencimento no calendario de Brasilia. */
+    private static final ZoneId GATEWAY_ZONE = ZoneId.of("America/Sao_Paulo");
 
     record PlanView(String codigo, String nome, int precoCentavos, int clientesAtivos, int usuarios, int armazenamentoMb) {
     }
@@ -47,13 +56,19 @@ class SubscriptionService {
     record EventView(String tipo, Instant ocorridoEm, String resultado) {
     }
 
+    /**
+     * @param temGateway          ja existe assinatura no Asaas
+     * @param documentoCobranca   CPF/CNPJ de cobranca formatado, ou nulo se ainda nao foi informado
+     * @param pagamentoDisponivel este ambiente tem chave do Asaas (sem ela so ha o teste gratis)
+     */
     record SubscriptionView(String status, boolean liberada, PlanView plano, Instant trialAte, Long diasDeTrial,
                             Instant proximoVencimento, Usage uso, List<PlanView> planos, List<EventView> eventos,
-                            boolean temGateway, boolean fundador) {
+                            boolean temGateway, boolean fundador, String documentoCobranca, boolean pagamentoDisponivel) {
     }
 
     private final BillingStore store;
     private final GatewayStore gatewayStore;
+    private final GatewayProcessor processor;
     private final PaymentGateway gateway;
     private final TransactionTemplate tx;
     private final Clock clock;
@@ -61,15 +76,16 @@ class SubscriptionService {
     private final int trialDays;
     private final int founderTrialDays;
 
-    SubscriptionService(BillingStore store, GatewayStore gatewayStore, PaymentGateway gateway,
+    SubscriptionService(BillingStore store, GatewayStore gatewayStore, GatewayProcessor processor, PaymentGateway gateway,
                         PlatformTransactionManager txManager, Clock clock, FounderService founders,
-                        @org.springframework.beans.factory.annotation.Value("${temandei.billing.trial-days:14}") int trialDays,
-                        @org.springframework.beans.factory.annotation.Value("${temandei.billing.founder-trial-days:30}") int founderTrialDays) {
+                        @Value("${temandei.billing.trial-days:14}") int trialDays,
+                        @Value("${temandei.billing.founder-trial-days:30}") int founderTrialDays) {
         this.founders = founders;
         this.trialDays = trialDays;
         this.founderTrialDays = founderTrialDays;
         this.store = store;
         this.gatewayStore = gatewayStore;
+        this.processor = processor;
         this.gateway = gateway;
         this.tx = new TransactionTemplate(txManager);
         this.clock = clock;
@@ -78,8 +94,8 @@ class SubscriptionService {
     // ------------------------------------------------------------------------------------ cadastro
 
     /**
-     * Escritorio novo: abre o trial (sem cartao) e tenta ja criar a assinatura no gateway. O trial e de 14 dias, ou de 30 se o cadastro
-     * veio com um codigo de fundador valido (que fica gravado como usado por este escritorio).
+     * Escritorio novo: abre o teste gratis (sem cartao). Sao 14 dias, ou 30 se o cadastro veio com um codigo de fundador valido (que
+     * fica gravado como usado por este escritorio).
      */
     @EventListener
     void on(OfficeEvents.OfficeCreated event) {
@@ -89,12 +105,7 @@ class SubscriptionService {
         TenantContext.runAs(br.com.temandei.shared.tenant.EscritorioId.of(event.officeId()), () -> tx.executeWithoutResult(
                 status -> store.insertSubscription(UUID.randomUUID(), event.officeId(), DEFAULT_PLAN, now.plus(Duration.ofDays(days)), now)));
         if (founder) {
-            LOG.info("Escritorio fundador cadastrado: trial de {} dias", days);
-        }
-        try {
-            gatewayStore.findByOffice(event.officeId()).ifPresent(this::createInGateway);
-        } catch (RuntimeException e) {
-            LOG.warn("A assinatura no gateway sera criada pelo job (falha agora: {})", e.getClass().getSimpleName());
+            LOG.info("Escritorio fundador cadastrado: teste de {} dias", days);
         }
     }
 
@@ -107,31 +118,6 @@ class SubscriptionService {
         } catch (RuntimeException e) {
             LOG.warn("Nao foi possivel cancelar a assinatura no gateway agora: {}", e.getClass().getSimpleName());
         }
-    }
-
-    /** Cria no gateway as assinaturas que ainda nao tem id. Chamado pelo job; pode repetir a qualquer hora. */
-    int ensureGateways() {
-        int created = 0;
-        for (BillingStore.Sub sub : gatewayStore.withoutGateway(50)) {
-            try {
-                createInGateway(sub);
-                created++;
-            } catch (RuntimeException e) {
-                LOG.warn("Assinatura {} ainda sem gateway: {}", sub.id(), e.getClass().getSimpleName());
-            }
-        }
-        return created;
-    }
-
-    private void createInGateway(BillingStore.Sub sub) {
-        if (sub.gatewayId() != null) {
-            return;
-        }
-        String[] customer = gatewayStore.customerOf(sub.escritorioId()).orElseThrow();
-        long remaining = sub.trialAte() == null ? 0 : daysLeft(clock.instant(), sub.trialAte());
-        PaymentGateway.SubscriptionRef ref = gateway.createSubscription(new PaymentGateway.NewSubscription(customer[0], customer[1], null,
-                sub.planoCodigo(), (int) Math.min(store.isFounder(sub.escritorioId()) ? founderTrialDays : trialDays, remaining)));
-        gatewayStore.setGateway(sub.id(), ref.subscriptionId(), ref.customerId());
     }
 
     // -------------------------------------------------------------------------------------- consulta
@@ -153,8 +139,31 @@ class SubscriptionService {
             return new SubscriptionView(sub.status(), SubscriptionRules.writable(sub.status()), planView(plan), sub.trialAte(), trialDays,
                     sub.proximoVencimento(), usage, store.plans().stream().map(SubscriptionService::planView).toList(),
                     store.events(office, 15).stream().map(e -> new EventView(e.tipo(), e.ocorridoEm(), e.resultado())).toList(),
-                    sub.gatewayId() != null, store.isFounder(office));
+                    sub.gatewayId() != null, store.isFounder(office),
+                    store.billingDocument(office).map(TaxId::format).orElse(null), gateway.configured());
         }));
+    }
+
+    // ----------------------------------------------------------------------------- dados de cobranca
+
+    /** Guarda o CPF ou CNPJ de cobranca. Depois que a assinatura existe no gateway o documento nao muda por aqui. */
+    SubscriptionView saveBillingData(AuthenticatedUser user, String document) {
+        String normalized = TaxId.normalize(document);
+        if (!TaxId.valid(normalized)) {
+            throw ApiException.badRequest("DOCUMENTO_INVALIDO", "Informe um CPF ou CNPJ válido.");
+        }
+        UUID office = user.escritorioId();
+        inOffice(office, () -> tx.execute(status -> {
+            BillingStore.Sub sub = store.subscription(office).orElseThrow(
+                    () -> ApiException.notFound("SEM_ASSINATURA", "Este escritório ainda não tem assinatura."));
+            if (sub.gatewayId() != null && !SubscriptionRules.CANCELED.equals(sub.status())) {
+                throw ApiException.conflict("DOCUMENTO_TRAVADO",
+                        "A assinatura já foi criada com o CPF ou CNPJ informado. Para trocá-lo, fale com o suporte.");
+            }
+            store.setBillingDocument(office, normalized);
+            return null;
+        }));
+        return view(user);
     }
 
     // -------------------------------------------------------------------------------------- mudancas
@@ -173,17 +182,13 @@ class SubscriptionService {
             if (target.codigo().equals(sub.planoCodigo())) {
                 return null;
             }
-            YearMonth month = YearMonth.from(clock.instant().atZone(zoneOf(office)));
-            long clients = store.activeClients(office, month.toString());
-            long users = store.users(office) + store.pendingInvites(office, null);
-            long bytes = store.storageBytes(office);
-            if (clients > target.clientesAtivos() || users > target.usuarios() || bytes > target.storageBytes()) {
-                throw ApiException.conflict("USO_ACIMA_DO_PLANO", "O uso atual não cabe no plano " + target.nome() + " ("
-                        + clients + " clientes ativos no mês, " + users + " usuário(s) e convite(s), " + (bytes / (1024 * 1024))
-                        + " MB). Reduza o uso ou escolha um plano maior.");
-            }
+            ensureFits(office, target);
             if (sub.gatewayId() != null) {
-                gateway.changePlan(sub.gatewayId(), target.codigo());
+                try {
+                    gateway.changePlan(sub.gatewayId(), target.precoCentavos(), description(target));
+                } catch (GatewayException e) {
+                    throw translate(e);
+                }
             }
             store.setPlan(office, target.codigo());
             return null;
@@ -191,38 +196,182 @@ class SubscriptionService {
         return view(user);
     }
 
+    /**
+     * Assina: cria o cliente e a assinatura no Asaas. O primeiro vencimento e o ultimo dia do teste gratis (ou hoje, se o teste ja
+     * acabou). Exige o CPF/CNPJ de cobranca. Quem paga antes do vencimento tambem fica ativo.
+     */
+    SubscriptionView subscribe(AuthenticatedUser user, String planCode) {
+        UUID office = user.escritorioId();
+        requireGateway();
+        BillingStore.Plan target = inOffice(office, () -> tx.execute(status -> {
+            BillingStore.Sub sub = store.subscription(office).orElseThrow(
+                    () -> ApiException.notFound("SEM_ASSINATURA", "Este escritório ainda não tem assinatura."));
+            if (SubscriptionRules.CANCELED.equals(sub.status())) {
+                throw ApiException.conflict("ASSINATURA_CANCELADA", "A assinatura foi cancelada. Use \"Assinar de novo\".");
+            }
+            if (sub.gatewayId() != null) {
+                throw ApiException.conflict("ASSINATURA_JA_CRIADA", "Este escritório já assinou. Use a fatura para pagar.");
+            }
+            BillingStore.Plan plan = store.plan(planCode).orElseThrow(() -> ApiException.badRequest("PLANO_INVALIDO", "Esse plano não existe."));
+            requireDocument(office);
+            if (!plan.codigo().equals(sub.planoCodigo())) {
+                ensureFits(office, plan);
+                store.setPlan(office, plan.codigo());
+            }
+            return plan;
+        }));
+        createAtGateway(office, target, false);
+        return view(user);
+    }
+
     /** Depois de cancelada: nova assinatura (fica aguardando o pagamento) e o cancelamento do escritorio e desfeito. */
     SubscriptionView resubscribe(AuthenticatedUser user, String planCode) {
         UUID office = user.escritorioId();
-        BillingStore.Sub sub = inOffice(office, () -> tx.execute(status -> {
+        requireGateway();
+        BillingStore.Plan target = inOffice(office, () -> tx.execute(status -> {
             BillingStore.Sub current = store.subscription(office).orElseThrow(
                     () -> ApiException.notFound("SEM_ASSINATURA", "Este escritório ainda não tem assinatura."));
             if (!SubscriptionRules.CANCELED.equals(current.status())) {
                 throw ApiException.conflict("ASSINATURA_ATIVA", "A assinatura não está cancelada.");
             }
-            store.plan(planCode).orElseThrow(() -> ApiException.badRequest("PLANO_INVALIDO", "Esse plano não existe."));
-            return current;
+            BillingStore.Plan plan = store.plan(planCode).orElseThrow(() -> ApiException.badRequest("PLANO_INVALIDO", "Esse plano não existe."));
+            requireDocument(office);
+            return plan;
         }));
-        String[] customer = gatewayStore.customerOf(office).orElseThrow();
-        PaymentGateway.SubscriptionRef ref = gateway.createSubscription(
-                new PaymentGateway.NewSubscription(customer[0], customer[1], null, planCode, 0));
-        gatewayStore.resubscribe(sub.id(), planCode, ref.subscriptionId(), ref.customerId(), clock.instant());
+        createAtGateway(office, target, true);
         gatewayStore.clearOfficeCancellation(office);
+        return view(user);
+    }
+
+    /**
+     * Cria cliente e assinatura no Asaas com a linha da assinatura travada: dois cliques seguidos nao criam duas assinaturas. Se o
+     * Asaas falhar, nada muda aqui e a pessoa pode tentar de novo (o cliente nao e duplicado: e procurado pelo escritorio).
+     */
+    private void createAtGateway(UUID office, BillingStore.Plan plan, boolean afterCancellation) {
+        gatewayStore.db().inTransaction(() -> {
+            BillingStore.Sub sub = gatewayStore.lockByOffice(office).orElseThrow();
+            boolean ok = afterCancellation ? SubscriptionRules.CANCELED.equals(sub.status())
+                    : sub.gatewayId() == null && !SubscriptionRules.CANCELED.equals(sub.status());
+            if (!ok) {
+                throw ApiException.conflict("ASSINATURA_JA_CRIADA", "A assinatura já foi criada. Atualize a página.");
+            }
+            String[] customer = gatewayStore.customerOf(office).orElseThrow();
+            String document = gatewayStore.documentOf(office).orElseThrow(() -> missingDocument());
+            Instant now = clock.instant();
+            try {
+                String customerId = gateway.findOrCreateCustomer(new PaymentGateway.NewCustomer(customer[0], customer[1], document, office.toString()));
+                String subscriptionId = gateway.createSubscription(new PaymentGateway.NewSubscription(customerId, description(plan),
+                        plan.precoCentavos(), firstDueDate(sub, afterCancellation, now), office.toString()));
+                if (afterCancellation) {
+                    gatewayStore.resubscribe(sub.id(), plan.codigo(), subscriptionId, customerId, now);
+                } else {
+                    gatewayStore.setGateway(sub.id(), subscriptionId, customerId);
+                }
+            } catch (GatewayException e) {
+                throw translate(e);
+            }
+            return null;
+        });
+    }
+
+    /** Primeira cobranca: o ultimo dia do teste, se ainda nao passou; senao hoje. */
+    private LocalDate firstDueDate(BillingStore.Sub sub, boolean afterCancellation, Instant now) {
+        LocalDate today = now.atZone(GATEWAY_ZONE).toLocalDate();
+        if (!afterCancellation && SubscriptionRules.TRIAL.equals(sub.status()) && sub.trialAte() != null) {
+            LocalDate trialEnd = sub.trialAte().atZone(GATEWAY_ZONE).toLocalDate();
+            return trialEnd.isAfter(today) ? trialEnd : today;
+        }
+        return today;
+    }
+
+    // ------------------------------------------------------------------------------- fatura e atualizar
+
+    /** A fatura em aberto (atrasada primeiro) no Asaas, onde o escritorio escolhe Pix, boleto ou cartao. */
+    String invoiceUrl(AuthenticatedUser user) {
+        BillingStore.Sub sub = ownSubscription(user);
+        if (sub.gatewayId() == null) {
+            throw ApiException.conflict("SEM_ASSINATURA_NO_GATEWAY", "Assine um plano primeiro para receber a fatura.");
+        }
+        try {
+            return gateway.openInvoiceUrl(sub.gatewayId()).orElseThrow(() -> ApiException.notFound("SEM_FATURA_ABERTA",
+                    "Não há fatura em aberto agora. A próxima será enviada por e-mail perto do vencimento."));
+        } catch (GatewayException e) {
+            throw translate(e);
+        }
+    }
+
+    /** "Ja paguei": consulta o Asaas agora e corrige o estado, sem esperar o webhook. */
+    SubscriptionView refresh(AuthenticatedUser user) {
+        BillingStore.Sub sub = ownSubscription(user);
+        if (sub.gatewayId() != null && !SubscriptionRules.CANCELED.equals(sub.status())) {
+            try {
+                processor.syncOffice(user.escritorioId());
+            } catch (GatewayException e) {
+                throw translate(e);
+            }
+        }
         return view(user);
     }
 
     // ----------------------------------------------------------------------------------------- apoio
 
-    private ZoneId zoneOf(UUID office) {
-        try {
-            return ZoneId.of(gatewayStoreZone(office));
-        } catch (RuntimeException e) {
-            return FALLBACK_ZONE;
+    private BillingStore.Sub ownSubscription(AuthenticatedUser user) {
+        UUID office = user.escritorioId();
+        return inOffice(office, () -> tx.execute(status -> store.subscription(office).orElseThrow(
+                () -> ApiException.notFound("SEM_ASSINATURA", "Este escritório ainda não tem assinatura."))));
+    }
+
+    private void requireGateway() {
+        if (!gateway.configured()) {
+            throw ApiException.serviceUnavailable("PAGAMENTO_INDISPONIVEL", "O pagamento da assinatura não está disponível neste ambiente.");
         }
     }
 
-    private String gatewayStoreZone(UUID office) {
-        return store.zone(office);
+    private void requireDocument(UUID office) {
+        if (store.billingDocument(office).isEmpty()) {
+            throw missingDocument();
+        }
+    }
+
+    private static ApiException missingDocument() {
+        return ApiException.conflict("DADOS_DE_COBRANCA_PENDENTES", "Informe o CPF ou CNPJ do escritório para assinar.");
+    }
+
+    private void ensureFits(UUID office, BillingStore.Plan target) {
+        YearMonth month = YearMonth.from(clock.instant().atZone(zoneOf(office)));
+        long clients = store.activeClients(office, month.toString());
+        long users = store.users(office) + store.pendingInvites(office, null);
+        long bytes = store.storageBytes(office);
+        if (clients > target.clientesAtivos() || users > target.usuarios() || bytes > target.storageBytes()) {
+            throw ApiException.conflict("USO_ACIMA_DO_PLANO", "O uso atual não cabe no plano " + target.nome() + " ("
+                    + clients + " clientes ativos no mês, " + users + " usuário(s) e convite(s), " + (bytes / (1024 * 1024))
+                    + " MB). Reduza o uso ou escolha um plano maior.");
+        }
+    }
+
+    /** O que aparece na fatura do Asaas. */
+    private static String description(BillingStore.Plan plan) {
+        return "TeMandei - plano " + plan.nome();
+    }
+
+    private static ApiException translate(GatewayException e) {
+        return switch (e.kind()) {
+            case REJECTED -> ApiException.badRequest("COBRANCA_RECUSADA", e.getMessage());
+            case NOT_CONFIGURED -> ApiException.serviceUnavailable("PAGAMENTO_INDISPONIVEL", "O pagamento da assinatura não está disponível neste ambiente.");
+            case UNAVAILABLE, NOT_FOUND -> {
+                LOG.warn("Gateway de pagamento indisponivel: {}", e.getMessage());
+                yield ApiException.serviceUnavailable("PAGAMENTO_INDISPONIVEL",
+                        "Não conseguimos falar com o serviço de pagamento agora. Tente de novo em alguns minutos.");
+            }
+        };
+    }
+
+    private ZoneId zoneOf(UUID office) {
+        try {
+            return ZoneId.of(store.zone(office));
+        } catch (RuntimeException e) {
+            return FALLBACK_ZONE;
+        }
     }
 
     /** Dias que faltam, contando o dia corrente (14 no primeiro instante de um trial de 14 dias). */

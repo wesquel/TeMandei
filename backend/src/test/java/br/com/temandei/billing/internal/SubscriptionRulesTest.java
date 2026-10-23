@@ -60,7 +60,7 @@ class SubscriptionRulesTest {
                 new Event(EventTypes.PAYMENT_CONFIRMED, T0.plusSeconds(100)),
                 new Event(EventTypes.PAYMENT_OVERDUE, T0.plusSeconds(200)),
                 new Event(EventTypes.PAYMENT_CONFIRMED, T0.plusSeconds(300)),
-                new Event(EventTypes.PAYMENT_REFUSED, T0.plusSeconds(400)),
+                new Event(EventTypes.PAYMENT_OVERDUE, T0.plusSeconds(400)),
                 new Event(EventTypes.INVOICE_AUTHORIZED, T0.plusSeconds(150)),
                 new Event(EventTypes.PAYMENT_RECEIVED, T0.plusSeconds(500)));
         List<List<Event>> all = new ArrayList<>();
@@ -69,6 +69,16 @@ class SubscriptionRulesTest {
 
         // o ultimo evento de estado, no tempo, e o recebimento (500): ativa
         assertThat(all).allSatisfy(order -> assertThat(finalStatus(order)).isEqualTo(SubscriptionRules.ACTIVE));
+    }
+
+    @Test
+    void anExpiredTrialOnlyMakesATrialLateNeverAPaidOrAlreadyLateSubscription() {
+        Instant at = T0.plusSeconds(100);
+        assertThat(SubscriptionRules.decide(SubscriptionRules.TRIAL, T0, null, SubscriptionRules.TRIAL_EXPIRED, at).newStatus())
+                .isEqualTo(SubscriptionRules.LATE);
+        assertThat(SubscriptionRules.decide(SubscriptionRules.ACTIVE, T0, EventTypes.PAYMENT_CONFIRMED, SubscriptionRules.TRIAL_EXPIRED, at).changes()).isFalse();
+        assertThat(SubscriptionRules.decide(SubscriptionRules.LATE, T0, EventTypes.PAYMENT_OVERDUE, SubscriptionRules.TRIAL_EXPIRED, at).changes()).isFalse();
+        assertThat(SubscriptionRules.decide(SubscriptionRules.CANCELED, T0, null, SubscriptionRules.TRIAL_EXPIRED, at).changes()).isFalse();
     }
 
     @Test

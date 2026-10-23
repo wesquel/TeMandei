@@ -24,9 +24,11 @@ final class SubscriptionRules {
     static final String ACTIVE = "ATIVA";
     static final String LATE = "ATRASADA";
     static final String CANCELED = "CANCELADA";
+    /** Evento local (nao vem do gateway): o teste gratis acabou e ninguem assinou. */
+    static final String TRIAL_EXPIRED = "TRIAL_EXPIRADO";
 
     private static final Map<String, Integer> TIE_RANK = Map.of(
-            EventTypes.PAYMENT_OVERDUE, 1, EventTypes.PAYMENT_REFUSED, 1,
+            EventTypes.PAYMENT_OVERDUE, 1, TRIAL_EXPIRED, 1,
             EventTypes.PAYMENT_CONFIRMED, 2, EventTypes.PAYMENT_RECEIVED, 2);
 
     private SubscriptionRules() {
@@ -66,8 +68,10 @@ final class SubscriptionRules {
             case EventTypes.PAYMENT_RECEIVED:
                 return move(status, stateAt, stateEvent, type, occurredAt, ACTIVE);
             case EventTypes.PAYMENT_OVERDUE:
-            case EventTypes.PAYMENT_REFUSED:
                 return move(status, stateAt, stateEvent, type, occurredAt, LATE);
+            case TRIAL_EXPIRED:
+                // so vale para quem ainda esta no teste: quem pagou antes do fim (ativa) ou ja esta atrasada nao muda
+                return TRIAL.equals(status) ? move(status, stateAt, stateEvent, type, occurredAt, LATE) : new Decision(null, "IGNORADO_FORA_DO_TESTE");
             default:
                 return new Decision(null, "IGNORADO_TIPO_DESCONHECIDO");
         }

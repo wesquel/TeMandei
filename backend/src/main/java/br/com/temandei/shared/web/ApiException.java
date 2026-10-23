@@ -57,6 +57,10 @@ public class ApiException extends RuntimeException {
         return new ApiException(HttpStatus.CONTENT_TOO_LARGE, code, message);
     }
 
+    public static ApiException serviceUnavailable(String code, String message) {
+        return new ApiException(HttpStatus.SERVICE_UNAVAILABLE, code, message);
+    }
+
     public static ApiException tooManyRequests(String message, long retryAfterSeconds) {
         return new ApiException(HttpStatus.TOO_MANY_REQUESTS, "MUITAS_REQUISICOES", message) {
             @Override

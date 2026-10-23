@@ -102,6 +102,15 @@ class BillingStore {
                 .param("g", gatewayId).param("c", customerId).param("e", office).update();
     }
 
+    /** CPF ou CNPJ de cobranca (so letras e numeros), se ja foi informado. */
+    Optional<String> billingDocument(UUID office) {
+        return jdbc.sql("select documento_cobranca from escritorio where id = :e").param("e", office).query(String.class).optional();
+    }
+
+    void setBillingDocument(UUID office, String document) {
+        jdbc.sql("update escritorio set documento_cobranca = :d where id = :e").param("d", document).param("e", office).update();
+    }
+
     void setPlan(UUID office, String planCode) {
         jdbc.sql("update assinatura set plano_codigo = :p, atualizado_em = now() where escritorio_id = :e")
                 .param("p", planCode).param("e", office).update();

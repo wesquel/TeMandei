@@ -67,7 +67,8 @@ class SubscriptionEffects {
         EscritorioId office = EscritorioId.of(change.sub().escritorioId());
         String link = urls.officeUrl().replaceAll("/$", "") + "/assinatura";
         switch (change.to()) {
-            case SubscriptionRules.LATE -> mailAdmins(office, "billing.atraso", link);
+            // o teste que acabou sem pagamento tem texto proprio: nao e "atraso" de quem nunca chegou a assinar
+            case SubscriptionRules.LATE -> mailAdmins(office, SubscriptionRules.TRIAL.equals(change.from()) ? "billing.trialfim" : "billing.atraso", link);
             case SubscriptionRules.ACTIVE -> {
                 if (SubscriptionRules.LATE.equals(change.from())) {
                     mailAdmins(office, "billing.retorno", link);

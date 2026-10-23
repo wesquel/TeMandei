@@ -62,7 +62,6 @@
     "recorrencias": "Recorrências · TeMandei",
     "configuracoes": "Configurações · TeMandei",
     "assinatura": "Assinatura · TeMandei",
-    "simulacao": "Simulador de cobrança · TeMandei",
     "operador": "Operador · TeMandei",
     "legal": "Termos e privacidade · TeMandei",
     "esqueciSenha": "Esqueci a senha",
@@ -818,8 +817,8 @@
     "protocolo": "Protocolo (PDF)",
     "arquivosApagados": "Os arquivos desta solicitação foram apagados em {{ data }} pelo prazo de retenção. O protocolo e o histórico continuam disponíveis.",
     "arquivosSeraoApagados": "Os arquivos serão apagados em {{ data }} pelo prazo de retenção. Baixe o ZIP antes, se precisar.",
-    "semAntivirus": "Os arquivos dos clientes não passam por antivírus. Abra-os num computador protegido e com o antivírus atualizado.",
-    "semAntivirusLink": "Saiba mais",
+    "semAntivirus": "Dica: abra os arquivos recebidos em um computador seguro, com o antivírus atualizado. Já conferimos o tipo e a estrutura de cada arquivo no envio.",
+    "semAntivirusLink": "Como nos protegemos",
     "grupo": {
       "obrigatorios": "Obrigatórios",
       "opcionais": "Opcionais",
@@ -911,7 +910,7 @@
     "responderParaDica": "Em branco, vão para o e-mail de quem criou a solicitação.",
     "arquivos": "Arquivos dos clientes",
     "retencao": "Guardar os arquivos por (dias)",
-    "retencaoDica": "Contados da conclusão da solicitação (ou do prazo, enquanto não conclui), de 7 a 3650 dias. Depois disso os arquivos são apagados; o protocolo e o histórico permanecem. Os administradores recebem um aviso 7 dias antes.",
+    "retencaoDica": "Contados da conclusão da solicitação (ou do prazo, enquanto não conclui), de 7 a 365 dias. Depois disso os arquivos são apagados; o protocolo e o histórico permanecem. Os administradores recebem um aviso 7 dias antes.",
     "salvo": "Configurações salvas.",
     "erroJanela": "A hora final dos lembretes precisa ser depois da inicial.",
     "logo": "Logo",
@@ -943,7 +942,6 @@
   "assinatura": {
     "titulo": "Assinatura",
     "subtitulo": "Seu plano, o quanto você já usou e como trocar.",
-    "simulador": "Simulador de cobrança",
     "situacao": "Situação",
     "status": {
       "TRIAL": "Teste grátis",
@@ -952,9 +950,9 @@
       "CANCELADA": "Cancelada"
     },
     "trialTitulo": "Teste grátis: faltam {{ n }} dia(s).",
-    "trialTexto": "Sem cartão. O teste vai até {{ data }}; depois dele a cobrança do plano começa e, se o pagamento não for confirmado, o acesso fica só para consulta e exportação.",
+    "trialTexto": "Sem cartão. O teste vai até {{ data }}. Para continuar depois dele, informe o CPF ou CNPJ e assine abaixo: a primeira cobrança vence nesse dia. Se não houver assinatura nem pagamento, o acesso fica só para consulta e exportação.",
     "atrasadaTitulo": "Pagamento em atraso.",
-    "atrasadaTexto": "Você ainda consulta e exporta tudo, mas não cria solicitações e os lembretes aos clientes ficam parados. Quando o pagamento for confirmado, o acesso volta na hora.",
+    "atrasadaTexto": "Você ainda consulta e exporta tudo, mas não cria solicitações e os lembretes aos clientes ficam parados. Pague a fatura em aberto: quando o pagamento for confirmado, o acesso volta na hora.",
     "canceladaTitulo": "Assinatura cancelada.",
     "canceladaTexto": "Você tem 30 dias para exportar os dados; depois eles são apagados. Para voltar a usar, assine de novo abaixo.",
     "planoAtual": "Plano {{ plano }}",
@@ -988,16 +986,16 @@
     "assinadoDeNovo": "Assinatura criada. Assim que o pagamento for confirmado o acesso completo volta.",
     "historico": "Histórico da assinatura",
     "historicoVazio": "Ainda não aconteceu nada com a assinatura.",
-    "conferidoComGateway": "conferido com o gateway",
+    "conferidoComGateway": "conferido com o Asaas",
     "evento": {
       "PAYMENT_CONFIRMED": "Pagamento confirmado",
       "PAYMENT_RECEIVED": "Pagamento recebido",
       "PAYMENT_OVERDUE": "Pagamento em atraso",
-      "PAYMENT_REFUSED": "Pagamento recusado",
       "SUBSCRIPTION_DELETED": "Assinatura cancelada",
       "INVOICE_AUTHORIZED": "Nota fiscal emitida",
       "INVOICE_ERROR": "Erro na nota fiscal",
-      "RECONCILIACAO": "Conferência com o gateway"
+      "RECONCILIACAO": "Conferência com o Asaas",
+      "TRIAL_EXPIRADO": "Teste grátis encerrado"
     },
     "resultado": {
       "ATIVA": "ficou ativa",
@@ -1010,49 +1008,32 @@
       "IGNORADO_CANCELADA": "ignorado: a assinatura já foi cancelada",
       "IGNORADO_TIPO_DESCONHECIDO": "tipo de evento desconhecido, ignorado",
       "NOTA_EMITIDA": "nota registrada",
-      "ERRO_NOTA": "erro registrado"
+      "ERRO_NOTA": "erro registrado",
+      "IGNORADO_FORA_DO_TESTE": "ignorado: a assinatura não estava mais no teste"
     },
     "cancelarTitulo": "Cancelar a assinatura",
     "cancelarTexto": "O cancelamento é feito em Configurações e cancela também o escritório: você tem 30 dias para exportar tudo e depois os dados são apagados.",
     "irParaConfiguracoes": "Ir para Configurações",
-    "fundador": "Fundador"
-  },
-  "simulacao": {
-    "titulo": "Simulador de cobrança",
-    "subtitulo": "Gateway de pagamento de mentira, só para desenvolvimento: gere pagamentos, falhas e atrasos e veja o acesso mudar.",
-    "voltar": "Voltar para a assinatura",
-    "desligado": "O simulador está desligado neste ambiente.",
-    "estado": "Estado",
-    "assinaturaNoGateway": "Assinatura no gateway",
-    "estadoNoGateway": "Estado no gateway",
-    "estadoNaAplicacao": "Estado no TeMandei",
-    "fila": "Eventos na fila do gateway",
-    "filaPausada": "A fila do gateway está pausada por falhas seguidas. Nada é entregue até retomar; a reconciliação ainda corrige o estado.",
-    "eventos": "Gerar um evento",
-    "eventosDica": "O evento entra na fila do gateway. Use \"Entregar webhooks agora\" para ele chegar à aplicação.",
-    "evento": {
-      "pagar": "Pagamento confirmado",
-      "recusar": "Pagamento recusado",
-      "atrasar": "Pagamento em atraso",
-      "cancelar": "Cancelar no gateway",
-      "notaOk": "Nota fiscal autorizada",
-      "notaErro": "Nota fiscal com erro"
-    },
-    "entrega": "Entrega dos webhooks",
-    "duplicar": "Entregar o próximo evento duas vezes",
-    "embaralhar": "Entregar do mais novo para o mais antigo",
-    "falhar": "Falhar as próximas entregas",
-    "falharDica": "A aplicação \"não responde\" nas próximas N entregas. Depois de falhas seguidas a fila pausa, como no gateway real.",
-    "aplicar": "Aplicar comportamento",
-    "entregar": "Entregar webhooks agora",
-    "retomar": "Retomar a fila",
-    "reconciliar": "Reconciliar agora",
-    "colEvento": "Evento",
-    "colOcorreu": "Ocorreu",
-    "colEntregas": "Entregas",
-    "colSituacao": "Situação",
-    "entregue": "Entregue",
-    "pendente": "Pendente"
+    "fundador": "Fundador",
+    "atrasadaSemAssinaturaTitulo": "O teste grátis terminou.",
+    "atrasadaSemAssinaturaTexto": "Você ainda consulta e exporta tudo, mas não cria solicitações e os lembretes aos clientes ficam parados. Informe o CPF ou CNPJ e assine abaixo: o acesso volta assim que o pagamento for confirmado.",
+    "pagamento": {
+      "titulo": "Pagamento",
+      "indisponivel": "O pagamento da assinatura não está disponível neste ambiente. Por enquanto vale só o teste grátis.",
+      "documento": "CPF ou CNPJ do escritório",
+      "documentoDica": "Usado só para emitir a cobrança no Asaas, nosso meio de pagamento. Depois de assinar, para trocá-lo fale com o suporte.",
+      "salvar": "Salvar",
+      "salvo": "CPF/CNPJ salvo.",
+      "assinarPlano": "Assinar o plano {{ plano }}",
+      "assinarTextoTeste": "A primeira cobrança vence em {{ data }}, quando o teste grátis termina. Você escolhe Pix, boleto ou cartão na fatura, que também chega por e-mail todo mês.",
+      "assinarTextoAgora": "A primeira cobrança vence hoje. Você escolhe Pix, boleto ou cartão na fatura, que também chega por e-mail todo mês.",
+      "depoisEscolha": "Depois de salvar, escolha um plano abaixo para assinar de novo.",
+      "assinaturaCriada": "Assinatura criada. A fatura foi enviada para o e-mail do escritório e também pode ser aberta aqui.",
+      "faturaTexto": "A assinatura está criada. A cobrança de cada mês chega por e-mail e você paga por Pix, boleto ou cartão na página da fatura, que abre em outra aba. Depois de pagar, toque em \"Já paguei\" para atualizar sem esperar.",
+      "abrirFatura": "Abrir fatura",
+      "jaPaguei": "Já paguei, atualizar",
+      "atualizado": "Situação atualizada com o Asaas."
+    }
   },
   "operador": {
     "titulo": "Painel do operador",
@@ -1168,7 +1149,7 @@
         },
         "s5": {
           "titulo": "5. Por quanto tempo",
-          "texto": "Os arquivos dos clientes são apagados depois do prazo de retenção que o escritório escolhe (de 7 a 3650 dias), contado da conclusão da solicitação; o protocolo e o histórico permanecem enquanto a conta existir. Ao cancelar a conta, os dados são apagados após 30 dias. Veja a página de retenção."
+          "texto": "Os arquivos dos clientes são apagados depois do prazo de retenção que o escritório escolhe (de 7 a 365 dias), contado da conclusão da solicitação; o protocolo e o histórico permanecem enquanto a conta existir. Ao cancelar a conta, os dados são apagados após 30 dias. Veja a página de retenção."
         },
         "s6": {
           "titulo": "6. Direitos dos titulares",
@@ -1236,7 +1217,7 @@
         },
         "s3": {
           "titulo": "Pagamentos",
-          "texto": "Cobrança da assinatura do escritório: [gateway de pagamento a definir]. Recebe os dados de cobrança do escritório; o TeMandei não guarda dados de cartão."
+          "texto": "Cobrança da assinatura do escritório: Asaas. Recebe os dados de cobrança do escritório (nome, e-mail e CPF ou CNPJ); o TeMandei não guarda dados de cartão."
         },
         "s4": {
           "titulo": "O que NÃO usamos",
@@ -1254,7 +1235,7 @@
       "secoes": {
         "s1": {
           "titulo": "Arquivos dos clientes",
-          "texto": "O escritório escolhe por quantos dias os arquivos ficam guardados, de 7 a 3650 (padrão: 90). A contagem começa na conclusão da solicitação; enquanto ela não é concluída, conta a partir do prazo."
+          "texto": "O escritório escolhe por quantos dias os arquivos ficam guardados, de 7 a 365 (padrão: 90). A contagem começa na conclusão da solicitação; enquanto ela não é concluída, conta a partir do prazo."
         },
         "s2": {
           "titulo": "Aviso e exclusão",

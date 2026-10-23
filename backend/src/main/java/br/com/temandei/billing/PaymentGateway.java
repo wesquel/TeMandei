@@ -1,36 +1,52 @@
 package br.com.temandei.billing;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Map;
+import java.util.Optional;
 
 /**
- * Porta do gateway de pagamento. Fase A: FakeGateway (simula assinatura, trial, falha, atraso, cancelamento, webhooks
- * repetidos e fora de ordem, fila pausada e eventos de nota fiscal). Fase B: Asaas, mapeando os mesmos eventos.
+ * Porta do gateway de pagamento. O adaptador e o Asaas ({@code AsaasGateway}); o resto do modulo so conhece esta interface e os
+ * nomes de evento abaixo (os mesmos do Asaas).
+ * <p>
+ * Os metodos que falam com o gateway lancam {@link GatewayException}: {@code UNAVAILABLE} quando vale tentar de novo (rede, 5xx,
+ * limite de requisicoes), {@code REJECTED} quando o gateway recusou os dados (com um texto para mostrar ao usuario) e
+ * {@code NOT_CONFIGURED} quando nao ha chave de API neste ambiente.
  */
 public interface PaymentGateway {
 
-    SubscriptionRef createSubscription(NewSubscription request);
+    /** Ha chave de API neste ambiente? Sem ela o escritorio usa o teste gratis, mas nao consegue assinar. */
+    boolean configured();
 
-    /** Troca o plano da assinatura (vale a partir da proxima cobranca). */
-    void changePlan(String subscriptionId, String planCode);
+    /** Devolve o id do cliente no gateway, reaproveitando o que ja existe para este {@code externalReference}. */
+    String findOrCreateCustomer(NewCustomer customer);
 
+    /** Cria a assinatura mensal e devolve o id dela no gateway. */
+    String createSubscription(NewSubscription request);
+
+    /** Troca o valor da assinatura (vale a partir da proxima cobranca). */
+    void changePlan(String subscriptionId, int valueCents, String description);
+
+    /** Remove a assinatura; o gateway avisa por webhook. Se ela ja nao existe, nao e erro. */
     void cancelSubscription(String subscriptionId);
 
-    /** Consulta usada pelo job de reconciliacao, para recuperar eventos de webhook perdidos. */
+    /** Consulta usada pelo job de reconciliacao e pelo "atualizar" da tela, para recuperar eventos de webhook perdidos. */
     SubscriptionSnapshot fetchSubscription(String subscriptionId);
 
+    /** Endereco da fatura em aberto (atrasada primeiro) para o cliente pagar por Pix, boleto ou cartao; vazio se nao ha nenhuma. */
+    Optional<String> openInvoiceUrl(String subscriptionId);
+
     /**
-     * Valida a assinatura/token do webhook e converte o corpo em um evento do dominio. Tolera campos que nao conhece.
+     * Valida o token do webhook e converte o corpo em um evento do dominio. Tolera campos que nao conhece.
      *
-     * @throws InvalidWebhookException assinatura invalida ou corpo que nao da para ler
+     * @throws InvalidWebhookException token invalido ou corpo que nao da para ler
      */
     GatewayEvent parseWebhook(String rawBody, Map<String, String> headers);
 
-    record NewSubscription(String customerName, String customerEmail, String customerDocument, String planCode,
-                           int trialDays) {
+    record NewCustomer(String name, String email, String document, String externalReference) {
     }
 
-    record SubscriptionRef(String subscriptionId, String customerId) {
+    record NewSubscription(String customerId, String description, int valueCents, LocalDate firstDueDate, String externalReference) {
     }
 
     record SubscriptionSnapshot(String subscriptionId, SubscriptionState state, Instant nextDueDate) {
@@ -52,7 +68,6 @@ public interface PaymentGateway {
         String PAYMENT_CONFIRMED = "PAYMENT_CONFIRMED";
         String PAYMENT_RECEIVED = "PAYMENT_RECEIVED";
         String PAYMENT_OVERDUE = "PAYMENT_OVERDUE";
-        String PAYMENT_REFUSED = "PAYMENT_REFUSED";
         String SUBSCRIPTION_DELETED = "SUBSCRIPTION_DELETED";
         String INVOICE_AUTHORIZED = "INVOICE_AUTHORIZED";
         String INVOICE_ERROR = "INVOICE_ERROR";

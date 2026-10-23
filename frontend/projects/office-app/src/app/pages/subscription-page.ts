@@ -1,22 +1,22 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { Icon } from '@design/icon';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { ApiError } from '../core/api-error';
-import { Assinatura, BillingApi, Medidor, Plano, SimulationApi } from '../core/api';
+import { Assinatura, BillingApi, Medidor, Plano } from '../core/api';
 import { AuthService } from '../core/auth.service';
 
 /** Qual medidor, para escolher o texto e a cor. */
 type Recurso = 'clientes' | 'usuarios' | 'armazenamento';
 
 /**
- * Assinatura do escritório: situação (teste grátis, ativa, atrasada, cancelada), uso do plano ("112 de 150"), troca de plano,
- * histórico e, em desenvolvimento, o atalho para o simulador do gateway. Todos consultam; só administradores mudam o plano.
+ * Assinatura do escritório: situação (teste grátis, ativa, atrasada, cancelada), uso do plano ("112 de 150"), pagamento pelo Asaas
+ * (CPF/CNPJ, assinar, abrir a fatura, "já paguei"), troca de plano e histórico. O uso vem primeiro, em três blocos lado a lado. Todos consultam; só administradores cuidam do pagamento.
  */
 @Component({
   selector: 'app-subscription-page',
-  imports: [RouterLink, TranslocoPipe, DatePipe, CurrencyPipe, Icon],
+  imports: [RouterLink, ReactiveFormsModule, TranslocoPipe, DatePipe, CurrencyPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="page">
@@ -25,9 +25,6 @@ type Recurso = 'clientes' | 'usuarios' | 'armazenamento';
           <h1>{{ 'assinatura.titulo' | transloco }}</h1>
           <p class="text-muted">{{ 'assinatura.subtitulo' | transloco }}</p>
         </div>
-        @if (simulador()) {
-          <a class="an-btn an-btn-md an-btn-secondary" routerLink="/simulacao"><app-icon name="science" [size]="18" />{{ 'assinatura.simulador' | transloco }}</a>
-        }
       </header>
 
       @if (erro()) {
@@ -49,7 +46,11 @@ type Recurso = 'clientes' | 'usuarios' | 'armazenamento';
           }
           @case ('ATRASADA') {
             <div class="an-alert an-alert-warning" role="alert">
-              <span><strong>{{ 'assinatura.atrasadaTitulo' | transloco }}</strong> {{ 'assinatura.atrasadaTexto' | transloco }}</span>
+              @if (s.temGateway) {
+                <span><strong>{{ 'assinatura.atrasadaTitulo' | transloco }}</strong> {{ 'assinatura.atrasadaTexto' | transloco }}</span>
+              } @else {
+                <span><strong>{{ 'assinatura.atrasadaSemAssinaturaTitulo' | transloco }}</strong> {{ 'assinatura.atrasadaSemAssinaturaTexto' | transloco }}</span>
+              }
             </div>
           }
           @case ('CANCELADA') {
@@ -59,46 +60,108 @@ type Recurso = 'clientes' | 'usuarios' | 'armazenamento';
           }
         }
 
-        <div class="an-card stack">
-          <div class="card-title">
-            <h2>{{ 'assinatura.situacao' | transloco }}</h2>
-            <span class="badge-list">
-              @if (s.fundador) {
-                <span class="an-badge an-badge-info" data-fundador>{{ 'assinatura.fundador' | transloco }}</span>
-              }
-              <span [class]="'an-badge an-badge-dotted ' + classeStatus(s.status)">{{ 'assinatura.status.' + s.status | transloco }}</span>
-            </span>
-          </div>
-          <p>
-            {{ 'assinatura.planoAtual' | transloco: { plano: s.plano.nome } }}
-            · {{ s.plano.precoCentavos / 100 | currency: 'BRL' }}{{ 'assinatura.porMes' | transloco }}
-          </p>
-          @if (s.status === 'ATIVA' && s.proximoVencimento) {
-            <p class="text-muted">{{ 'assinatura.proximoVencimento' | transloco: { data: (s.proximoVencimento | date: 'dd/MM/yyyy') } }}</p>
-          }
-        </div>
-
-        <div class="an-card stack">
+        <div class="an-card stack usage-card" data-uso>
           <div class="card-title">
             <h2>{{ 'assinatura.uso' | transloco }}</h2>
             <span class="text-muted">{{ 'assinatura.usoMes' | transloco: { mes: mes(s.uso.competencia) } }}</span>
           </div>
-          @for (r of recursos; track r) {
-            <div class="usage" [class.usage--warn]="medidor(r).nivel === 'AVISO'" [class.usage--limit]="medidor(r).nivel === 'NO_LIMITE' || medidor(r).nivel === 'ACIMA'">
-              <div class="usage__head">
-                <span class="usage__label">{{ 'assinatura.recurso.' + r | transloco }}</span>
-                <span class="usage__value">{{ valor(r) }}</span>
+          <div class="usage-grid">
+            @for (r of recursos; track r) {
+              <div class="usage usage--tile" [class.usage--warn]="medidor(r).nivel === 'AVISO'" [class.usage--limit]="medidor(r).nivel === 'NO_LIMITE' || medidor(r).nivel === 'ACIMA'">
+                <div class="usage__head">
+                  <span class="usage__label">{{ 'assinatura.recurso.' + r | transloco }}</span>
+                  <span class="usage__value">{{ valor(r) }}</span>
+                </div>
+                <div class="an-progress-track" role="progressbar" [attr.aria-label]="'assinatura.recurso.' + r | transloco"
+                     aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="min100(medidor(r).percentual)">
+                  <div class="an-progress-fill" [style.width.%]="min100(medidor(r).percentual)"></div>
+                </div>
+                @if (medidor(r).nivel !== 'OK') {
+                  <span class="text-sm usage__note">{{ 'assinatura.nivel.' + medidor(r).nivel | transloco }}</span>
+                }
               </div>
-              <div class="an-progress-track" role="progressbar" [attr.aria-label]="'assinatura.recurso.' + r | transloco"
-                   aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="min100(medidor(r).percentual)">
-                <div class="an-progress-fill" [style.width.%]="min100(medidor(r).percentual)"></div>
-              </div>
-              @if (medidor(r).nivel !== 'OK') {
-                <span class="text-sm usage__note">{{ 'assinatura.nivel.' + medidor(r).nivel | transloco }}</span>
-              }
-            </div>
-          }
+            }
+          </div>
           <p class="text-sm text-muted">{{ 'assinatura.usoDica' | transloco }}</p>
+        </div>
+
+        <div class="cards-grid">
+          <div class="an-card stack">
+            <div class="card-title">
+              <h2>{{ 'assinatura.situacao' | transloco }}</h2>
+              <span class="badge-list">
+                @if (s.fundador) {
+                  <span class="an-badge an-badge-info" data-fundador>{{ 'assinatura.fundador' | transloco }}</span>
+                }
+                <span [class]="'an-badge an-badge-dotted ' + classeStatus(s.status)">{{ 'assinatura.status.' + s.status | transloco }}</span>
+              </span>
+            </div>
+            <p>
+              {{ 'assinatura.planoAtual' | transloco: { plano: s.plano.nome } }}
+              · {{ s.plano.precoCentavos / 100 | currency: 'BRL' }}{{ 'assinatura.porMes' | transloco }}
+            </p>
+            @if (s.status === 'ATIVA' && s.proximoVencimento) {
+              <p class="text-muted">{{ 'assinatura.proximoVencimento' | transloco: { data: (s.proximoVencimento | date: 'dd/MM/yyyy') } }}</p>
+            }
+            @if (admin() && s.status !== 'CANCELADA') {
+              <div class="card-note">
+                <p class="text-sm text-muted">{{ 'assinatura.cancelarTexto' | transloco }}</p>
+                <div class="actions">
+                  <a class="an-btn an-btn-sm an-btn-secondary" routerLink="/configuracoes">{{ 'assinatura.cancelarTitulo' | transloco }}</a>
+                </div>
+              </div>
+            }
+          </div>
+
+          @if (admin()) {
+            @if (!s.pagamentoDisponivel) {
+              <div class="an-card stack" data-pagamento="indisponivel">
+                <div class="card-title"><h2>{{ 'assinatura.pagamento.titulo' | transloco }}</h2></div>
+                <p class="an-alert an-alert-info">{{ 'assinatura.pagamento.indisponivel' | transloco }}</p>
+              </div>
+            } @else if (s.temGateway && s.status !== 'CANCELADA') {
+              <div class="an-card stack" data-pagamento="fatura">
+                <div class="card-title"><h2>{{ 'assinatura.pagamento.titulo' | transloco }}</h2></div>
+                <p class="text-muted">{{ 'assinatura.pagamento.faturaTexto' | transloco }}</p>
+                <div class="actions">
+                  <button class="an-btn an-btn-md" [class.an-btn-primary]="s.status === 'ATRASADA'" [class.an-btn-secondary]="s.status !== 'ATRASADA'"
+                          type="button" id="abrir-fatura" [disabled]="ocupado()" (click)="abrirFatura()">{{ 'assinatura.pagamento.abrirFatura' | transloco }}</button>
+                  <button class="an-btn an-btn-md an-btn-secondary" type="button" id="ja-paguei" [disabled]="ocupado()" (click)="atualizar()">{{ 'assinatura.pagamento.jaPaguei' | transloco }}</button>
+                </div>
+              </div>
+            } @else {
+              <div class="an-card stack" data-pagamento="dados">
+                <div class="card-title"><h2>{{ 'assinatura.pagamento.titulo' | transloco }}</h2></div>
+                <form class="stack" [formGroup]="dadosForm" (ngSubmit)="salvarDocumento()" novalidate>
+                  <div class="an-field">
+                    <label class="an-field-label" for="documento">{{ 'assinatura.pagamento.documento' | transloco }}</label>
+                    <span class="an-field-hint">{{ 'assinatura.pagamento.documentoDica' | transloco }}</span>
+                    <input id="documento" class="an-input" type="text" formControlName="documento" autocomplete="off" autocapitalize="characters"
+                           spellcheck="false" maxlength="30" />
+                  </div>
+                  <div class="actions">
+                    <button class="an-btn an-btn-md an-btn-secondary" type="submit" [disabled]="ocupado() || !documento.value.trim()">{{ 'assinatura.pagamento.salvar' | transloco }}</button>
+                  </div>
+                </form>
+                @if (s.status === 'CANCELADA') {
+                  <p class="text-muted">{{ 'assinatura.pagamento.depoisEscolha' | transloco }}</p>
+                } @else if (s.documentoCobranca) {
+                  <p class="text-muted">
+                    @if (s.status === 'TRIAL' && s.trialAte) {
+                      {{ 'assinatura.pagamento.assinarTextoTeste' | transloco: { data: (s.trialAte | date: 'dd/MM/yyyy') } }}
+                    } @else {
+                      {{ 'assinatura.pagamento.assinarTextoAgora' | transloco }}
+                    }
+                  </p>
+                  <div class="actions">
+                    <button class="an-btn an-btn-md an-btn-primary" type="button" id="assinar" [disabled]="ocupado()" (click)="assinar(s)">
+                      {{ 'assinatura.pagamento.assinarPlano' | transloco: { plano: s.plano.nome } }}
+                    </button>
+                  </div>
+                }
+              </div>
+            }
+          }
         </div>
 
         <div class="an-card stack">
@@ -146,16 +209,6 @@ type Recurso = 'clientes' | 'usuarios' | 'armazenamento';
             </ul>
           }
         </div>
-
-        @if (admin() && s.status !== 'CANCELADA') {
-          <div class="an-card stack">
-            <h2>{{ 'assinatura.cancelarTitulo' | transloco }}</h2>
-            <p class="text-muted">{{ 'assinatura.cancelarTexto' | transloco }}</p>
-            <div class="actions">
-              <a class="an-btn an-btn-sm an-btn-secondary" routerLink="/configuracoes">{{ 'assinatura.irParaConfiguracoes' | transloco }}</a>
-            </div>
-          </div>
-        }
       } @else if (!erro()) {
         <div class="skeleton" style="height: 220px"></div>
       }
@@ -164,7 +217,6 @@ type Recurso = 'clientes' | 'usuarios' | 'armazenamento';
 })
 export class SubscriptionPage implements OnInit {
   private readonly api = inject(BillingApi);
-  private readonly simulation = inject(SimulationApi);
   private readonly auth = inject(AuthService);
   private readonly i18n = inject(TranslocoService);
 
@@ -173,24 +225,22 @@ export class SubscriptionPage implements OnInit {
   protected readonly erro = signal('');
   protected readonly sucesso = signal('');
   protected readonly ocupado = signal(false);
-  protected readonly simulador = signal(false);
+  protected readonly documento = new FormControl('', { nonNullable: true });
+  protected readonly dadosForm = new FormGroup({ documento: this.documento });
   protected readonly admin = computed(() => this.auth.usuario()?.papel === 'ADMIN');
 
   async ngOnInit(): Promise<void> {
     try {
-      this.a.set(await this.api.get());
+      this.mostrar(await this.api.get());
     } catch (error) {
       this.erro.set((error as ApiError).detail);
     }
-    // o simulador só existe em desenvolvimento: se a rota responde, o atalho aparece
-    if (this.admin()) {
-      try {
-        await this.simulation.state();
-        this.simulador.set(true);
-      } catch {
-        this.simulador.set(false);
-      }
-    }
+  }
+
+  /** Guarda a assinatura recebida e deixa o campo do CPF/CNPJ igual ao que está salvo. */
+  private mostrar(a: Assinatura): void {
+    this.a.set(a);
+    this.documento.setValue(a.documentoCobranca ?? '');
   }
 
   protected medidor(r: Recurso): Medidor {
@@ -238,16 +288,58 @@ export class SubscriptionPage implements OnInit {
     return conferido ? `${rotulo} (${this.i18n.translate('assinatura.conferidoComGateway')})` : rotulo;
   }
 
+  protected async salvarDocumento(): Promise<void> {
+    await this.executar(async () => {
+      this.mostrar(await this.api.saveBillingData(this.documento.value.trim()));
+      this.sucesso.set(this.i18n.translate('assinatura.pagamento.salvo'));
+    });
+  }
+
+  protected async assinar(s: Assinatura): Promise<void> {
+    await this.executar(async () => {
+      this.mostrar(await this.api.subscribe(s.plano.codigo));
+      this.sucesso.set(this.i18n.translate('assinatura.pagamento.assinaturaCriada'));
+    });
+  }
+
+  /** Abre a fatura em outra aba. A aba abre já no clique (senão o navegador bloqueia) e recebe o endereço quando o Asaas responde. */
+  protected async abrirFatura(): Promise<void> {
+    const aba = window.open('', '_blank');
+    if (aba) {
+      aba.opener = null;
+    }
+    await this.executar(async () => {
+      try {
+        const { url } = await this.api.invoiceUrl();
+        if (aba) {
+          aba.location.href = url;
+        } else {
+          window.location.href = url;
+        }
+      } catch (error) {
+        aba?.close();
+        throw error;
+      }
+    });
+  }
+
+  protected async atualizar(): Promise<void> {
+    await this.executar(async () => {
+      this.mostrar(await this.api.refresh());
+      this.sucesso.set(this.i18n.translate('assinatura.pagamento.atualizado'));
+    });
+  }
+
   protected async trocar(plano: Plano): Promise<void> {
     await this.executar(async () => {
-      this.a.set(await this.api.changePlan(plano.codigo));
+      this.mostrar(await this.api.changePlan(plano.codigo));
       this.sucesso.set(this.i18n.translate('assinatura.planoTrocado', { plano: plano.nome }));
     });
   }
 
   protected async assinarDeNovo(plano: Plano): Promise<void> {
     await this.executar(async () => {
-      this.a.set(await this.api.resubscribe(plano.codigo));
+      this.mostrar(await this.api.resubscribe(plano.codigo));
       this.sucesso.set(this.i18n.translate('assinatura.assinadoDeNovo'));
     });
   }

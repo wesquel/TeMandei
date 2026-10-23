@@ -55,9 +55,11 @@ temandei:
   # git (trocar invalida todos os links). Obrigatorio.
   # system-db.url / username / password: papel temandei_system (so os jobs usam, para descobrir quais escritorios tem trabalho);
   # sem isso o agendador de lembretes nao roda. Em producao vem do ambiente.
-  # billing.webhook-secret: segredo da assinatura dos webhooks do gateway de pagamento (minimo 16 caracteres); vem do ambiente
-  # billing.gateway: fake (padrao na Fase A) ou, na Fase B, asaas
-  # billing.fake.enabled: liga a tela de simulacao do gateway (/api/simulacao/gateway); NUNCA em producao
+  # billing.asaas.api-key: chave de API do Asaas ($aact_hmlg_... no sandbox, $aact_prod_... em producao); vem do ambiente. Vazia = sem
+  #   pagamento: o escritorio usa o teste gratis, mas nao consegue assinar. Nunca vai para o git.
+  # billing.asaas.base-url: https://api-sandbox.asaas.com/v3 (padrao, sandbox) ou https://api.asaas.com/v3 (producao); tem de combinar com a chave
+  # billing.asaas.webhook-token: token (32 a 255 caracteres) cadastrado no webhook do Asaas, enviado no cabecalho asaas-access-token
+  # billing.reconcile-stale-after: de quanto em quanto tempo cada assinatura e conferida com o Asaas (padrao PT15M)
   # operator.token: token do painel do operador (/api/operador); vazio = painel desligado
   # billing.trial-days / billing.founder-trial-days: dias de teste gratis (14 para quem entra pelo cadastro comum, 30 para fundadores)
   # billing.founder-codes: codigos de fundador separados por virgula, UM por escritorio (vazio = sem fundadores); gere codigos longos e aleatorios

@@ -123,12 +123,6 @@ export const routes: Routes = [
         title: 'titulos.assinatura',
       },
       {
-        path: 'simulacao',
-        canActivate: [requireAdmin],
-        loadComponent: () => import('./pages/simulation-page').then((m) => m.SimulationPage),
-        title: 'titulos.simulacao',
-      },
-      {
         path: 'configuracoes',
         loadComponent: () => import('./pages/settings-page').then((m) => m.SettingsPage),
         canDeactivate: [semAlteracoesPerdidas],

@@ -832,7 +832,7 @@ export class OfficeApi {
   }
 }
 
-// ------------------------------------------------------------ assinatura, simulador e painel do operador
+// ------------------------------------------------------------ assinatura e painel do operador
 
 export type StatusAssinatura = 'TRIAL' | 'ATIVA' | 'ATRASADA' | 'CANCELADA';
 
@@ -864,9 +864,14 @@ export interface Assinatura {
   uso: { clientes: Medidor; usuarios: Medidor; armazenamento: Medidor; competencia: string };
   planos: Plano[];
   eventos: { tipo: string; ocorridoEm: string; resultado: string }[];
+  /** Já existe assinatura no Asaas. */
   temGateway: boolean;
   /** Entrou por um código de fundador (teste grátis mais longo). */
   fundador: boolean;
+  /** CPF ou CNPJ de cobrança, já formatado; nulo até a pessoa informar. */
+  documentoCobranca: string | null;
+  /** Este ambiente tem a chave do Asaas. Sem ela só existe o teste grátis. */
+  pagamentoDisponivel: boolean;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -885,54 +890,25 @@ export class BillingApi {
   resubscribe(plano: string): Promise<Assinatura> {
     return call(this.http.post<Assinatura>('/api/assinatura/reativar', { plano }));
   }
-}
 
-export interface EventoDoGateway {
-  eventId: string;
-  type: string;
-  subscriptionId: string;
-  occurredAt: string;
-  deliveries: number;
-  status: 'PENDENTE' | 'ENTREGUE';
-}
-
-export interface EstadoDoSimulador {
-  assinaturaGateway: string;
-  estadoNoGateway: string;
-  estadoNaAplicacao: StatusAssinatura;
-  comportamento: { duplicateNext: boolean; shuffle: boolean; failNext: number; consecutiveFailures: number; paused: boolean };
-  fila: number;
-  eventos: EventoDoGateway[];
-  webhookUrl: string;
-}
-
-/** Simulador do gateway de pagamento (só existe em desenvolvimento). */
-@Injectable({ providedIn: 'root' })
-export class SimulationApi {
-  private readonly http = inject(HttpClient);
-
-  state(): Promise<EstadoDoSimulador> {
-    return call(this.http.get<EstadoDoSimulador>('/api/simulacao/gateway'));
+  /** CPF ou CNPJ de cobrança: o Asaas exige para criar a assinatura. */
+  saveBillingData(documento: string): Promise<Assinatura> {
+    return call(this.http.put<Assinatura>('/api/assinatura/dados-de-cobranca', { documento }));
   }
 
-  emit(tipo: string): Promise<EstadoDoSimulador> {
-    return call(this.http.post<EstadoDoSimulador>('/api/simulacao/gateway/eventos', { tipo }));
+  /** Cria a assinatura no Asaas; a primeira cobrança vence no último dia do teste grátis. */
+  subscribe(plano: string): Promise<Assinatura> {
+    return call(this.http.post<Assinatura>('/api/assinatura/assinar', { plano }));
   }
 
-  deliver(): Promise<EstadoDoSimulador> {
-    return call(this.http.post<EstadoDoSimulador>('/api/simulacao/gateway/entregar', {}));
+  /** Endereço da fatura em aberto, onde se escolhe Pix, boleto ou cartão. */
+  invoiceUrl(): Promise<{ url: string }> {
+    return call(this.http.get<{ url: string }>('/api/assinatura/fatura'));
   }
 
-  behavior(duplicarProximo: boolean, embaralhar: boolean, falharProximos: number): Promise<EstadoDoSimulador> {
-    return call(this.http.post<EstadoDoSimulador>('/api/simulacao/gateway/comportamento', { duplicarProximo, embaralhar, falharProximos }));
-  }
-
-  resume(): Promise<EstadoDoSimulador> {
-    return call(this.http.post<EstadoDoSimulador>('/api/simulacao/gateway/retomar', {}));
-  }
-
-  reconcile(): Promise<EstadoDoSimulador> {
-    return call(this.http.post<EstadoDoSimulador>('/api/simulacao/gateway/reconciliar', {}));
+  /** "Já paguei": consulta o Asaas agora, sem esperar o aviso automático. */
+  refresh(): Promise<Assinatura> {
+    return call(this.http.post<Assinatura>('/api/assinatura/atualizar', {}));
   }
 }
 

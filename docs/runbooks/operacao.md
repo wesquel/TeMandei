@@ -30,9 +30,10 @@ expor conteúdo de cliente.
 1. O painel do operador mostra "fila de webhooks" (eventos recebidos e ainda não processados) e erros do gateway.
 2. `select status, count(*) from evento_gateway group by 1;`. Eventos `RECEBIDO` crescendo = o job não está processando; veja o log
    por *"Falha ao processar o evento"* (uma falha não bloqueia os outros: cada evento é uma transação).
-3. A reconciliação (job a cada poucos minutos) corrige o estado perguntando ao gateway, mesmo sem webhook. No simulador:
-   **Reconciliar agora**.
-4. Assinatura inválida (401) em massa = segredo trocado só de um lado (`temandei.billing.webhook-secret`).
+3. A reconciliação (job a cada poucos minutos) corrige o estado perguntando ao Asaas, mesmo sem webhook; na tela Assinatura, **Já paguei,
+   atualizar** faz isso para um escritório na hora.
+4. 401 em massa = token trocado só de um lado (`temandei.billing.asaas.webhook-token` x `authToken` do webhook no Asaas). Ver
+   `docs/runbooks/asaas.md`.
 
 ## Aplicação lenta ou com "connection is not available"
 

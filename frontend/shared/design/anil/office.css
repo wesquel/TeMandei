@@ -287,6 +287,17 @@ a.an-stat:hover { border-color: var(--border-strong); background: var(--surface-
 .usage__head { display: flex; justify-content: space-between; gap: var(--space-3); font-size: 14px; }
 .usage__label { font-weight: 500; }
 .usage__value { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+/* Uso do plano em destaque: tres blocos lado a lado, o numero grande e a barra embaixo. */
+.usage-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); }
+.usage--tile { padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); gap: var(--space-2); align-content: start; }
+.usage--tile .usage__head { flex-direction: column; gap: 2px; }
+.usage--tile .usage__label { color: var(--text-muted); font-size: 13px; line-height: 20px; }
+.usage--tile .usage__value { color: var(--text); font: 500 24px/32px var(--font-sans); }
+.usage--tile.usage--warn { border-color: var(--warning); }
+.usage--tile.usage--limit { border-color: var(--danger); }
+@media (max-width: 800px) { .usage-grid { grid-template-columns: 1fr; } }
+/* Rodape de um cartao que cresceu: fica sempre embaixo, separado por uma linha. */
+.card-note { margin-top: auto; padding-top: var(--space-4); border-top: 1px solid var(--border); display: grid; gap: var(--space-2); }
 .usage--warn .an-progress-fill { background: var(--warning); }
 .usage--limit .an-progress-fill { background: var(--danger); }
 .usage--warn .usage__note { color: var(--warning); }
@@ -342,12 +353,28 @@ a.an-stat:hover { border-color: var(--border-strong); background: var(--surface-
 .req-items__note { margin: 0; padding: var(--space-3) var(--space-6); border-bottom: 1px solid var(--border); }
 
 /* Conta: aviso de e-mail nao confirmado e usuario desativado */
-.verify-banner { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-bottom: var(--space-4); }
+/* Aviso de e-mail nao confirmado: na mesma coluna e com a mesma margem das paginas (antes colava no topo e nas laterais). */
+.verify-wrap { max-width: 1200px; margin: 0 auto; padding: var(--space-6) var(--space-8) 0; }
+.verify-banner { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.verify-banner > span:first-of-type { flex: 1 1 320px; }
+.verify-wrap ~ * > .page, .verify-wrap ~ .page { padding-top: var(--space-5); }
+@media (max-width: 860px) { .verify-wrap { padding: var(--space-4) var(--space-4) 0; } .verify-wrap ~ * > .page, .verify-wrap ~ .page { padding-top: var(--space-4); } }
 .row--off { opacity: .6; }
 
 /* Cartoes de configuracao (um tema por cartao, cada um com o seu Salvar) */
-.cards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: var(--space-6); align-items: start; }
+.cards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: var(--space-6); align-items: stretch; }
 .cards-grid > .cards-grid__wide { grid-column: 1 / -1; }
+/* Duas colunas de cartoes que se empilham sozinhas: sem "buracos" ao lado de um cartao mais curto, e os pés das duas colunas ficam quase na mesma linha. */
+.cards-col { display: flex; flex-direction: column; gap: var(--space-6); min-width: 0; }
+/* O ultimo cartao de cada coluna cresce para as duas colunas terminarem na mesma linha; o Salvar fica no pe dele. */
+.cards-col > app-section-card:last-child { display: flex; flex-direction: column; flex: 1; }
+.cards-col > app-section-card:last-child > .section-card { flex: 1; }
+.cards-col .section-card__foot { margin-top: auto; }
+/* Cartoes de uma lista (biblioteca de modelos): todos da altura da linha, com os botoes sempre no pe. */
+.cards-equal { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-6); }
+.cards-equal > .an-card { display: flex; flex-direction: column; gap: var(--space-2); }
+.cards-equal > .an-card > .actions { margin-top: auto; padding-top: var(--space-3); }
+@media (max-width: 700px) { .cards-equal { grid-template-columns: 1fr; gap: var(--space-4); } .cards-col { gap: var(--space-4); } }
 .section-card { display: flex; flex-direction: column; gap: var(--space-4); }
 .section-card__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .section-card__head h2 { font: 500 20px/28px var(--font-sans); }
