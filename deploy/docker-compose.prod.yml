@@ -1,0 +1,87 @@
+# Producao numa maquina so: Postgres + backend + Nginx (HTTPS) + renovacao do certificado. Roda em /opt/temandei no servidor, ao lado do arquivo
+# .env que o deploy grava a partir dos Secrets/Variables do GitHub (nunca vai para o git). Nada daqui expoe o banco nem a porta 8080 do backend.
+name: temandei
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD}
+      TEMANDEI_OWNER_PASSWORD: ${TEMANDEI_DB_OWNER_PASSWORD}
+      TEMANDEI_APP_PASSWORD: ${TEMANDEI_DB_APP_PASSWORD}
+      TEMANDEI_SYSTEM_PASSWORD: ${TEMANDEI_DB_SYSTEM_PASSWORD}
+    # afinado para 2 a 4 GB de memoria na maquina toda
+    command: >
+      postgres -c shared_buffers=128MB -c effective_cache_size=512MB -c work_mem=4MB -c maintenance_work_mem=64MB
+      -c max_connections=60 -c log_min_duration_statement=1000 -c timezone=UTC
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ../docker/postgres/init:/docker-entrypoint-initdb.d:ro   # cria o banco e os tres papeis (so na primeira vez)
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d temandei || pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [interna]
+
+  api:
+    image: ${TEMANDEI_REGISTRY}/temandei-api:${TEMANDEI_TAG:-latest}
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      TEMANDEI_DB_URL: jdbc:postgresql://db:5432/temandei
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - arquivos:/data/files
+    # a JVM usa 65% da memoria deste limite (MaxRAMPercentage no Dockerfile); ajuste junto com o tamanho da maquina
+    mem_limit: ${TEMANDEI_API_MEMORY:-1100m}
+    networks: [interna]
+
+  web:
+    image: ${TEMANDEI_REGISTRY}/temandei-web:${TEMANDEI_TAG:-latest}
+    restart: unless-stopped
+    environment:
+      TEMANDEI_DOMAIN: ${TEMANDEI_DOMAIN}
+    depends_on:
+      - api
+    # (a cada 6 horas a imagem recarrega o Nginx sozinha, e assim ele passa a usar o certificado renovado pelo certbot: 40-recarregar-certificado.sh)
+    ports:
+      - "${TEMANDEI_HTTP_PORT:-80}:80"
+      - "${TEMANDEI_HTTPS_PORT:-443}:443"
+    volumes:
+      - certificados:/etc/letsencrypt:ro
+      - desafio:/var/www/certbot:ro
+    mem_limit: 128m
+    networks: [interna]
+
+  # Renova o certificado (Let's Encrypt) quando faltarem 30 dias, verificando a cada 12 horas (o Nginx recarrega sozinho, acima). A primeira emissao e feita por init-tls.sh.
+  certbot:
+    image: certbot/certbot:latest
+    restart: unless-stopped
+    entrypoint: /bin/sh
+    command:
+      - -c
+      - |
+        trap exit TERM
+        while :; do
+          certbot renew --webroot -w /var/www/certbot --quiet
+          sleep 12h & wait $${!}
+        done
+    volumes:
+      - certificados:/etc/letsencrypt
+      - desafio:/var/www/certbot
+    mem_limit: 128m
+    networks: [interna]
+
+volumes:
+  pgdata:
+  arquivos:
+  certificados:
+  desafio:
+
+networks:
+  interna:

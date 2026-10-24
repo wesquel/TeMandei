@@ -1,0 +1,100 @@
+# Perfil de PRODUCAO (SPRING_PROFILES_ACTIVE=prod). Aqui NAO ha segredo nem endereco: tudo vem de variaveis de ambiente, que o deploy grava no
+# servidor a partir dos Secrets e Variables do ambiente "production" do GitHub (docs/runbooks/producao.md lista cada uma).
+#
+# Uma variavel obrigatoria que falte faz a aplicacao NAO SUBIR, com a mensagem "Could not resolve placeholder 'TEMANDEI_...'": e melhor
+# do que subir com um valor de desenvolvimento. Os valores com ":" depois do nome (${NOME:padrao}) tem padrao e podem ficar de fora.
+spring:
+  datasource:
+    # A aplicacao usa o papel sem privilegio de dono (temandei_app), para o RLS valer.
+    url: ${TEMANDEI_DB_URL}
+    username: ${TEMANDEI_DB_APP_USER:temandei_app}
+    password: ${TEMANDEI_DB_APP_PASSWORD}
+    hikari:
+      # Uma maquina pequena: 10 conexoes bastam e deixam folga no max_connections do Postgres (a aplicacao tem dois pools).
+      maximum-pool-size: ${TEMANDEI_DB_POOL_SIZE:10}
+  flyway:
+    # As migracoes usam o papel dono do schema.
+    url: ${TEMANDEI_DB_URL}
+    user: ${TEMANDEI_DB_OWNER_USER:temandei_owner}
+    password: ${TEMANDEI_DB_OWNER_PASSWORD}
+  mail:
+    host: ${TEMANDEI_SMTP_HOST}
+    port: ${TEMANDEI_SMTP_PORT:587}
+    username: ${TEMANDEI_SMTP_USERNAME}
+    password: ${TEMANDEI_SMTP_PASSWORD}
+    properties:
+      # Dominio do Message-ID e do EHLO: o dominio de envio verificado (evita a consulta reversa de DNS e combina com SPF/DKIM).
+      mail.host: ${TEMANDEI_MAIL_DOMAIN}
+      mail.smtp.localhost: ${TEMANDEI_MAIL_DOMAIN}
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+      mail.smtp.starttls.required: true
+      mail.smtp.connectiontimeout: 10000
+      mail.smtp.timeout: 15000
+      mail.smtp.writetimeout: 15000
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+
+server:
+  # Atras do Nginx (rede interna do Docker): confia nos cabecalhos X-Forwarded-* (esquema https e IP real).
+  forward-headers-strategy: native
+  shutdown: graceful
+  servlet:
+    session:
+      cookie:
+        secure: true   # so trafega por HTTPS
+
+temandei:
+  public:
+    # Uma origem so (a landing, o painel, a pagina do cliente em /r/ e a API): TEMANDEI_PUBLIC_URL, por exemplo https://temandei.com.br
+    office-url: ${TEMANDEI_PUBLIC_URL}
+    client-url: ${TEMANDEI_PUBLIC_URL}
+  mail:
+    from: ${TEMANDEI_MAIL_FROM}
+    # redirect-to NAO existe em producao: o e-mail vai para quem tem de ir.
+    webhook-secret: ${TEMANDEI_MAIL_WEBHOOK_SECRET:}
+  rate-limit:
+    # O backend so e alcancavel pelo Nginx (a porta 8080 nao e publicada), entao o primeiro X-Forwarded-For e o IP de quem chegou.
+    trust-forwarded-for: true
+  system-db:
+    # Papel do sistema (ignora o RLS): jobs e painel do operador.
+    url: ${TEMANDEI_DB_URL}
+    username: ${TEMANDEI_DB_SYSTEM_USER:temandei_system}
+    password: ${TEMANDEI_DB_SYSTEM_PASSWORD}
+  requests:
+    link-secret: ${TEMANDEI_LINK_SECRET}
+  identity:
+    totp-encryption-key: ${TEMANDEI_TOTP_ENCRYPTION_KEY}
+  storage:
+    type: local
+    local:
+      root: ${TEMANDEI_STORAGE_ROOT:/data/files}
+    signing-key: ${TEMANDEI_STORAGE_SIGNING_KEY}
+  operator:
+    token: ${TEMANDEI_OPERATOR_TOKEN}
+    email: ${TEMANDEI_OPERATOR_EMAIL:}
+  signup:
+    # Fechado por padrao: so entra quem tem codigo de fundador. Para abrir, TEMANDEI_SIGNUP_REQUIRE_FOUNDER_CODE=false e novo deploy.
+    require-founder-code: ${TEMANDEI_SIGNUP_REQUIRE_FOUNDER_CODE:true}
+  billing:
+    trial-days: ${TEMANDEI_TRIAL_DAYS:14}
+    founder-trial-days: ${TEMANDEI_FOUNDER_TRIAL_DAYS:30}
+    founder-codes: ${TEMANDEI_FOUNDER_CODES:}
+    asaas:
+      # Producao por padrao; a aplicacao recusa subir se a chave e o endereco forem de ambientes diferentes.
+      base-url: ${TEMANDEI_ASAAS_BASE_URL:https://api.asaas.com/v3}
+      api-key: ${TEMANDEI_ASAAS_API_KEY}
+      webhook-token: ${TEMANDEI_ASAAS_WEBHOOK_TOKEN}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+logging:
+  level:
+    root: INFO

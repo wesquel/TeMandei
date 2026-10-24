@@ -1,0 +1,142 @@
+# Nginx de PRODUCAO: uma origem so (https://${TEMANDEI_DOMAIN}) para a landing, o painel, a pagina do cliente (/r/) e a API (/api/), como o
+# gateway de desenvolvimento (docker/nginx/dev.conf), mas com HTTPS. ${TEMANDEI_DOMAIN} e trocado ao subir (imagem oficial do Nginx).
+
+server_tokens off;
+
+# O Docker responde pelo nome dos servicos em 127.0.0.11. Com o endereco do backend numa VARIAVEL, o Nginx reconsulta o IP a cada 10 s: se o
+# backend reiniciar com outro IP (todo deploy), o site volta sozinho, sem recarregar o Nginx.
+resolver 127.0.0.11 valid=10s ipv6=off;
+
+# ---------------------------------------------------------------------------------------------- HTTP: so o desafio do Let's Encrypt e o redirecionamento
+server {
+    listen 80;
+    server_name ${TEMANDEI_DOMAIN} www.${TEMANDEI_DOMAIN};
+
+    location /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+    }
+    location = /healthz {
+        set $api_saude http://api:8080/actuator/health;
+        proxy_pass $api_saude;
+        access_log off;
+    }
+    location / {
+        return 301 https://${TEMANDEI_DOMAIN}$request_uri;
+    }
+}
+
+# ----------------------------------------------------------------------------------------------- www -> endereco principal
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name www.${TEMANDEI_DOMAIN};
+
+    ssl_certificate     /etc/letsencrypt/live/${TEMANDEI_DOMAIN}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/${TEMANDEI_DOMAIN}/privkey.pem;
+
+    return 301 https://${TEMANDEI_DOMAIN}$request_uri;
+}
+
+# ------------------------------------------------------------------------------------------------------------------ o site
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name ${TEMANDEI_DOMAIN};
+
+    ssl_certificate     /etc/letsencrypt/live/${TEMANDEI_DOMAIN}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/${TEMANDEI_DOMAIN}/privkey.pem;
+    ssl_protocols       TLSv1.2 TLSv1.3;
+    ssl_session_cache   shared:SSL:10m;
+    ssl_session_timeout 1d;
+    ssl_session_tickets off;
+
+    # envio de arquivos do cliente (limite da aplicacao: 25 MB por arquivo) e importacao de planilhas
+    client_max_body_size 30m;
+
+    gzip on;
+    gzip_vary on;
+    gzip_min_length 1024;
+    gzip_types text/plain text/css application/javascript application/json image/svg+xml;
+
+    root /srv/panel;
+    include /etc/nginx/snippets/security-headers.conf;
+
+    # nunca serve arquivo oculto (menos o desafio do Let's Encrypt, que vem da porta 80)
+    location ~ /\.(?!well-known) {
+        deny all;
+    }
+    # a API e o que o Spring expoe; o actuator nao sai daqui
+    location /actuator {
+        return 404;
+    }
+    # verificacao de "no ar" para o monitoramento: passa pela cadeia inteira ate o backend
+    location = /healthz {
+        set $api_saude http://api:8080/actuator/health;
+        proxy_pass $api_saude;
+        access_log off;
+    }
+
+    # ---- API. O backend so e alcancavel por aqui; o IP de quem chegou vai em X-Forwarded-For (sobrescrito, nunca somado: ninguem forja)
+    location /api/ {
+        set $api http://api:8080;
+        proxy_pass $api;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 120s;
+        proxy_send_timeout 120s;
+        include /etc/nginx/snippets/security-headers.conf;
+    }
+
+    # ---- pagina do cliente final (projeto Angular proprio, baseHref /r/)
+    location = /r {
+        return 301 /r/;
+    }
+    location ~ ^/r/(chunk|main|polyfills|styles)-[A-Za-z0-9_-]{8}\.(js|css)$ {
+        root /srv/client;
+        add_header Cache-Control "public, max-age=31536000, immutable" always;
+        include /etc/nginx/snippets/security-headers.conf;
+    }
+    location = /r/index.html {
+        root /srv/client;
+        add_header Cache-Control "no-cache" always;
+        include /etc/nginx/snippets/security-headers.conf;
+    }
+    location /r/ {
+        root /srv/client;
+        try_files $uri /r/index.html;
+        add_header Cache-Control "public, max-age=300" always;
+        include /etc/nginx/snippets/security-headers.conf;
+    }
+
+    # ---- landing: so a raiz e os arquivos dela (o resto do site e o painel)
+    location = / {
+        root /srv/landing;
+        try_files /index.html =404;
+        add_header Cache-Control "no-cache" always;
+        include /etc/nginx/snippets/security-headers.conf;
+    }
+    location ~ ^/(assets/|landing\.css$|landing\.js$) {
+        root /srv/landing;
+        add_header Cache-Control "public, max-age=300" always;
+        include /etc/nginx/snippets/security-headers.conf;
+    }
+
+    # ---- painel do escritorio (Angular, com rotas no navegador: o que nao e arquivo volta para o index.html)
+    location ~ ^/(chunk|main|polyfills|styles)-[A-Za-z0-9_-]{8}\.(js|css)$ {
+        add_header Cache-Control "public, max-age=31536000, immutable" always;
+        include /etc/nginx/snippets/security-headers.conf;
+    }
+    location = /index.html {
+        add_header Cache-Control "no-cache" always;
+        include /etc/nginx/snippets/security-headers.conf;
+    }
+    location / {
+        try_files $uri /index.html;
+        add_header Cache-Control "public, max-age=300" always;
+        include /etc/nginx/snippets/security-headers.conf;
+    }
+}

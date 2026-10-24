@@ -23,6 +23,7 @@ frontend/    Workspace Angular 22: office-app (painel do contador) e client-page
              shared/design/anil: tokens, componentes e extensões do Anil; Roboto e ícones hospedados no projeto
 e2e/         Fluxo completo no navegador (Playwright) e auxiliar de código 2FA
 docker/      Inicialização do Postgres (papéis do RLS) e Nginx de desenvolvimento
+deploy/      Produção: compose, Nginx com HTTPS, scripts do servidor e o montador do .env (docs/runbooks/producao.md; variáveis vêm do GitHub)
 docs/adr/    Decisões de arquitetura
 ```
 
