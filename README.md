@@ -7,9 +7,8 @@ O cliente final recebe um link sem login; o sistema cobra sozinho só o que falt
 
 - Análise de oportunidade: `contexto/Analise_Coleta_de_Documentos_Contabilidade_v1.1.pdf`
 - Plano de desenvolvimento: [PLANO_DESENVOLVIMENTO.md](PLANO_DESENVOLVIMENTO.md)
-- Tarefas por semana: [TAREFAS_POR_SEMANA.md](TAREFAS_POR_SEMANA.md)
 - Decisões de arquitetura: [docs/adr](docs/adr)
-- Design system (Anil): [anil-design-system/README.md](anil-design-system/README.md) · decisão em [ADR 0015](docs/adr/0015-design-system-anil.md)
+- Design system (Anil): [contexto/anil-design-system/README.md](contexto/anil-design-system/README.md) · decisão em [ADR 0015](docs/adr/0015-design-system-anil.md)
 
 **Regra do projeto:** a nuvem é a última etapa. A Fase A roda toda na máquina local, atrás de portas e adaptadores.
 **Regra de interface:** toda tela parte dos componentes e tokens do design system Anil (escuro por padrão, com tema claro).
@@ -311,4 +310,4 @@ que exigem `EscritorioId` (ou `@SystemScope`). Cada regra tem um teste que prova
 
 ## Estado atual
 
-Semanas 0 a 8 concluídas (a Fase A está pronta, com as pendências externas listadas em TAREFAS_POR_SEMANA.md). Veja o que falta em [TAREFAS_POR_SEMANA.md](TAREFAS_POR_SEMANA.md).
+Semanas 0 a 8 concluídas (a Fase A está pronta). O que ainda não foi feito está em [MELHORIAS_FUTURAS.md](MELHORIAS_FUTURAS.md), e o que falta para ir ao ar, em [docs/runbooks/producao.md](docs/runbooks/producao.md).

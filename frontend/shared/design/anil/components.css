@@ -1,4 +1,4 @@
-/* Anil (anil-design-system/components/bundle.css) sem os @import do Google Fonts: Roboto e os ícones são hospedados no projeto. */
+/* Anil (contexto/anil-design-system/components/bundle.css) sem os @import do Google Fonts: Roboto e os ícones são hospedados no projeto. */
 
 /* Anil — component styles. Values come from tokens.css (var(--…)). */
 html, body { background: var(--bg); color: var(--text); font-family: var(--font-sans); font-size: 15px; line-height: 22px; -webkit-font-smoothing: antialiased; }

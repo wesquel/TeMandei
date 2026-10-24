@@ -1,7 +1,7 @@
 # Melhorias futuras
 
 Ideias já analisadas e **não feitas**, fora da Fase B (nuvem). Cada item diz o problema, o que fazer e uma estimativa. A ordem dentro de
-cada bloco é a de prioridade sugerida. Quando um item for feito, mova para o `TAREFAS_POR_SEMANA.md` ou marque aqui como feito.
+cada bloco é a de prioridade sugerida. Quando um item for feito, marque aqui como feito.
 
 ---
 

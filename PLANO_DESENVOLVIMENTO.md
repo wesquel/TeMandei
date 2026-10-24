@@ -5,7 +5,7 @@ Escopo deste plano: **somente construção do software**. Validação, marketing
 
 > **Portão de entrada.** O documento recomenda não programar antes da validação (seção 18.5: ≥ 3 pagantes no teste manual, ≥ 50% dos clientes finais concluindo pelo link). Este plano assume que o portão foi passado.
 
-> **Regra de interface.** Toda tela parte dos componentes e tokens do design system **Anil** (`anil-design-system/`; no código, `frontend/shared/design/anil`). Detalhes e tarefas afetadas em `TAREFAS_POR_SEMANA.md`.
+> **Regra de interface.** Toda tela parte dos componentes e tokens do design system **Anil** (`contexto/anil-design-system/`; no código, `frontend/shared/design/anil`).
 
 > **Regra desta versão: a nuvem é a última etapa.** Tudo que depende de AWS ou de serviço externo (S3, SES, RDS, CloudFront, EC2, gateway de pagamento real, GitHub Actions, Sentry, login Google) fica na **Fase B**. Na **Fase A**, o produto inteiro roda e é testado na máquina local, com Docker. Nada na Fase A exige conta em nuvem.
 
@@ -209,7 +209,7 @@ Premissa do documento: 15 a 20 horas por semana. Em tempo integral, divida as du
 
 ## FASE A — Produto completo, 100% local (8 semanas + 2 de reserva ≈ 120–160 h + reserva)
 
-> **Detalhamento por tarefa:** `TAREFAS_POR_SEMANA.md`. Somando as tarefas, a Fase A dá ≈ 195 h, acima da faixa acima. A 15–20 h por semana são 10 a 13 semanas, e não 8, e a reserva já está comprometida. O arquivo lista os cortes possíveis.
+> **Detalhamento por tarefa:** a lista semanal da Fase A (concluída) foi removida do repositório e continua no histórico do git (`TAREFAS_POR_SEMANA.md`). Somadas, as tarefas deram ≈ 195 h, acima da faixa acima.
 
 ### Semana 0 — Preparação sem nuvem
 - Decidir pontos da seção 11 que afetam a Fase A (página do cliente, sessão, RLS).

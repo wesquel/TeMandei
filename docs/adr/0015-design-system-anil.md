@@ -2,9 +2,9 @@
 
 Status: aceita (substitui a regra de interface baseada em `design system/`)
 
-Toda a interface (painel, página do cliente final e landing page) passou a usar o **Anil** (`anil-design-system/`): escuro
+Toda a interface (painel, página do cliente final e landing page) passou a usar o **Anil** (`contexto/anil-design-system/`): escuro
 por padrão, azuis profundos e navy, Roboto, cantos de 4 px em controles e 6 px em cards, dados em primeiro plano. A pasta
-`design system/` (papel quente, verde-folha, Figtree) continua no repositório só como referência histórica e não é mais usada.
+`design system/` (papel quente, verde-folha, Figtree) foi removida do repositório (continua no histórico do git).
 
 ## Como entrou no código
 
