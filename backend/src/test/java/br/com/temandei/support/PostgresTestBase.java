@@ -53,6 +53,9 @@ public abstract class PostgresTestBase {
         // Os testes fazem dezenas de logins do mesmo IP; o limite de requisicoes tem teste proprio, que o religa com
         // @SpringBootTest(properties) (propriedade de sistema tem menos precedencia que as do teste).
         System.setProperty("temandei.rate-limit.enabled", "false");
+        // Os testes cadastram escritorios sem codigo de fundador (em producao o cadastro nasce fechado). O cadastro fechado tem teste proprio,
+        // SignupClosedIntegrationTest, que o religa com @SpringBootTest(properties).
+        System.setProperty("temandei.signup.require-founder-code", "false");
         // O agendador de lembretes fica desligado nos testes: eles chamam o motor direto, com relogio controlado.
         System.setProperty("temandei.scheduler.enabled", "false");
         // Os e-mails da conta (redefinir senha etc.) saem na propria thread nos testes, para ficarem deterministicos.

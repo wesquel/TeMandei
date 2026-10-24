@@ -69,6 +69,97 @@
       // sem backend ou sem sessão: a landing segue normal
     });
 
+  // ------------------------------------------------------- preço: oferta de fundador ou planos
+  // Quem decide é o servidor (temandei.signup.require-founder-code): cadastro fechado = oferta de fundador; aberto = os planos, com os
+  // preços da tabela (/api/public/planos). Para forçar daqui: data-precos="fundador|planos" na seção #preco, ou ?precos=planos na URL.
+  // Se algo falhar, vale a oferta de fundador (a versão segura). O teste grátis do cadastro aberto é de 14 dias; o do fundador, 30.
+  var preco = document.getElementById('preco');
+  if (preco) {
+    var forcado = new URLSearchParams(window.location.search).get('precos') || preco.getAttribute('data-precos') || 'auto';
+    var blocoFundador = preco.querySelector('[data-preco-modo="fundador"]');
+    var blocoPlanos = preco.querySelector('[data-preco-modo="planos"]');
+    var diasGratis = document.querySelectorAll('[data-dias-gratis]');
+
+    var mostrarPreco = function (modo) {
+      blocoFundador.hidden = modo !== 'fundador';
+      blocoPlanos.hidden = modo !== 'planos';
+      diasGratis.forEach(function (el) {
+        el.textContent = modo === 'planos' ? '14' : '30';
+      });
+      preco.removeAttribute('data-estado');
+    };
+
+    var elemento = function (tag, classe, texto) {
+      var el = document.createElement(tag);
+      if (classe) el.className = classe;
+      if (texto !== undefined) el.textContent = texto;
+      return el;
+    };
+
+    var desenharPlanos = function (planos) {
+      var lista = document.getElementById('planos-lista');
+      var reais = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+      var numero = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
+      lista.textContent = '';
+      planos.forEach(function (p) {
+        var card = elemento('article', 'an-card plan-card');
+        card.setAttribute('role', 'listitem');
+        card.appendChild(elemento('h3', null, p.nome));
+        var valor = elemento('p', 'plan-card__price');
+        valor.appendChild(elemento('b', null, reais.format(p.precoCentavos / 100)));
+        valor.appendChild(document.createTextNode(' por mês'));
+        card.appendChild(valor);
+        var itens = elemento('ul', 'plan-card__list');
+        itens.appendChild(elemento('li', null, 'Até ' + numero.format(p.clientesAtivos) + ' clientes ativos por mês'));
+        itens.appendChild(elemento('li', null, 'Até ' + numero.format(p.usuarios) + ' usuários'));
+        itens.appendChild(elemento('li', null, numero.format(p.armazenamentoMb / 1024) + ' GB de armazenamento'));
+        card.appendChild(itens);
+        var cta = elemento('a', 'an-btn an-btn-md an-btn-primary', 'Começar teste grátis');
+        cta.href = '/cadastrar';
+        card.appendChild(cta);
+        lista.appendChild(card);
+      });
+    };
+
+    var decidir = function () {
+      if (forcado === 'fundador' || forcado === 'planos') return Promise.resolve(forcado);
+      return fetch('/api/public/cadastro', { credentials: 'same-origin' })
+        .then(function (response) {
+          return response.ok ? response.json() : null;
+        })
+        .then(function (estado) {
+          return estado && estado.exigeCodigoFundador === false ? 'planos' : 'fundador';
+        })
+        .catch(function () {
+          return 'fundador';
+        });
+    };
+
+    // se o servidor demorar, mostra a oferta de fundador e corrige quando a resposta chegar
+    window.setTimeout(function () {
+      if (preco.getAttribute('data-estado') === 'carregando') mostrarPreco('fundador');
+    }, 1500);
+
+    decidir().then(function (modo) {
+      if (modo !== 'planos') {
+        mostrarPreco('fundador');
+        return;
+      }
+      fetch('/api/public/planos', { credentials: 'same-origin' })
+        .then(function (response) {
+          return response.ok ? response.json() : Promise.reject(new Error('planos'));
+        })
+        .then(function (planos) {
+          if (!Array.isArray(planos) || planos.length === 0) throw new Error('planos vazios');
+          desenharPlanos(planos);
+          mostrarPreco('planos');
+        })
+        .catch(function () {
+          mostrarPreco('fundador');
+        });
+    });
+  }
+
   // ------------------------------------------------------------------ calculadora
   var calc = document.getElementById('calc');
   var hours = document.getElementById('calc-horas');

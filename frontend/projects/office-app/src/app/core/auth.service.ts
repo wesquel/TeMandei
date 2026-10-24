@@ -77,6 +77,11 @@ export class AuthService {
     }
   }
 
+  /** Agora o cadastro é só para quem tem código de fundador? (Público: a tela de cadastro mostra o campo e o aviso certos.) */
+  async signupStatus(): Promise<{ exigeCodigoFundador: boolean }> {
+    return firstValueFrom(this.http.get<{ exigeCodigoFundador: boolean }>('/api/public/cadastro'));
+  }
+
   async register(data: RegisterData): Promise<void> {
     this.apply(await this.call(this.http.post<SessionResponse>('/api/auth/register', data)));
   }

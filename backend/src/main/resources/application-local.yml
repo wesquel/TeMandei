@@ -14,6 +14,8 @@ spring:
     password: owner_dev
 
 temandei:
+  signup:
+    require-founder-code: true   # true = cadastro fechado, so com codigo de fundador (como em producao); false = aberto (precisa estar assim para rodar o make e2e)
   system-db:
     # Papel do sistema (ignora o RLS), usado so pelos jobs para descobrir quais escritorios tem trabalho.
     url: jdbc:postgresql://localhost:5432/temandei

@@ -6,6 +6,7 @@
  * Uso:  node e2e/flow-account.mjs        (BASE muda o endereço)
  */
 import { chromium } from 'playwright';
+import './require-open-signup.mjs';
 
 const BASE = process.env.BASE ?? 'http://localhost:4200';
 const MAILPIT = 'http://localhost:8025/api/v1';

@@ -46,7 +46,9 @@ logs:
 reset-db:
 	docker compose down -v
 
+# Libera a porta 8080 (derruba um backend velho que tenha ficado no ar) e sobe o backend de novo, sempre.
 backend:
+	node tools/free-port.mjs 8080
 	mvn -f backend/pom.xml spring-boot:run -Dspring-boot.run.profiles=local
 
 # Derruba e sobe painel (4200), cliente (4201) e landing (4300) em segundo plano. Logs em .run/fronts/.

@@ -77,6 +77,14 @@ class FounderTrialIntegrationTest extends PostgresTestBase {
     }
 
     @Test
+    void oCadastroDosTestesFicaAbertoEOStatusPublicoDiz() {
+        ApiClient.Response status = new ApiClient(port).get("/api/public/cadastro");
+
+        assertThat(status.status()).isEqualTo(200);
+        assertThat(status.body().path("exigeCodigoFundador").asBoolean(true)).isFalse();
+    }
+
+    @Test
     void cadastroComumTemQuatorzeDiasEHSemSeloDeFundador() {
         ApiClient api = new ApiClient(port);
         String email = email();

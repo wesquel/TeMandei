@@ -38,6 +38,19 @@ class BillingWithoutGatewayIntegrationTest extends PostgresTestBase {
     }
 
     @Test
+    void thePlansArePublicAndComeFromTheTableInOrder() {
+        var plans = new br.com.temandei.support.ApiClient(port).get("/api/public/planos");
+
+        assertThat(plans.status()).isEqualTo(200);
+        assertThat(plans.body().size()).isGreaterThanOrEqualTo(3);
+        assertThat(plans.body().get(0).path("codigo").asString("")).isEqualTo("ESSENCIAL");
+        assertThat(plans.body().get(0).path("precoCentavos").asInt()).isEqualTo(4900);
+        assertThat(plans.body().get(0).path("clientesAtivos").asInt()).isEqualTo(50);
+        assertThat(plans.body().get(0).path("armazenamentoMb").asInt()).isEqualTo(5120);
+        assertThat(plans.body().get(1).path("precoCentavos").asInt()).isGreaterThan(plans.body().get(0).path("precoCentavos").asInt());
+    }
+
+    @Test
     void theWebhookIsRefusedWhenNoTokenIsConfigured() {
         var response = new br.com.temandei.support.ApiClient(port).postRaw("/api/webhooks/gateway",
                 "{\"id\":\"e\",\"event\":\"PAYMENT_RECEIVED\",\"dateCreated\":\"2026-10-19 12:00:00\"}", Map.of("asaas-access-token", "qualquer-coisa"));

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
@@ -24,6 +24,14 @@ type Campo = 'nomeEscritorio' | 'nome' | 'email' | 'senha' | 'codigoFundador';
           <p class="text-muted">{{ 'auth.cadastro.subtitulo' | transloco }}</p>
         </header>
 
+        @if (exigeCodigo()) {
+          <p class="an-alert an-alert-info" data-cadastro-fechado>
+            <span>
+              {{ 'auth.cadastro.fechado' | transloco }}
+              <a href="https://temandei.com.br/#lista" target="_blank" rel="noopener">{{ 'auth.cadastro.pedirCodigo' | transloco }}</a>
+            </span>
+          </p>
+        }
         @if (erro()) {
           <p class="an-alert an-alert-danger" role="alert">{{ erro() }}</p>
         }
@@ -81,7 +89,7 @@ type Campo = 'nomeEscritorio' | 'nome' | 'email' | 'senha' | 'codigoFundador';
             <input id="codigoFundador" class="an-input" type="text" formControlName="codigoFundador" autocomplete="off"
                    autocapitalize="characters" spellcheck="false" maxlength="60" />
             @if (invalido('codigoFundador')) {
-              <span class="an-field-hint an-field-hint-error" role="alert">{{ mensagem('codigoFundador', 'auth.cadastro.codigoFundadorInvalido') }}</span>
+              <span class="an-field-hint an-field-hint-error" role="alert">{{ mensagem('codigoFundador', form.controls.codigoFundador.value ? 'auth.cadastro.codigoFundadorInvalido' : 'auth.cadastro.codigoFundadorObrigatorio') }}</span>
             }
           </div>
         } @else {
@@ -101,7 +109,7 @@ type Campo = 'nomeEscritorio' | 'nome' | 'email' | 'senha' | 'codigoFundador';
     </main>
   `,
 })
-export class RegisterPage {
+export class RegisterPage implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly i18n = inject(TranslocoService);
@@ -110,6 +118,8 @@ export class RegisterPage {
   /** O convite de fundador chega como `/cadastrar?fundador=CODIGO`: o campo já abre preenchido. */
   private readonly codigoDoLink = this.route.snapshot.queryParamMap.get('fundador') ?? '';
   protected readonly mostrarCodigo = signal(this.codigoDoLink !== '');
+  /** O cadastro está fechado (só com código de fundador)? Quem decide é o servidor; a tela só acompanha. */
+  protected readonly exigeCodigo = signal(false);
 
   protected readonly form = inject(NonNullableFormBuilder).group({
     nomeEscritorio: ['', [Validators.required, Validators.maxLength(120)]],
@@ -123,6 +133,27 @@ export class RegisterPage {
   protected readonly enviando = signal(false);
   /** Mensagens por campo devolvidas pelo servidor (ex.: senha comum demais). */
   private readonly errosDoServidor = signal<Partial<Record<Campo, string>>>({});
+
+  async ngOnInit(): Promise<void> {
+    try {
+      this.fecharSemCodigo((await this.auth.signupStatus()).exigeCodigoFundador);
+    } catch {
+      // sem a resposta, a tela fica como no cadastro aberto; o servidor recusa do mesmo jeito se o código faltar
+    }
+  }
+
+  /** Com o cadastro fechado o campo do código aparece de cara e passa a ser obrigatório. */
+  private fecharSemCodigo(fechado: boolean): void {
+    this.exigeCodigo.set(fechado);
+    const campo = this.form.controls.codigoFundador;
+    if (fechado) {
+      this.mostrarCodigo.set(true);
+      campo.addValidators(Validators.required);
+    } else {
+      campo.removeValidators(Validators.required);
+    }
+    campo.updateValueAndValidity();
+  }
 
   /** A confirmação só reclama depois de a pessoa passar por ela (ou de tentar enviar), e some assim que as senhas batem. */
   protected diferentes(): boolean {
@@ -156,7 +187,10 @@ export class RegisterPage {
       const apiError = error as ApiError;
       if (apiError.code === 'SENHA_FRACA') {
         this.errosDoServidor.set({ senha: apiError.detail });
-      } else if (apiError.code === 'CODIGO_FUNDADOR_INVALIDO') {
+      } else if (apiError.code === 'CODIGO_FUNDADOR_INVALIDO' || apiError.code === 'CADASTRO_FECHADO') {
+        if (apiError.code === 'CADASTRO_FECHADO') {
+          this.fecharSemCodigo(true);
+        }
         this.mostrarCodigo.set(true);
         this.errosDoServidor.set({ codigoFundador: apiError.detail });
       } else if (apiError.code === 'EMAIL_JA_CADASTRADO') {

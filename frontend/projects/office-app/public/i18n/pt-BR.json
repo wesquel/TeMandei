@@ -103,7 +103,10 @@
       "codigoFundador": "Código de fundador",
       "codigoFundadorDica": "Quem recebeu um convite de fundador ganha 30 dias de teste grátis (os demais têm 14).",
       "codigoFundadorInvalido": "Este código de fundador não é válido ou já foi usado.",
-      "repetirSenha": "Confirme a senha"
+      "repetirSenha": "Confirme a senha",
+      "fechado": "Estamos recebendo os escritórios aos poucos: por enquanto o cadastro é só para quem recebeu um código de fundador.",
+      "pedirCodigo": "Quer um código? Entre na lista de espera.",
+      "codigoFundadorObrigatorio": "Informe o seu código de fundador."
     },
     "verificacao": {
       "titulo": "Verificação em duas etapas",

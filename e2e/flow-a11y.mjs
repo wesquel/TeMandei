@@ -8,6 +8,7 @@
  */
 import { chromium } from 'playwright';
 import AxeBuilder from '@axe-core/playwright';
+import './require-open-signup.mjs';
 
 const BASE = process.env.BASE ?? 'http://localhost:4200';
 const CLIENT_BASE = process.env.CLIENT_BASE ?? 'http://localhost:4201';

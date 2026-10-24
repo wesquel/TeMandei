@@ -37,7 +37,7 @@
     <div id="topo"></div>
     <header class="site-header">
       <div class="container site-header__bar">
-        <a class="brand" href="#topo" aria-label="TeMandei, voltar ao topo"><img class="brand__mark" src="icon.svg" alt="" width="32" height="32" />TeMandei</a>
+        <a class="brand" href="#topo" aria-label="TeMandei, voltar ao topo"><span class="logo"><span class="logo__mark" aria-hidden="true"></span><span class="logo__name"><span class="logo__te">Te</span>Mandei</span></span></a>
         <nav class="site-nav" aria-label="Seções da página">
           <a href="#como-funciona">Como funciona</a>
           <a href="#o-que-muda">O que muda</a>
@@ -71,7 +71,7 @@
             <ul class="checks" aria-label="Em resumo">
               <li><i data-icon="check_circle" data-size="20"></i>Seu cliente não cria conta nem instala nada</li>
               <li><i data-icon="check_circle" data-size="20"></i>Importe sua planilha de clientes e comece no mesmo dia</li>
-              <li><i data-icon="check_circle" data-size="20"></i>30 dias grátis, sem cartão de crédito</li>
+              <li><i data-icon="check_circle" data-size="20"></i><span data-dias-gratis>30</span> dias grátis, sem cartão de crédito</li>
             </ul>
           </div>
 
@@ -349,8 +349,10 @@
       </section>
 
       <!-- ====================================================== PREÇO -->
-      <section class="section" id="preco" aria-labelledby="preco-titulo">
-        <div class="container pricing">
+      <!-- Duas versões, escolhidas pelo servidor (temandei.signup.require-founder-code): cadastro fechado = oferta de fundador; aberto = os planos.
+           Para forçar no front: data-precos="fundador" ou "planos" aqui, ou ?precos=planos na URL. "auto" segue o servidor. -->
+      <section class="section" id="preco" aria-label="Preço" data-precos="auto" data-estado="carregando">
+        <div class="container pricing" data-preco-modo="fundador">
           <div class="pricing__text">
             <p class="eyebrow">Preço</p>
             <h2 id="preco-titulo">Quem entra primeiro paga menos.</h2>
@@ -372,6 +374,15 @@
             </ul>
             <a class="an-btn an-btn-lg an-btn-primary an-btn-block" href="#lista">Garantir uma vaga de fundador</a>
           </article>
+        </div>
+        <div class="container" data-preco-modo="planos" hidden>
+          <header class="section__head">
+            <p class="eyebrow">Preço</p>
+            <h2 id="preco-planos-titulo">Um plano para o tamanho do seu escritório.</h2>
+            <p class="section__lead">Comece com <b>14 dias grátis</b>, sem cartão de crédito. Sem fidelidade: se cancelar, você leva os arquivos.</p>
+          </header>
+          <div class="plans-public" id="planos-lista" role="list" aria-labelledby="preco-planos-titulo"></div>
+          <p class="pricing__was">Cliente ativo é o que teve solicitação no mês. Passou do limite do plano, você tem uma folga de 10% antes de ser avisado do bloqueio de clientes novos.</p>
         </div>
       </section>
 
@@ -409,7 +420,7 @@
             </details>
             <details>
               <summary>Posso cancelar quando quiser?</summary>
-              <p>Pode. São 30 dias grátis sem cartão, e depois, sem fidelidade. Se cancelar, você leva os arquivos.</p>
+              <p>Pode. São <span data-dias-gratis>30</span> dias grátis sem cartão, e depois, sem fidelidade. Se cancelar, você leva os arquivos.</p>
             </details>
           </div>
         </div>
@@ -520,7 +531,7 @@
 
     <footer class="site-footer">
       <div class="container site-footer__bar">
-        <span class="brand brand--small"><img class="brand__mark" src="icon.svg" alt="" width="28" height="28" />TeMandei</span>
+        <span class="brand brand--small"><span class="logo"><span class="logo__mark" aria-hidden="true"></span><span class="logo__name"><span class="logo__te">Te</span>Mandei</span></span></span>
         <p>Peça, receba e organize os documentos dos seus clientes.</p>
         <nav aria-label="Rodapé">
           <a href="/entrar">Entrar no painel</a>

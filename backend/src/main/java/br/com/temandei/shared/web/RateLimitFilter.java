@@ -57,6 +57,8 @@ class RateLimitFilter extends OncePerRequestFilter {
             }
         } else if (path.startsWith("/api/operador/")) {
             blocked = limiter.tryAcquire("operador-ip:" + ip, properties.authPerIpPerMinute(), WINDOW_MILLIS);
+        } else if (path.equals("/api/public/cadastro") || path.equals("/api/public/planos")) {
+            blocked = limiter.tryAcquire("pub-meta-ip:" + ip, properties.publicPerIpPerMinute(), WINDOW_MILLIS);
         } else if (path.equals("/api/public/lista-de-espera")) {
             blocked = limiter.tryAcquire("wait-ip:" + ip, properties.authPerIpPerMinute(), WINDOW_MILLIS);
         } else if (path.equals("/api/auth/login") || path.equals("/api/auth/register")

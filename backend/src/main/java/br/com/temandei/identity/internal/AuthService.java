@@ -37,12 +37,14 @@ class AuthService {
     private final IdentityProperties properties;
     private final org.springframework.context.ApplicationEventPublisher events;
     private final ObjectProvider<FounderCodes> founders;
+    private final SignupPolicy signup;
 
     AuthService(UserStore store, PasswordHasher hasher, SecretCipher cipher, PlatformTransactionManager txManager,
                 Clock clock, IdentityProperties properties, org.springframework.context.ApplicationEventPublisher events,
-                ObjectProvider<FounderCodes> founders) {
+                ObjectProvider<FounderCodes> founders, SignupPolicy signup) {
         this.events = events;
         this.founders = founders;
+        this.signup = signup;
         this.store = store;
         this.hasher = hasher;
         this.cipher = cipher;
@@ -65,9 +67,16 @@ class AuthService {
 
     // ---------------------------------------------------------------- cadastro
 
-    /** @param founderCode codigo de fundador (opcional): se vier, precisa ser valido e estar livre, senao o cadastro nem comeca */
+    /**
+     * @param founderCode codigo de fundador: se vier, precisa ser valido e estar livre, senao o cadastro nem comeca. Com o cadastro
+     *                    fechado ({@link SignupPolicy}) ele e obrigatorio.
+     */
     Outcome register(String officeName, String name, String email, String password, String founderCode) {
         String code = founderCode == null ? "" : founderCode.trim();
+        if (code.isEmpty() && signup.requiresFounderCode()) {
+            throw ApiException.forbidden("CADASTRO_FECHADO",
+                    "Por enquanto o cadastro é só para quem recebeu um código de fundador. Quer entrar? Peça o seu pela lista de espera.");
+        }
         if (!code.isEmpty()) {
             FounderCodes policy = founders.getIfAvailable();
             if (policy == null) {

@@ -62,6 +62,7 @@ temandei:
   # billing.reconcile-stale-after: de quanto em quanto tempo cada assinatura e conferida com o Asaas (padrao PT15M)
   # operator.token: token do painel do operador (/api/operador); vazio = painel desligado
   # billing.trial-days / billing.founder-trial-days: dias de teste gratis (14 para quem entra pelo cadastro comum, 30 para fundadores)
+  # signup.require-founder-code: true (padrao) = so se cadastra quem tem codigo de fundador; false = cadastro aberto. Reinicie ao trocar.
   # billing.founder-codes: codigos de fundador separados por virgula, UM por escritorio (vazio = sem fundadores); gere codigos longos e aleatorios
   # operator.email: quem recebe o aviso de cada pessoa nova na lista de espera da landing; vazio = sem aviso
   scheduler:

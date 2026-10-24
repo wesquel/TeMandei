@@ -10,6 +10,7 @@ import { chromium } from 'playwright';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import './require-open-signup.mjs';
 
 const BASE = process.env.BASE ?? 'http://localhost:4200';
 const MAILPIT = process.env.MAILPIT ?? 'http://localhost:8025';

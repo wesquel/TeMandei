@@ -48,7 +48,7 @@ agora")** (semana 9, ADR 0027).
 
 ```
 make up         # Postgres (5432), Mailpit (UI 8025) e gateway Nginx (8000)
-make backend    # terminal 1 — API em http://localhost:8080  (aguarde "Started TeMandeiApplication")
+make backend    # terminal 1 — API em http://localhost:8080  (derruba antes quem estiver na 8080, para subir sempre; aguarde "Started TeMandeiApplication")
 make fronts     # DERRUBA e sobe os 3 fronts em segundo plano, cada um na porta exata:
                 #   painel http://localhost:4200 · cliente http://localhost:4201/r/<token> · landing http://localhost:4300
 ```
@@ -189,7 +189,7 @@ Para ver a sequência andando sem esperar dias, rode o teste com relógio aceler
 
 ### 2g. Percorrer assinatura, pagamento (Asaas) e painel do operador
 
-1. **Assinatura** (menu): todo escritório novo começa em **teste grátis de 14 dias, sem cartão** (30 dias para quem se cadastra com um código de fundador), no plano Essencial. A tela mostra o
+1. **Assinatura** (menu): todo escritório novo começa em **teste grátis de 14 dias, sem cartão** (30 dias para quem se cadastra com um código de fundador; em produção o cadastro nasce **fechado**, só com código: `docs/runbooks/convites-de-fundador.md`), no plano Essencial. A tela mostra o
    plano, o **uso** ("1 de 2 usuários", "0 de 50 clientes", armazenamento), os três planos para trocar e o histórico. Aviso por e-mail
    a 80% e a 100% do limite; 10% de folga e depois só se barra **cliente novo no mês**, mais um usuário ou mais armazenamento.
 2. **Pagamento pelo Asaas** (cartão "Pagamento" da tela de Assinatura): sem chave do Asaas só vale o teste grátis. Com a chave do
@@ -279,7 +279,7 @@ make check      # backend (mais de 350 testes: arquitetura, TOTP, RLS, clientes,
 make e2e        # doze fluxos no navegador (conta e 2FA, painel, editor de modelos, solicitações com a página do cliente e
                 # revisão, lembretes e recorrências, ZIP/retenção/configurações, assinatura/pagamento/operador/legal, landing,
                 # a jornada completa em iPhone e Android emulados com ZIP e protocolo, a conta: senha, e-mail, aparelhos e
-                # equipe, o painel no celular e a acessibilidade automática com axe nos dois temas); precisa de make up, make backend e make fronts
+                # equipe, o painel no celular e a acessibilidade automática com axe nos dois temas); precisa de make up, make backend e make fronts, com o cadastro ABERTO (`temandei.signup.require-founder-code: false`: os fluxos cadastram escritórios sem código; com o cadastro fechado eles param no começo e dizem isso)
 make backup-agendar        # backup diário do banco e dos arquivos (rotação 7 diários + 4 semanais); veja o runbook de backup
 make restore-office-teste  # ensaio de restaurar UM escritório a partir de um backup (docs/runbooks/backup-e-restauracao.md)
 make measure    # mede a página do cliente (build de produção, 4G/3G lento, CPU 4x); falha se passar do orçamento

@@ -8,6 +8,7 @@
  * Uso:  node e2e/flow-billing.mjs        (BASE muda o endereço do painel)
  */
 import { chromium } from 'playwright';
+import './require-open-signup.mjs';
 
 const BASE = process.env.BASE ?? 'http://localhost:4200';
 const OPERATOR_TOKEN = process.env.OPERATOR_TOKEN ?? 'operador-local-so-para-desenvolvimento';

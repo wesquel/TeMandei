@@ -21,6 +21,14 @@ Status: aceita
   sempre": depois disso o preço pode mudar com 60 dias de aviso, mantendo um desconto de fundador sobre a tabela. Uma promessa vitalícia
   amarraria o preço a custos que ainda não conhecemos (nuvem, gateway, suporte).
 
+## Cadastro fechado (só com código)
+
+`temandei.signup.require-founder-code` (padrão **`true`**) fecha o `/cadastrar` para quem não tem código de fundador: o servidor devolve
+403 `CADASTRO_FECHADO` e a tela mostra o aviso, o campo obrigatório e o link da lista de espera. `false` abre para todos. O padrão é fechado
+de propósito: esquecer a configuração não abre o cadastro. No desenvolvimento (`application-local.yml`) fica aberto. Quem já tem conta e os
+colegas convidados por um administrador não passam por essa regra. A tela pergunta o estado em `GET /api/public/cadastro`. Passo a passo
+para chamar pessoas: `docs/runbooks/convites-de-fundador.md`.
+
 ## Operação durante o piloto
 
 - Ligar a um novo fundador: pôr o código em `TEMANDEI_BILLING_FOUNDER_CODES` (ou em `application-*.yml`), reiniciar e mandar o link.

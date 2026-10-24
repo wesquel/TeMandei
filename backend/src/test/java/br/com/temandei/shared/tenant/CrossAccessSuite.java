@@ -240,7 +240,7 @@ abstract class CrossAccessSuite extends PostgresTestBase {
 
     /** Rotas publicas ou com credencial propria (nao usam a sessao do escritorio); cada uma tem o seu teste. */
     private static final Set<String> NOT_OFFICE_ROUTES = Set.of(
-            "GET /api/auth/csrf", "POST /api/auth/register", "POST /api/auth/login", "POST /api/auth/2fa/verify",
+            "GET /api/auth/csrf", "GET /api/public/cadastro", "GET /api/public/planos", "POST /api/auth/register", "POST /api/auth/login", "POST /api/auth/2fa/verify",
             "POST /api/auth/senha/esqueci", "GET /api/auth/senha/redefinir/{token}", "POST /api/auth/senha/redefinir/{token}",
             "POST /api/auth/email/verificar/{token}", "POST /api/auth/email/trocar/{token}",
             "GET /api/convites/{token}", "POST /api/convites/{token}/aceitar",

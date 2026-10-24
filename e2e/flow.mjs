@@ -8,6 +8,7 @@
  */
 import { chromium } from 'playwright';
 import crypto from 'node:crypto';
+import './require-open-signup.mjs';
 
 const BASE = process.env.BASE ?? 'http://localhost:4200';
 const SHOTS = process.env.SHOTS;

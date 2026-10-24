@@ -39,6 +39,7 @@ await desktop.getByRole('heading', { level: 1 }).waitFor();
 check('o título diz o propósito do produto', (await desktop.getByRole('heading', { level: 1 }).innerText()).includes('Pare de cobrar documento'));
 check('o título da aba e a descrição existem', (await desktop.title()).startsWith('TeMandei') && (await desktop.locator('meta[name="description"]').getAttribute('content')).length > 60);
 check('a ação principal leva ao formulário', (await desktop.getByRole('link', { name: 'Quero entrar na lista' }).getAttribute('href')) === '#lista');
+await desktop.waitForSelector('#preco:not([data-estado])'); // o bloco de preço espera o servidor dizer qual versão mostrar
 const headings = await desktop.getByRole('heading', { level: 2 }).allInnerTexts();
 check('as seções contam a história (problema, passos, o que muda, conta, segurança, preço, perguntas, lista)', headings.length === 8, `${headings.length} títulos`);
 await shot(desktop, '40-landing');
@@ -119,6 +120,32 @@ const row = execFileSync('docker', ['compose', 'exec', '-T', 'postgres', 'psql',
 check('a inscrição ficou gravada com as respostas e a origem', row === 'DE_2_A_5|DE_51_A_150|WHATSAPP,PLANILHA|teste-e2e', row);
 check('a página não chamou nenhum domínio externo', external.length === 0, external.join(','));
 
+// ------------------------------------------------------------- preço: oferta de fundador ou planos
+// Quem decide é o servidor (cadastro fechado = fundador; aberto = planos), e dá para forçar no front (?precos=...).
+const estadoCadastro = await (await fetch(LANDING + '/api/public/cadastro')).json();
+const abertoNoServidor = estadoCadastro.exigeCodigoFundador === false;
+async function abrirPreco(query) {
+  await desktop.goto(`${LANDING}/${query}#preco`);
+  await desktop.waitForSelector('#preco:not([data-estado])');
+  return {
+    fundador: await desktop.locator('[data-preco-modo="fundador"]').isVisible(),
+    planos: await desktop.locator('[data-preco-modo="planos"]').isVisible(),
+    cartoes: await desktop.locator('.plan-card').count(),
+    dias: await desktop.locator('[data-dias-gratis]').evaluateAll((els) => [...new Set(els.map((e) => e.textContent))].join(',')),
+  };
+}
+const automatico = await abrirPreco('');
+check(`o preço segue o servidor (${abertoNoServidor ? 'cadastro aberto: planos' : 'cadastro fechado: oferta de fundador'})`,
+  abertoNoServidor ? automatico.planos && !automatico.fundador && automatico.cartoes >= 3 : automatico.fundador && !automatico.planos);
+const planos = await abrirPreco('?precos=planos');
+check('?precos=planos mostra os três planos, sem a oferta de fundador, e o teste grátis vira 14 dias', planos.planos && !planos.fundador && planos.cartoes >= 3 && planos.dias === '14', JSON.stringify(planos));
+const primeiro = await desktop.locator('.plan-card').first().innerText();
+check('os planos vêm da tabela: nome, preço e limites do Essencial', primeiro.includes('Essencial') && primeiro.includes('R$') && primeiro.includes('49') && primeiro.includes('50 clientes') && primeiro.includes('5 GB'), primeiro.replace(/\s+/g, ' '));
+check('cada plano leva ao cadastro', (await desktop.locator('.plan-card a').first().getAttribute('href')) === '/cadastrar');
+const fundador = await abrirPreco('?precos=fundador');
+check('?precos=fundador mostra a oferta de fundador e o teste grátis de 30 dias', fundador.fundador && !fundador.planos && fundador.dias === '30', JSON.stringify(fundador));
+await desktop.goto(LANDING + '/');
+
 // -------------------------------------------------------------------------------- celular
 const phone = await (await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true })).newPage();
 watch(phone);
@@ -132,20 +159,24 @@ check('no celular, a ação principal continua à vista no topo', await phone.ge
 await shot(phone, '42-landing-celular');
 
 // ---------------------------------------------------------- quem já está logado vai direto ao painel
-const member = await browser.newContext({ viewport: { width: 1200, height: 800 } });
-const memberPage = await member.newPage();
-await memberPage.goto(LANDING);
-await memberPage.getByRole('heading', { level: 1 }).waitFor();
-const xsrf = (await member.cookies()).find((c) => c.name === 'XSRF-TOKEN')?.value ?? '';
-const registered = await member.request.post(LANDING + '/api/auth/register', {
-  headers: { 'X-XSRF-TOKEN': xsrf },
-  data: { nomeEscritorio: 'Escritório da Landing', nome: 'Ana Souza', email: `adm-${Date.now()}@teste.com`, senha: 'Cafe-com-leite-2026' },
-});
-check('o cadastro pelo mesmo endereço da landing funciona (mesma origem)', registered.status() === 201, String(registered.status()));
-await memberPage.goto(LANDING);
-await memberPage.waitForURL('**/hoje');
-await memberPage.locator('.an-sidebar').waitFor();
-check('quem já tem sessão é levado ao painel "Hoje" em vez de ler a landing', memberPage.url().endsWith('/hoje'));
+if (!abertoNoServidor) {
+  console.log("      (cadastro fechado neste backend: a parte de quem já tem sessão é pulada; ela cadastra um escritório sem código)");
+} else {
+  const member = await browser.newContext({ viewport: { width: 1200, height: 800 } });
+  const memberPage = await member.newPage();
+  await memberPage.goto(LANDING);
+  await memberPage.getByRole('heading', { level: 1 }).waitFor();
+  const xsrf = (await member.cookies()).find((c) => c.name === 'XSRF-TOKEN')?.value ?? '';
+  const registered = await member.request.post(LANDING + '/api/auth/register', {
+    headers: { 'X-XSRF-TOKEN': xsrf },
+    data: { nomeEscritorio: 'Escritório da Landing', nome: 'Ana Souza', email: `adm-${Date.now()}@teste.com`, senha: 'Cafe-com-leite-2026' },
+  });
+  check('o cadastro pelo mesmo endereço da landing funciona (mesma origem)', registered.status() === 201, String(registered.status()));
+  await memberPage.goto(LANDING);
+  await memberPage.waitForURL('**/hoje');
+  await memberPage.locator('.an-sidebar').waitFor();
+  check('quem já tem sessão é levado ao painel "Hoje" em vez de ler a landing', memberPage.url().endsWith('/hoje'));
+}
 
 check('sem erros no console do navegador', errors.length === 0, errors.slice(0, 2).join(' | '));
 await browser.close();
