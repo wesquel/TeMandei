@@ -124,7 +124,8 @@
       "frase": "O sistema sabe o que foi pedido, o que chegou e o que falta.",
       "pedir": "Peça os documentos por um link, sem o cliente criar conta.",
       "receber": "Receba tudo organizado por cliente e por item.",
-      "cobrar": "Cobre só o que falta, no tom do seu escritório."
+      "cobrar": "Cobre só o que falta, no tom do seu escritório.",
+      "voltarAoSite": "TeMandei: voltar para o site"
     }
   },
   "inicio": {
