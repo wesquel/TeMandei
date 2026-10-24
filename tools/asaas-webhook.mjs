@@ -4,8 +4,9 @@
 //        node tools/asaas-webhook.mjs criar https://SEU-DOMINIO/api/webhooks/gateway [--producao]
 //
 // - A chave vem de ASAAS_API_KEY ou de backend/application-secrets-asaas.yml (sandbox). Para produção, ASAAS_API_KEY=$aact_prod_... e --producao.
-// - `criar` gera o token do webhook (o Asaas o devolve só na criação e o manda no cabeçalho asaas-access-token) e IMPRIME uma vez:
-//   copie para temandei.billing.asaas.webhook-token (variável TEMANDEI_BILLING_ASAAS_WEBHOOK_TOKEN). Quem usa o token é o TeMandei,
+// - `criar` cadastra o webhook com um token (o Asaas o manda no cabeçalho asaas-access-token). O token é, nesta ordem: a variável de ambiente
+//   TEMANDEI_ASAAS_WEBHOOK_TOKEN, a linha de mesmo nome em .run/prod-secrets.env (o que `make prod-secrets` gerou: é o MESMO que vai no Secret do GitHub)
+//   ou, se não houver nenhum dos dois, um aleatório novo, que é impresso uma vez e você precisa copiar para o Secret. Quem usa o token é o TeMandei,
 //   para conferir que o aviso veio mesmo do Asaas.
 // - O endereço precisa ser público (HTTPS). No seu computador, use um túnel (por exemplo cloudflared ou ngrok) até a porta 8080.
 import { existsSync, readFileSync } from 'node:fs';
@@ -60,7 +61,16 @@ if (comando === 'listar') {
     console.log(`${w.id}  ${w.enabled ? 'ligado' : 'DESLIGADO'}${w.interrupted ? '  FILA PAUSADA' : ''}  ${w.url}  [${(w.events ?? []).join(', ')}]`);
   }
 } else if (comando === 'criar' && url?.startsWith('https://')) {
-  const token = randomBytes(24).toString('hex'); // 48 caracteres
+  const doArquivo = (() => {
+    const f = join(root, '.run', 'prod-secrets.env');
+    return existsSync(f) ? readFileSync(f, 'utf8').match(/^TEMANDEI_ASAAS_WEBHOOK_TOKEN=(\S+)/m)?.[1] : undefined;
+  })();
+  const origem = process.env.TEMANDEI_ASAAS_WEBHOOK_TOKEN ? 'da variável TEMANDEI_ASAAS_WEBHOOK_TOKEN' : doArquivo ? 'do arquivo .run/prod-secrets.env' : null;
+  const token = process.env.TEMANDEI_ASAAS_WEBHOOK_TOKEN || doArquivo || randomBytes(24).toString('hex'); // 48 caracteres
+  if (token.length < 32) {
+    console.error('O token do webhook precisa ter 32 caracteres ou mais.');
+    process.exit(2);
+  }
   const r = await call('POST', '/webhooks', {
     name: 'TeMandei',
     url,
@@ -78,7 +88,11 @@ if (comando === 'listar') {
     process.exit(1);
   }
   console.log(`Webhook criado (${r.json?.id}) para ${url}`);
-  console.log('\nTOKEN DO WEBHOOK (aparece só agora; guarde em temandei.billing.asaas.webhook-token):\n' + token);
+  if (origem) {
+    console.log(`\nO token do webhook veio ${origem}: é o mesmo que deve estar no Secret TEMANDEI_ASAAS_WEBHOOK_TOKEN do GitHub. Nada a copiar.`);
+  } else {
+    console.log('\nTOKEN DO WEBHOOK (aparece só agora; guarde no Secret TEMANDEI_ASAAS_WEBHOOK_TOKEN do GitHub):\n' + token);
+  }
 } else {
   console.error('Uso: node tools/asaas-webhook.mjs listar | criar https://SEU-DOMINIO/api/webhooks/gateway [--producao]');
   process.exit(2);

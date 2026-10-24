@@ -25,8 +25,8 @@ webhook de verdade no seu computador, abra um túnel HTTPS até a porta 8080 (cl
 node tools/asaas-webhook.mjs criar https://SEU-ENDERECO/api/webhooks/gateway     # sandbox
 node tools/asaas-webhook.mjs listar
 ```
-Imprime **uma vez** o token do webhook. Ele vai em `temandei.billing.asaas.webhook-token` (variável `TEMANDEI_BILLING_ASAAS_WEBHOOK_TOKEN`
-em produção). Eventos: `PAYMENT_CONFIRMED`, `PAYMENT_RECEIVED`, `PAYMENT_OVERDUE`, `SUBSCRIPTION_DELETED`, entrega em paralelo
+O token do webhook é o `TEMANDEI_ASAAS_WEBHOOK_TOKEN` que o `make prod-secrets` gerou (o comando o lê de `.run/prod-secrets.env` ou da variável de
+ambiente de mesmo nome): **o mesmo valor do Secret do GitHub**, nada a copiar. Só se não houver nenhum dos dois ele inventa um e o imprime uma vez. Eventos: `PAYMENT_CONFIRMED`, `PAYMENT_RECEIVED`, `PAYMENT_OVERDUE`, `SUBSCRIPTION_DELETED`, entrega em paralelo
 (`NON_SEQUENTIALLY`: a aplicação decide pela hora do evento, não pela ordem). Se a fila do webhook pausar no Asaas (15 falhas seguidas),
 reative no painel do Asaas; nada se perde porque a reconciliação corrige.
 
