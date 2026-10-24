@@ -1,0 +1,203 @@
+name: Deploy
+
+# Publica as imagens (backend e site) no GitHub Container Registry e, se o servidor estiver configurado, atualiza o servidor. É SEMPRE manual:
+# Actions > Deploy > Run workflow, na branch main, num commit em que o CI está verde. As variáveis e os segredos vêm do ambiente "production"
+# do GitHub (Settings > Environments > production); a lista de todos está em docs/runbooks/producao.md.
+#
+# Enquanto o servidor não existe (variável DEPLOY_ENABLED diferente de "true"), o workflow só constrói e publica as imagens.
+on:
+  workflow_dispatch:
+    inputs:
+      atualizar-servidor:
+        description: 'Depois de publicar as imagens, atualizar o servidor (precisa de DEPLOY_ENABLED=true)'
+        type: boolean
+        default: true
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  imagens:
+    name: Construir e publicar as imagens
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      tag: ${{ steps.nome.outputs.tag }}
+      registry: ${{ steps.nome.outputs.registry }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Nomes das imagens
+        id: nome
+        run: |
+          # o GitHub exige o dono em minúsculas no endereço das imagens
+          echo "registry=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
+          echo "tag=${GITHUB_SHA::12}" >> "$GITHUB_OUTPUT"
+
+      # --- o JAR e o site são construídos aqui (rápido, nativo); os Dockerfiles só copiam os arquivos para as imagens ARM64
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Backend (JAR)
+        run: mvn -f backend/pom.xml -B -ntp -DskipTests package
+      - name: Front (painel, página do cliente e landing)
+        run: |
+          npm --prefix frontend ci --no-audit --no-fund
+          cd frontend && npx ng build client-page && npx ng build office-app && cd ..
+          node landing/build.mjs
+
+      - uses: docker/setup-qemu-action@v3      # o `apt-get install curl` do Dockerfile roda como ARM64
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publicar a imagem do backend
+        uses: docker/build-push-action@v6
+        with:
+          context: backend
+          platforms: linux/arm64
+          push: true
+          tags: |
+            ${{ steps.nome.outputs.registry }}/temandei-api:${{ steps.nome.outputs.tag }}
+            ${{ steps.nome.outputs.registry }}/temandei-api:latest
+      - name: Publicar a imagem do site (Nginx com a landing, o painel e a página do cliente)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: deploy/web/Dockerfile
+          platforms: linux/arm64
+          push: true
+          tags: |
+            ${{ steps.nome.outputs.registry }}/temandei-web:${{ steps.nome.outputs.tag }}
+            ${{ steps.nome.outputs.registry }}/temandei-web:latest
+
+  servidor:
+    name: Atualizar o servidor
+    needs: imagens
+    if: ${{ inputs.atualizar-servidor && vars.DEPLOY_ENABLED == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: production        # aqui entram os Secrets/Variables e, se você configurar, a aprovação manual
+    permissions:
+      contents: read
+      id-token: write              # login na AWS sem chave guardada (OIDC)
+    steps:
+      - uses: actions/checkout@v4
+
+      # Todas as variáveis de produção, uma a uma, vindas do GitHub. O script confere que as obrigatórias existem e têm cara certa; se algo
+      # estiver errado o workflow falha AQUI, antes de tocar no servidor. (Um segredo novo precisa ser acrescentado nesta lista.)
+      - name: Montar o .env
+        env:
+          # segredos
+          POSTGRES_SUPERUSER_PASSWORD: ${{ secrets.POSTGRES_SUPERUSER_PASSWORD }}
+          TEMANDEI_DB_OWNER_PASSWORD: ${{ secrets.TEMANDEI_DB_OWNER_PASSWORD }}
+          TEMANDEI_DB_APP_PASSWORD: ${{ secrets.TEMANDEI_DB_APP_PASSWORD }}
+          TEMANDEI_DB_SYSTEM_PASSWORD: ${{ secrets.TEMANDEI_DB_SYSTEM_PASSWORD }}
+          TEMANDEI_LINK_SECRET: ${{ secrets.TEMANDEI_LINK_SECRET }}
+          TEMANDEI_STORAGE_SIGNING_KEY: ${{ secrets.TEMANDEI_STORAGE_SIGNING_KEY }}
+          TEMANDEI_TOTP_ENCRYPTION_KEY: ${{ secrets.TEMANDEI_TOTP_ENCRYPTION_KEY }}
+          TEMANDEI_OPERATOR_TOKEN: ${{ secrets.TEMANDEI_OPERATOR_TOKEN }}
+          TEMANDEI_ASAAS_API_KEY: ${{ secrets.TEMANDEI_ASAAS_API_KEY }}
+          TEMANDEI_ASAAS_WEBHOOK_TOKEN: ${{ secrets.TEMANDEI_ASAAS_WEBHOOK_TOKEN }}
+          TEMANDEI_SMTP_USERNAME: ${{ secrets.TEMANDEI_SMTP_USERNAME }}
+          TEMANDEI_SMTP_PASSWORD: ${{ secrets.TEMANDEI_SMTP_PASSWORD }}
+          TEMANDEI_MAIL_WEBHOOK_SECRET: ${{ secrets.TEMANDEI_MAIL_WEBHOOK_SECRET }}
+          TEMANDEI_GHCR_USER: ${{ secrets.TEMANDEI_GHCR_USER }}
+          TEMANDEI_GHCR_TOKEN: ${{ secrets.TEMANDEI_GHCR_TOKEN }}
+          # variáveis (configuração que não é segredo)
+          TEMANDEI_DOMAIN: ${{ vars.TEMANDEI_DOMAIN }}
+          TEMANDEI_PUBLIC_URL: ${{ vars.TEMANDEI_PUBLIC_URL }}
+          TEMANDEI_CERTBOT_EMAIL: ${{ vars.TEMANDEI_CERTBOT_EMAIL }}
+          TEMANDEI_SMTP_HOST: ${{ vars.TEMANDEI_SMTP_HOST }}
+          TEMANDEI_SMTP_PORT: ${{ vars.TEMANDEI_SMTP_PORT }}
+          TEMANDEI_MAIL_FROM: ${{ vars.TEMANDEI_MAIL_FROM }}
+          TEMANDEI_MAIL_DOMAIN: ${{ vars.TEMANDEI_MAIL_DOMAIN }}
+          TEMANDEI_OPERATOR_EMAIL: ${{ vars.TEMANDEI_OPERATOR_EMAIL }}
+          TEMANDEI_SIGNUP_REQUIRE_FOUNDER_CODE: ${{ vars.TEMANDEI_SIGNUP_REQUIRE_FOUNDER_CODE }}
+          TEMANDEI_FOUNDER_CODES: ${{ vars.TEMANDEI_FOUNDER_CODES }}
+          TEMANDEI_TRIAL_DAYS: ${{ vars.TEMANDEI_TRIAL_DAYS }}
+          TEMANDEI_FOUNDER_TRIAL_DAYS: ${{ vars.TEMANDEI_FOUNDER_TRIAL_DAYS }}
+          TEMANDEI_ASAAS_BASE_URL: ${{ vars.TEMANDEI_ASAAS_BASE_URL }}
+          TEMANDEI_API_MEMORY: ${{ vars.TEMANDEI_API_MEMORY }}
+          TEMANDEI_DB_POOL_SIZE: ${{ vars.TEMANDEI_DB_POOL_SIZE }}
+          # calculados pelo próprio workflow
+          TEMANDEI_REGISTRY: ${{ needs.imagens.outputs.registry }}
+          TEMANDEI_TAG: ${{ needs.imagens.outputs.tag }}
+        run: bash deploy/render-env.sh "$RUNNER_TEMP/prod.env"
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      # O .env viaja criptografado: vai para um parâmetro SecureString do SSM e o servidor o lê de lá. Assim os valores nunca aparecem no
+      # histórico de comandos do SSM nem no log do workflow.
+      - name: Guardar o .env (cifrado) no SSM Parameter Store
+        run: |
+          aws ssm put-parameter --name "/temandei/prod/env" --type SecureString --tier Intelligent-Tiering \
+            --overwrite --value "file://$RUNNER_TEMP/prod.env" > /dev/null
+          shred -u "$RUNNER_TEMP/prod.env" 2>/dev/null || rm -f "$RUNNER_TEMP/prod.env"
+
+      - name: Mandar o servidor atualizar
+        env:
+          ALVO: ${{ vars.DEPLOY_INSTANCE_NAME || 'temandei-prod' }}
+          REGIAO: ${{ vars.AWS_REGION }}
+          TAG: ${{ needs.imagens.outputs.tag }}
+        run: |
+          # os arquivos do compose e dos scripts (nada secreto) vão no próprio comando
+          PACOTE=$(tar czf - deploy/docker-compose.prod.yml deploy/deploy.sh deploy/init-tls.sh docker/postgres/init | base64 -w0)
+          cat > "$RUNNER_TEMP/servidor.sh" <<SCRIPT
+          set -eu
+          mkdir -p /opt/temandei
+          echo '$PACOTE' | base64 -d | tar xz -C /opt/temandei
+          chmod +x /opt/temandei/deploy/*.sh
+          aws ssm get-parameter --name /temandei/prod/env --with-decryption --region $REGIAO --query Parameter.Value --output text > /opt/temandei/deploy/.env
+          chmod 600 /opt/temandei/deploy/.env
+          cd /opt/temandei/deploy && ./deploy.sh $TAG
+          SCRIPT
+          jq -n --rawfile c "$RUNNER_TEMP/servidor.sh" '{commands: [$c]}' > "$RUNNER_TEMP/parametros.json"
+          ID=$(aws ssm send-command --document-name AWS-RunShellScript --targets "Key=tag:Name,Values=$ALVO" \
+                 --parameters "file://$RUNNER_TEMP/parametros.json" --timeout-seconds 900 --comment "deploy $TAG" \
+                 --query Command.CommandId --output text)
+          echo "Comando $ID enviado; esperando o servidor terminar..."
+          sleep 10
+          INSTANCIA=$(aws ssm list-command-invocations --command-id "$ID" --query 'CommandInvocations[0].InstanceId' --output text)
+          [ -n "$INSTANCIA" ] && [ "$INSTANCIA" != "None" ] || { echo "Nenhuma maquina com a etiqueta Name=$ALVO recebeu o comando." >&2; exit 1; }
+          # baixar as imagens e esperar o backend subir leva alguns minutos: consulta de 10 em 10 segundos, por até 15 minutos
+          for i in $(seq 1 90); do
+            ESTADO=$(aws ssm get-command-invocation --command-id "$ID" --instance-id "$INSTANCIA" --query Status --output text)
+            case "$ESTADO" in Pending|InProgress|Delayed) sleep 10 ;; *) break ;; esac
+          done
+          aws ssm get-command-invocation --command-id "$ID" --instance-id "$INSTANCIA" \
+            --query '{estado:Status,saida:StandardOutputContent,erro:StandardErrorContent}' --output yaml
+          [ "$ESTADO" = "Success" ]
+
+      - name: Conferir que o site respondeu
+        env:
+          DOMINIO: ${{ vars.TEMANDEI_DOMAIN }}
+        run: |
+          for i in $(seq 1 24); do
+            if curl -fsS --max-time 10 "https://$DOMINIO/healthz" | grep -q '"UP"'; then echo "No ar: https://$DOMINIO"; exit 0; fi
+            sleep 5
+          done
+          echo "O site não respondeu em 2 minutos em https://$DOMINIO/healthz" >&2
+          exit 1
