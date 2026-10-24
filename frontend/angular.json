@@ -64,8 +64,10 @@
               "node_modules/@fontsource/roboto/latin-700.css",
               "node_modules/@fontsource/roboto-mono/latin-400.css",
               "node_modules/@fontsource/roboto-mono/latin-500.css",
+              "node_modules/@fontsource/plus-jakarta-sans/latin-800.css",
               "shared/design/anil/components.css",
               "shared/design/anil/extensions.css",
+              "shared/design/anil/brand.css",
               "shared/design/anil/office.css",
               "projects/office-app/src/styles.scss"
             ],
@@ -189,8 +191,10 @@
               "node_modules/@fontsource/roboto/latin-700.css",
               "node_modules/@fontsource/roboto-mono/latin-400.css",
               "node_modules/@fontsource/roboto-mono/latin-500.css",
+              "node_modules/@fontsource/plus-jakarta-sans/latin-800.css",
               "shared/design/anil/components.css",
               "shared/design/anil/extensions.css",
+              "shared/design/anil/brand.css",
               "projects/client-page/src/styles.scss"
             ],
             "baseHref": "/r/",

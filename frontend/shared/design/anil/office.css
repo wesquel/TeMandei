@@ -51,7 +51,6 @@ a.an-stat:hover { border-color: var(--border-strong); background: var(--surface-
 .app-shell { display: grid; grid-template-columns: 240px minmax(0, 1fr); min-height: 100dvh; }
 .an-sidebar { position: sticky; top: 0; height: 100dvh; width: auto; border-radius: 0; padding: var(--space-5) var(--space-3); gap: 2px; border-right: 1px solid var(--border); overflow-y: auto; }
 .brand { display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-3) var(--space-4); font: 700 20px/28px var(--font-sans); letter-spacing: -0.01em; color: var(--text); text-decoration: none; }
-.brand__mark { display: block; width: 28px; height: 28px; border-radius: 7px; flex: none; }
 .an-nav .icon { flex: none; }
 .an-nav { transition: background-color .15s ease, color .15s ease; }
 .user-card { margin-top: auto; display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3); border-radius: var(--radius-md); background: var(--surface); border: 1px solid var(--border); }
@@ -133,7 +132,6 @@ a.an-stat:hover { border-color: var(--border-strong); background: var(--surface-
 .auth-page { min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-6); padding: var(--space-8) var(--space-4); }
 .auth-brand { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); text-align: center; }
 .auth-page__brand { display: inline-flex; align-items: center; gap: var(--space-2); font: 700 28px/36px var(--font-sans); letter-spacing: -0.01em; }
-.auth-page__brand img { display: block; width: 44px; height: 44px; border-radius: 10px; box-shadow: var(--shadow-sm); }
 .auth-brand__tag { max-width: 360px; color: var(--text-muted); text-wrap: balance; }
 .auth-card { width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: var(--space-5); box-shadow: var(--shadow-md); }
 .auth-card__header { display: flex; flex-direction: column; gap: var(--space-1); }

@@ -1,0 +1,20 @@
+/* Marca TeMandei (logomarca V1, contexto/TeMandei — Logomarca.pdf): símbolo "documento conferido" + o nome em Plus Jakarta Sans ExtraBold,
+   espaçamento -4,5%, "Te" na cor principal e "Mandei" em tinta. O texto do site continua em Roboto. Uso:
+   <span class="logo"><span class="logo__mark"></span><span class="logo__name"><span class="logo__te">Te</span>Mandei</span></span>
+   O tamanho vem do font-size do pai: símbolo = 1,5 x, vão = 0,32 x. As cores seguem o tema (claro: azul e tinta; escuro: lilás e branco). */
+:root, [data-theme="dark"] {
+  --logo-te: #9EA5FF;
+  --logo-ink: #FFFFFF;
+  --brand-orange: #F26B1D; /* Laranja Recado: o toque leve do nome (a dobra do documento); use em detalhes, nunca como cor de botão */
+}
+[data-theme="light"] {
+  --logo-te: #0013B7;
+  --logo-ink: #11132B;
+}
+.logo { display: inline-flex; align-items: center; gap: 0.32em; font: 800 1em/1 "Plus Jakarta Sans", var(--font-sans); letter-spacing: -0.045em; color: var(--logo-ink); white-space: nowrap; }
+.logo__mark { flex: none; width: 1.5em; height: 1.5em; background: center / contain no-repeat; }
+/* mark:start (gerado por tools/gen-brand.mjs, igual a icon.svg e icon-dark.svg) */
+.logo__mark { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1024 1024' width='1024' height='1024'%3E%3Crect width='1024' height='1024' rx='245' fill='%233D4AFF'/%3E%3Cg%3E%3Cpath fill='%23FFFFFF' d='M327 208H576L753 382V793Q753 847 699 847H327Q273 847 273 793V262Q273 208 327 208Z'/%3E%3Cpath fill='%23F26B1D' d='M576 208L753 382H642A66 66 0 0 1 576 316Z'/%3E%3Cpath fill='none' stroke='%233D4AFF' stroke-width='80' stroke-linecap='round' stroke-linejoin='round' d='M393 576L487 671L656 486'/%3E%3C/g%3E%3C/svg%3E"); }
+[data-theme="light"] .logo__mark { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1024 1024' width='1024' height='1024'%3E%3Crect width='1024' height='1024' rx='245' fill='%230013B7'/%3E%3Cg%3E%3Cpath fill='%23FFFFFF' d='M327 208H576L753 382V793Q753 847 699 847H327Q273 847 273 793V262Q273 208 327 208Z'/%3E%3Cpath fill='%23F26B1D' d='M576 208L753 382H642A66 66 0 0 1 576 316Z'/%3E%3Cpath fill='none' stroke='%230013B7' stroke-width='80' stroke-linecap='round' stroke-linejoin='round' d='M393 576L487 671L656 486'/%3E%3C/g%3E%3C/svg%3E"); }
+/* mark:end */
+.logo__te { color: var(--logo-te); }

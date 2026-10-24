@@ -22,12 +22,12 @@ import { Track } from './track';
     <main class="client-page" [class.client-page--steps]="session.state() === 'ok'">
       @switch (session.state()) {
         @case ('carregando') {
-          <div class="topbar"><span class="topbar__brand topbar__brand--solo"><img src="icon.svg" alt="" width="20" height="20" />TeMandei</span></div>
+          <div class="topbar"><span class="topbar__brand topbar__brand--solo"><span class="logo"><span class="logo__mark" aria-hidden="true"></span><span class="logo__name"><span class="logo__te">Te</span>Mandei</span></span></span></div>
           <div class="skeleton skeleton--hero" role="status" aria-label="Carregando"></div>
           <div class="skeleton skeleton--list"></div>
         }
         @case ('invalido') {
-          <div class="topbar"><span class="topbar__brand topbar__brand--solo"><img src="icon.svg" alt="" width="20" height="20" />TeMandei</span></div>
+          <div class="topbar"><span class="topbar__brand topbar__brand--solo"><span class="logo"><span class="logo__mark" aria-hidden="true"></span><span class="logo__name"><span class="logo__te">Te</span>Mandei</span></span></span></div>
           <section class="an-card empty-state">
             <span class="empty-state__icon"><app-icon name="link" [size]="26" /></span>
             <h1>Este link não funciona</h1>
@@ -35,7 +35,7 @@ import { Track } from './track';
           </section>
         }
         @case ('erro') {
-          <div class="topbar"><span class="topbar__brand topbar__brand--solo"><img src="icon.svg" alt="" width="20" height="20" />TeMandei</span></div>
+          <div class="topbar"><span class="topbar__brand topbar__brand--solo"><span class="logo"><span class="logo__mark" aria-hidden="true"></span><span class="logo__name"><span class="logo__te">Te</span>Mandei</span></span></span></div>
           <section class="an-card empty-state">
             <span class="empty-state__icon"><app-icon name="error" [size]="26" /></span>
             <h1>Não conseguimos abrir sua página</h1>
@@ -55,7 +55,7 @@ import { Track } from './track';
                 <span class="topbar__name">{{ view.escritorioNome }}</span>
                 <span class="topbar__sub"><app-icon name="lock" [size]="13" />Link seguro para envio</span>
               </div>
-              <span class="topbar__brand"><img src="icon.svg" alt="" width="20" height="20" />TeMandei</span>
+              <span class="topbar__brand"><span class="logo"><span class="logo__mark" aria-hidden="true"></span><span class="logo__name"><span class="logo__te">Te</span>Mandei</span></span></span>
               <button type="button" class="icon-btn" (click)="theme.toggle()" [attr.aria-label]="theme.theme() === 'dark' ? 'Usar tema claro' : 'Usar tema escuro'">
                 <app-icon [name]="theme.theme() === 'dark' ? 'light_mode' : 'dark_mode'" />
               </button>

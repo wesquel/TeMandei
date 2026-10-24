@@ -28,6 +28,7 @@ mkdirSync(join(dist, 'assets', 'files'), { recursive: true });
 const fontFaces = [
   ['roboto', ['300', '400', '500', '700']],
   ['roboto-mono', ['400', '500']],
+  ['plus-jakarta-sans', ['800']], // só o nome da marca (brand.css)
 ];
 let css = readFileSync(join(design, 'anil', 'tokens.css'), 'utf8') + '\n';
 for (const [family, weights] of fontFaces) {
@@ -41,6 +42,7 @@ for (const [family, weights] of fontFaces) {
 }
 css += readFileSync(join(design, 'anil', 'components.css'), 'utf8') + '\n';
 css += readFileSync(join(design, 'anil', 'extensions.css'), 'utf8') + '\n';
+css += readFileSync(join(design, 'anil', 'brand.css'), 'utf8') + '\n';
 // a landing usa partes do que antes era um arquivo só (alertas, marca, etiquetas): carrega o do painel também
 css += readFileSync(join(design, 'anil', 'office.css'), 'utf8');
 writeFileSync(join(dist, 'assets', 'design.css'), css);
