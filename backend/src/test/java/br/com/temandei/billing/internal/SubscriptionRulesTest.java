@@ -82,6 +82,38 @@ class SubscriptionRulesTest {
     }
 
     @Test
+    void moneyComingBackSuspendsAPaidOrTrialSubscriptionButAPartialRefundOnlyIsRecorded() {
+        Instant at = T0.plusSeconds(100);
+        for (String type : List.of(EventTypes.PAYMENT_REFUNDED, EventTypes.PAYMENT_CHARGEBACK_REQUESTED, EventTypes.PAYMENT_RECEIVED_IN_CASH_UNDONE)) {
+            assertThat(SubscriptionRules.decide(SubscriptionRules.ACTIVE, T0, EventTypes.PAYMENT_CONFIRMED, type, at).newStatus()).as(type)
+                    .isEqualTo(SubscriptionRules.LATE);
+            assertThat(SubscriptionRules.decide(SubscriptionRules.TRIAL, T0, null, type, at).newStatus()).as(type + " no teste").isEqualTo(SubscriptionRules.LATE);
+            assertThat(SubscriptionRules.decide(SubscriptionRules.CANCELED, T0, null, type, at).changes()).as(type + " cancelada").isFalse();
+        }
+        SubscriptionRules.Decision partial = SubscriptionRules.decide(SubscriptionRules.ACTIVE, T0, EventTypes.PAYMENT_CONFIRMED,
+                EventTypes.PAYMENT_PARTIALLY_REFUNDED, at);
+        assertThat(partial.changes()).isFalse();
+        assertThat(partial.result()).isEqualTo("ESTORNO_PARCIAL");
+    }
+
+    @Test
+    void aRefundAndALaterPaymentEndActiveInAnyArrivalOrder() {
+        List<Event> events = List.of(
+                new Event(EventTypes.PAYMENT_CONFIRMED, T0.plusSeconds(100)),
+                new Event(EventTypes.PAYMENT_REFUNDED, T0.plusSeconds(200)),
+                new Event(EventTypes.PAYMENT_CHARGEBACK_REQUESTED, T0.plusSeconds(250)),
+                new Event(EventTypes.PAYMENT_RECEIVED, T0.plusSeconds(300)));
+        List<List<Event>> all = new ArrayList<>();
+        permutations(events, new ArrayList<>(), all);
+        assertThat(all).allSatisfy(order -> assertThat(finalStatus(order)).isEqualTo(SubscriptionRules.ACTIVE));
+
+        // e sem o pagamento depois, o ultimo evento (o estorno) deixa suspensa
+        List<List<Event>> refundLast = new ArrayList<>();
+        permutations(events.subList(0, 3), new ArrayList<>(), refundLast);
+        assertThat(refundLast).allSatisfy(order -> assertThat(finalStatus(order)).isEqualTo(SubscriptionRules.LATE));
+    }
+
+    @Test
     void theLatestEventWinsWhetherItIsPaymentOrOverdue() {
         List<Event> events = List.of(
                 new Event(EventTypes.PAYMENT_CONFIRMED, T0.plusSeconds(100)),

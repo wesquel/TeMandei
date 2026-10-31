@@ -38,6 +38,13 @@ que o evento ocorreu**. O `dateCreated` do Asaas vem como `yyyy-MM-dd HH:mm:ss` 
 `PAYMENT_CONFIRMED`/`PAYMENT_RECEIVED` (ativa), `PAYMENT_OVERDUE` (atrasada) e `SUBSCRIPTION_DELETED` (cancelada); os demais (dezenas) são
 gravados e ignorados. `PAYMENT_REFUSED` deixou de existir: recusa de cartão não é atraso, quem vence é o `PAYMENT_OVERDUE` do dia seguinte.
 
+**Dinheiro que volta** (decidido: estorno total *suspende*, não cancela, porque cancelar inicia a exclusão do escritório e o engano é reversível).
+`PAYMENT_REFUNDED`, `PAYMENT_CHARGEBACK_REQUESTED` e `PAYMENT_RECEIVED_IN_CASH_UNDONE` levam a conta a ATRASADA (só leitura), com e-mail próprio aos
+administradores ("estornado ou contestado"); um pagamento depois reativa, como no atraso. `PAYMENT_PARTIALLY_REFUNDED` só fica no histórico
+(`ESTORNO_PARCIAL`) e o acesso não muda. Na conferência diária vale a cobrança decidida **mais recente** (por vencimento): estorno de uma cobrança
+antiga não derruba quem pagou a seguinte, e chargeback revertido a favor volta a "recebida" e reativa. Perder a disputa de um chargeback depois de
+o evento já ter suspendido não exige nada além disso; cancelar a conta por inadimplência continua sendo ação do operador.
+
 ## Reconciliação e teste que acaba sem assinatura
 
 - **Reconciliação** (a cada 5 min; cada assinatura é conferida no máximo a cada `reconcile-stale-after`, 15 min): consulta a assinatura e as

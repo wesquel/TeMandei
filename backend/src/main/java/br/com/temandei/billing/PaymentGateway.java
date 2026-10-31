@@ -68,6 +68,12 @@ public interface PaymentGateway {
         String PAYMENT_CONFIRMED = "PAYMENT_CONFIRMED";
         String PAYMENT_RECEIVED = "PAYMENT_RECEIVED";
         String PAYMENT_OVERDUE = "PAYMENT_OVERDUE";
+        /** O dinheiro VOLTOU: estorno total, chargeback pedido pelo banco do pagador e recebimento em dinheiro desfeito suspendem a conta. */
+        String PAYMENT_REFUNDED = "PAYMENT_REFUNDED";
+        String PAYMENT_CHARGEBACK_REQUESTED = "PAYMENT_CHARGEBACK_REQUESTED";
+        String PAYMENT_RECEIVED_IN_CASH_UNDONE = "PAYMENT_RECEIVED_IN_CASH_UNDONE";
+        /** Estorno de parte do valor: so fica registrado, o acesso nao muda. */
+        String PAYMENT_PARTIALLY_REFUNDED = "PAYMENT_PARTIALLY_REFUNDED";
         String SUBSCRIPTION_DELETED = "SUBSCRIPTION_DELETED";
         String INVOICE_AUTHORIZED = "INVOICE_AUTHORIZED";
         String INVOICE_ERROR = "INVOICE_ERROR";

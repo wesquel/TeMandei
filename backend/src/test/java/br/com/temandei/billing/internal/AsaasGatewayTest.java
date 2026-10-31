@@ -44,18 +44,44 @@ class AsaasGatewayTest {
 
     // ------------------------------------------------------------------------------ estado
 
+    private static AsaasGateway.PaymentInfo charge(String status, String dueDate) {
+        return new AsaasGateway.PaymentInfo(status, dueDate);
+    }
+
     @Test
     void stateComesFromThePaymentsNotFromTheSubscriptionStatusAlone() {
-        assertThat(AsaasGateway.stateOf(true, "ACTIVE", List.of("RECEIVED"))).isEqualTo(SubscriptionState.CANCELED);
-        assertThat(AsaasGateway.stateOf(false, "ACTIVE", List.of("RECEIVED", "OVERDUE"))).as("fatura vencida vence tudo").isEqualTo(SubscriptionState.PAST_DUE);
-        assertThat(AsaasGateway.stateOf(false, "ACTIVE", List.of("RECEIVED", "PENDING"))).isEqualTo(SubscriptionState.ACTIVE);
-        assertThat(AsaasGateway.stateOf(false, "ACTIVE", List.of("CONFIRMED"))).isEqualTo(SubscriptionState.ACTIVE);
-        assertThat(AsaasGateway.stateOf(false, "ACTIVE", List.of("RECEIVED_IN_CASH"))).isEqualTo(SubscriptionState.ACTIVE);
-        assertThat(AsaasGateway.stateOf(false, "ACTIVE", List.of("PENDING"))).as("so a fatura do teste, ainda em aberto").isEqualTo(SubscriptionState.TRIAL);
+        assertThat(AsaasGateway.stateOf(true, "ACTIVE", List.of(charge("RECEIVED", "2026-11-01")))).isEqualTo(SubscriptionState.CANCELED);
+        assertThat(AsaasGateway.stateOf(false, "ACTIVE", List.of(charge("RECEIVED", "2026-11-01"), charge("OVERDUE", "2026-12-01"))))
+                .as("fatura vencida vence tudo").isEqualTo(SubscriptionState.PAST_DUE);
+        assertThat(AsaasGateway.stateOf(false, "ACTIVE", List.of(charge("RECEIVED", "2026-11-01"), charge("PENDING", "2026-12-01"))))
+                .isEqualTo(SubscriptionState.ACTIVE);
+        assertThat(AsaasGateway.stateOf(false, "ACTIVE", List.of(charge("CONFIRMED", "2026-11-01")))).isEqualTo(SubscriptionState.ACTIVE);
+        assertThat(AsaasGateway.stateOf(false, "ACTIVE", List.of(charge("RECEIVED_IN_CASH", "2026-11-01")))).isEqualTo(SubscriptionState.ACTIVE);
+        assertThat(AsaasGateway.stateOf(false, "ACTIVE", List.of(charge("PENDING", "2026-11-01")))).as("so a fatura do teste, ainda em aberto")
+                .isEqualTo(SubscriptionState.TRIAL);
         assertThat(AsaasGateway.stateOf(false, "ACTIVE", List.of())).isEqualTo(SubscriptionState.TRIAL);
         // inativa ou expirada nao cancela (cancelar inicia a exclusao do escritorio): fica so leitura
-        assertThat(AsaasGateway.stateOf(false, "INACTIVE", List.of("RECEIVED"))).isEqualTo(SubscriptionState.PAST_DUE);
+        assertThat(AsaasGateway.stateOf(false, "INACTIVE", List.of(charge("RECEIVED", "2026-11-01")))).isEqualTo(SubscriptionState.PAST_DUE);
         assertThat(AsaasGateway.stateOf(false, "EXPIRED", List.of())).isEqualTo(SubscriptionState.PAST_DUE);
+    }
+
+    @Test
+    void aRefundOrChargebackOfTheLatestDecidedChargeSuspendsAndALaterPaymentReactivates() {
+        for (String reversed : List.of("REFUNDED", "REFUND_REQUESTED", "REFUND_IN_PROGRESS", "CHARGEBACK_REQUESTED", "CHARGEBACK_DISPUTE",
+                "AWAITING_CHARGEBACK_REVERSAL")) {
+            assertThat(AsaasGateway.stateOf(false, "ACTIVE", List.of(charge(reversed, "2026-11-01")))).as(reversed).isEqualTo(SubscriptionState.PAST_DUE);
+        }
+        // o estorno de uma cobranca antiga nao derruba quem pagou a seguinte
+        assertThat(AsaasGateway.stateOf(false, "ACTIVE", List.of(charge("REFUNDED", "2026-11-01"), charge("RECEIVED", "2026-12-01"))))
+                .isEqualTo(SubscriptionState.ACTIVE);
+        // ...e o estorno da mais recente derruba, mesmo com uma paga antes
+        assertThat(AsaasGateway.stateOf(false, "ACTIVE", List.of(charge("RECEIVED", "2026-11-01"), charge("REFUNDED", "2026-12-01"))))
+                .isEqualTo(SubscriptionState.PAST_DUE);
+        // chargeback revertido a favor da gente: a cobranca volta a "recebida" e a conta reativa
+        assertThat(AsaasGateway.stateOf(false, "ACTIVE", List.of(charge("RECEIVED", "2026-11-01")))).isEqualTo(SubscriptionState.ACTIVE);
+        // com o estorno da unica cobranca e outra so pendente, continua suspensa (nao volta ao "teste")
+        assertThat(AsaasGateway.stateOf(false, "ACTIVE", List.of(charge("REFUNDED", "2026-11-01"), charge("PENDING", "2026-12-01"))))
+                .isEqualTo(SubscriptionState.PAST_DUE);
     }
 
     @Test

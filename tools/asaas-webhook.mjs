@@ -81,7 +81,8 @@ if (comando === 'listar') {
     authToken: token,
     // O TeMandei aplica os eventos pela hora em que ocorreram, não pela ordem de chegada; então a entrega pode ser paralela.
     sendType: 'NON_SEQUENTIALLY',
-    events: ['PAYMENT_CONFIRMED', 'PAYMENT_RECEIVED', 'PAYMENT_OVERDUE', 'SUBSCRIPTION_DELETED'],
+    events: ['PAYMENT_CONFIRMED', 'PAYMENT_RECEIVED', 'PAYMENT_OVERDUE', 'PAYMENT_REFUNDED', 'PAYMENT_PARTIALLY_REFUNDED', 'PAYMENT_CHARGEBACK_REQUESTED',
+      'PAYMENT_RECEIVED_IN_CASH_UNDONE', 'SUBSCRIPTION_DELETED'],
   });
   if (r.status !== 200) {
     console.error('Falhou:', r.status, (r.json?.errors ?? []).map((e) => e.description).join(' | ') || r.text.slice(0, 300));

@@ -151,6 +151,22 @@ public final class AsaasStub {
         paymentsOf(subscriptionId).stream().filter(p -> p.status.equals("PENDING") || p.status.equals("OVERDUE")).forEach(p -> p.status = "RECEIVED");
     }
 
+    /** O dinheiro voltou: as cobrancas pagas da assinatura ficam estornadas. */
+    public void markRefunded(String subscriptionId) {
+        paymentsOf(subscriptionId).stream().filter(p -> p.status.equals("RECEIVED")).forEach(p -> p.status = "REFUNDED");
+    }
+
+    /** O estorno ou a contestacao foi revertido a favor de quem cobrou: a cobranca volta a recebida. */
+    public void undoReversal(String subscriptionId) {
+        paymentsOf(subscriptionId).stream().filter(p -> p.status.equals("REFUNDED") || p.status.equals("CHARGEBACK_REQUESTED"))
+                .forEach(p -> p.status = "RECEIVED");
+    }
+
+    /** O banco do pagador contestou a compra. */
+    public void markChargeback(String subscriptionId) {
+        paymentsOf(subscriptionId).stream().filter(p -> p.status.equals("RECEIVED")).forEach(p -> p.status = "CHARGEBACK_REQUESTED");
+    }
+
     /** Passou do vencimento sem pagar. */
     public void markOverdue(String subscriptionId) {
         paymentsOf(subscriptionId).stream().filter(p -> p.status.equals("PENDING")).forEach(p -> p.status = "OVERDUE");

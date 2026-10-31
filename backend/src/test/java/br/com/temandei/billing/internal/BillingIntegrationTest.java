@@ -552,6 +552,62 @@ class BillingIntegrationTest extends PostgresTestBase {
         assertThat(t.office().api().post("/api/assinatura/plano", Map.of("plano", "NAO_EXISTE")).status()).isEqualTo(400);
     }
 
+    @Test
+    void aFullRefundSuspendsTheAccountWithItsOwnNoticeAndAnotherPaymentBringsItBack() {
+        Tenant t = subscribed();
+        emit(t, EventTypes.PAYMENT_CONFIRMED);
+        assertThat(status(t)).isEqualTo("ATIVA");
+
+        clock.advance(Duration.ofMinutes(5));
+        emit(t, EventTypes.PAYMENT_REFUNDED);
+
+        assertThat(status(t)).as("estorno total suspende (so leitura), nao cancela").isEqualTo("ATRASADA");
+        assertThat(mailTo(t.office().email()).stream().filter(m -> m.subject().contains("estornado ou contestado"))).hasSize(1);
+        assertThat(mailTo(t.office().email()).stream().filter(m -> m.subject().contains("em atraso"))).isEmpty();
+        assertThat(count("select count(*) from escritorio where id = ? and cancelado_em is not null", t.officeId())).as("nenhum cancelamento do escritorio").isZero();
+        assertThat(view(t).body().path("liberada").asBoolean(true)).isFalse();
+
+        clock.advance(Duration.ofMinutes(5));
+        emit(t, EventTypes.PAYMENT_RECEIVED);
+        assertThat(status(t)).isEqualTo("ATIVA");
+    }
+
+    @Test
+    void aChargebackSuspendsAndAPartialRefundOnlyLeavesATraceInTheHistory() {
+        Tenant a = subscribed();
+        emit(a, EventTypes.PAYMENT_CONFIRMED);
+        clock.advance(Duration.ofMinutes(5));
+        emit(a, EventTypes.PAYMENT_CHARGEBACK_REQUESTED);
+        assertThat(status(a)).isEqualTo("ATRASADA");
+
+        Tenant b = subscribed();
+        emit(b, EventTypes.PAYMENT_CONFIRMED);
+        clock.advance(Duration.ofMinutes(5));
+        emit(b, EventTypes.PAYMENT_PARTIALLY_REFUNDED);
+        assertThat(status(b)).as("estorno parcial nao muda o acesso").isEqualTo("ATIVA");
+        assertThat(count("select count(*) from assinatura_evento where escritorio_id = ? and tipo = 'PAYMENT_PARTIALLY_REFUNDED' and resultado = 'ESTORNO_PARCIAL'", b.officeId()))
+                .isEqualTo(1);
+    }
+
+    @Test
+    void reconciliationNoticesARefundOrChargebackEvenWithoutAWebhook() {
+        Tenant t = subscribed();
+        ASAAS.pay(t.gatewayId());
+        processor.reconcile(Duration.ZERO);
+        assertThat(status(t)).isEqualTo("ATIVA");
+
+        clock.advance(Duration.ofMinutes(20));
+        ASAAS.markRefunded(t.gatewayId());
+        processor.reconcile(Duration.ZERO);
+        assertThat(status(t)).as("o estorno foi visto na conferencia, sem webhook").isEqualTo("ATRASADA");
+
+        // chargeback revertido a favor da gente: a cobranca volta a recebida e a conta reativa
+        clock.advance(Duration.ofMinutes(20));
+        ASAAS.undoReversal(t.gatewayId());
+        processor.reconcile(Duration.ZERO);
+        assertThat(status(t)).isEqualTo("ATIVA");
+    }
+
     // ============================================================================ webhooks
 
     private String body(String id, String type, String subscription, Instant at) {

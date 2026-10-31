@@ -999,7 +999,11 @@
       "INVOICE_AUTHORIZED": "Nota fiscal emitida",
       "INVOICE_ERROR": "Erro na nota fiscal",
       "RECONCILIACAO": "Conferência com o Asaas",
-      "TRIAL_EXPIRADO": "Teste grátis encerrado"
+      "TRIAL_EXPIRADO": "Teste grátis encerrado",
+      "PAYMENT_REFUNDED": "Pagamento estornado",
+      "PAYMENT_PARTIALLY_REFUNDED": "Estorno parcial",
+      "PAYMENT_CHARGEBACK_REQUESTED": "Pagamento contestado (chargeback)",
+      "PAYMENT_RECEIVED_IN_CASH_UNDONE": "Recebimento desfeito"
     },
     "resultado": {
       "ATIVA": "ficou ativa",
@@ -1013,7 +1017,8 @@
       "IGNORADO_TIPO_DESCONHECIDO": "tipo de evento desconhecido, ignorado",
       "NOTA_EMITIDA": "nota registrada",
       "ERRO_NOTA": "erro registrado",
-      "IGNORADO_FORA_DO_TESTE": "ignorado: a assinatura não estava mais no teste"
+      "IGNORADO_FORA_DO_TESTE": "ignorado: a assinatura não estava mais no teste",
+      "ESTORNO_PARCIAL": "estorno de parte do valor registrado, o acesso não mudou"
     },
     "cancelarTitulo": "Cancelar a assinatura",
     "cancelarTexto": "O cancelamento é feito em Configurações e cancela também o escritório: você tem 30 dias para exportar tudo e depois os dados são apagados.",

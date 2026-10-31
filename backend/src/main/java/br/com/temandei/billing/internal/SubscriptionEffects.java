@@ -52,7 +52,7 @@ class SubscriptionEffects {
     }
 
     /** Uma mudanca de estado ja gravada. */
-    record Change(BillingStore.Sub sub, String from, String to) {
+    record Change(BillingStore.Sub sub, String from, String to, String cause) {
     }
 
     void afterChange(Change change) {
@@ -68,7 +68,8 @@ class SubscriptionEffects {
         String link = urls.officeUrl().replaceAll("/$", "") + "/assinatura";
         switch (change.to()) {
             // o teste que acabou sem pagamento tem texto proprio: nao e "atraso" de quem nunca chegou a assinar
-            case SubscriptionRules.LATE -> mailAdmins(office, SubscriptionRules.TRIAL.equals(change.from()) ? "billing.trialfim" : "billing.atraso", link);
+            case SubscriptionRules.LATE -> mailAdmins(office, SubscriptionRules.TRIAL.equals(change.from()) ? "billing.trialfim"
+                    : SubscriptionRules.REVERSALS.contains(change.cause()) ? "billing.estorno" : "billing.atraso", link);
             case SubscriptionRules.ACTIVE -> {
                 if (SubscriptionRules.LATE.equals(change.from())) {
                     mailAdmins(office, "billing.retorno", link);

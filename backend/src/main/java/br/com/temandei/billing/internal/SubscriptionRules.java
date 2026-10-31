@@ -27,8 +27,13 @@ final class SubscriptionRules {
     /** Evento local (nao vem do gateway): o teste gratis acabou e ninguem assinou. */
     static final String TRIAL_EXPIRED = "TRIAL_EXPIRADO";
 
+    /** Eventos em que o dinheiro voltou (estorno total, chargeback, recebimento desfeito): a conta e suspensa, como no atraso. */
+    static final java.util.Set<String> REVERSALS = java.util.Set.of(
+            EventTypes.PAYMENT_REFUNDED, EventTypes.PAYMENT_CHARGEBACK_REQUESTED, EventTypes.PAYMENT_RECEIVED_IN_CASH_UNDONE);
+
     private static final Map<String, Integer> TIE_RANK = Map.of(
             EventTypes.PAYMENT_OVERDUE, 1, TRIAL_EXPIRED, 1,
+            EventTypes.PAYMENT_REFUNDED, 1, EventTypes.PAYMENT_CHARGEBACK_REQUESTED, 1, EventTypes.PAYMENT_RECEIVED_IN_CASH_UNDONE, 1,
             EventTypes.PAYMENT_CONFIRMED, 2, EventTypes.PAYMENT_RECEIVED, 2);
 
     private SubscriptionRules() {
@@ -68,7 +73,13 @@ final class SubscriptionRules {
             case EventTypes.PAYMENT_RECEIVED:
                 return move(status, stateAt, stateEvent, type, occurredAt, ACTIVE);
             case EventTypes.PAYMENT_OVERDUE:
+            case EventTypes.PAYMENT_REFUNDED:
+            case EventTypes.PAYMENT_CHARGEBACK_REQUESTED:
+            case EventTypes.PAYMENT_RECEIVED_IN_CASH_UNDONE:
                 return move(status, stateAt, stateEvent, type, occurredAt, LATE);
+            case EventTypes.PAYMENT_PARTIALLY_REFUNDED:
+                // parte do valor voltou, a cobranca continua paga: fica no historico e o acesso nao muda
+                return new Decision(null, "ESTORNO_PARCIAL");
             case TRIAL_EXPIRED:
                 // so vale para quem ainda esta no teste: quem pagou antes do fim (ativa) ou ja esta atrasada nao muda
                 return TRIAL.equals(status) ? move(status, stateAt, stateEvent, type, occurredAt, LATE) : new Decision(null, "IGNORADO_FORA_DO_TESTE");

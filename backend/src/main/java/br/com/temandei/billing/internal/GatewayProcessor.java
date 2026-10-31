@@ -117,7 +117,11 @@ class GatewayProcessor {
             store.setNextDue(sub.id(), in.ocorridoEm().plus(NEXT_CHARGE));
         }
         store.finishEvent(in.eventId(), decision.result().startsWith("IGNORADO") ? "IGNORADO" : "PROCESSADO", null, now);
-        return decision.changes() ? new SubscriptionEffects.Change(sub, sub.status(), decision.newStatus()) : null;
+        if (SubscriptionRules.REVERSALS.contains(in.tipo()) || EventTypes.PAYMENT_PARTIALLY_REFUNDED.equals(in.tipo())) {
+            // dinheiro que volta merece ser notado no log (o historico da assinatura e o aviso aos administradores tambem registram)
+            LOG.warn("Assinatura {}: {} ({}).", sub.id(), in.tipo(), decision.result());
+        }
+        return decision.changes() ? new SubscriptionEffects.Change(sub, sub.status(), decision.newStatus(), in.tipo()) : null;
     }
 
     // -------------------------------------------------------------------------------- reconciliar
@@ -166,7 +170,7 @@ class GatewayProcessor {
                 store.apply(fresh, new SubscriptionRules.Decision(decision.newStatus(), "RECONCILIADO_" + decision.result(), decision.advances()),
                         "RECONCILIACAO", now, now);
                 if (decision.changes()) {
-                    change.set(new SubscriptionEffects.Change(fresh, fresh.status(), decision.newStatus()));
+                    change.set(new SubscriptionEffects.Change(fresh, fresh.status(), decision.newStatus(), "RECONCILIACAO"));
                 }
             }
             if (snapshot.nextDueDate() != null) {
@@ -201,7 +205,7 @@ class GatewayProcessor {
                             fresh.estadoEvento(), SubscriptionRules.TRIAL_EXPIRED, endedAt);
                     store.apply(fresh, decision, SubscriptionRules.TRIAL_EXPIRED, endedAt, now);
                     if (decision.changes()) {
-                        change.set(new SubscriptionEffects.Change(fresh, fresh.status(), decision.newStatus()));
+                        change.set(new SubscriptionEffects.Change(fresh, fresh.status(), decision.newStatus(), SubscriptionRules.TRIAL_EXPIRED));
                     }
                     return null;
                 });

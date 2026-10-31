@@ -177,29 +177,45 @@ class AsaasGateway implements PaymentGateway {
             }
             throw e;
         }
-        List<String> paymentStatuses = new ArrayList<>();
+        List<PaymentInfo> charges = new ArrayList<>();
         for (JsonNode payment : payments(subscriptionId)) {
-            paymentStatuses.add(payment.path("status").asString(""));
+            charges.add(new PaymentInfo(payment.path("status").asString(""), payment.path("dueDate").asString("")));
         }
-        SubscriptionState state = stateOf(sub.path("deleted").asBoolean(false), sub.path("status").asString(""), paymentStatuses);
+        SubscriptionState state = stateOf(sub.path("deleted").asBoolean(false), sub.path("status").asString(""), charges);
         String next = sub.path("nextDueDate").asString("");
         Instant nextDue = next.isBlank() ? null : LocalDate.parse(next).atStartOfDay(ASAAS_ZONE).toInstant();
         return new SubscriptionSnapshot(subscriptionId, state, nextDue);
     }
 
+    /** Uma cobranca da assinatura: o status do Asaas e o vencimento (aaaa-mm-dd). */
+    record PaymentInfo(String status, String dueDate) {
+    }
+
+    private static final java.util.Set<String> PAID = java.util.Set.of("RECEIVED", "CONFIRMED", "RECEIVED_IN_CASH");
+    /** O dinheiro voltou ou esta voltando: estorno (pedido ou em andamento), chargeback e a espera de reversao dele. */
+    private static final java.util.Set<String> REVERSED = java.util.Set.of("REFUNDED", "REFUND_REQUESTED", "REFUND_IN_PROGRESS",
+            "CHARGEBACK_REQUESTED", "CHARGEBACK_DISPUTE", "AWAITING_CHARGEBACK_REVERSAL");
+
     /**
-     * O estado do dominio a partir do que o Asaas informa. Fatura atrasada vence tudo; senao, ter alguma fatura paga e estar ativa;
-     * senao ainda e o periodo de teste (so ha fatura em aberto). Assinatura apagada e o unico caso que cancela: inativa ou expirada
-     * fica como atrasada (so leitura), porque cancelar inicia a exclusao do escritorio.
+     * O estado do dominio a partir do que o Asaas informa. Fatura atrasada vence tudo; senao vale a cobranca MAIS RECENTE que ja foi
+     * decidida: paga (e a assinatura ativa) = ativa; estornada ou contestada = atrasada (so leitura). Assim um estorno antigo nao derruba
+     * quem ja pagou depois, e um chargeback revertido a favor volta a "paga" e reativa. Sem nenhuma decidida, ainda e o periodo de teste
+     * (so ha fatura em aberto). Assinatura apagada e o unico caso que cancela: inativa ou expirada fica como atrasada (so leitura),
+     * porque cancelar inicia a exclusao do escritorio.
      */
-    static SubscriptionState stateOf(boolean deleted, String subscriptionStatus, List<String> paymentStatuses) {
+    static SubscriptionState stateOf(boolean deleted, String subscriptionStatus, List<PaymentInfo> payments) {
         if (deleted) {
             return SubscriptionState.CANCELED;
         }
-        if (paymentStatuses.contains("OVERDUE")) {
+        if (payments.stream().anyMatch(p -> p.status().equals("OVERDUE"))) {
             return SubscriptionState.PAST_DUE;
         }
-        if (paymentStatuses.stream().anyMatch(s -> s.equals("RECEIVED") || s.equals("CONFIRMED") || s.equals("RECEIVED_IN_CASH"))) {
+        PaymentInfo latest = payments.stream().filter(p -> PAID.contains(p.status()) || REVERSED.contains(p.status()))
+                .max(Comparator.comparing(PaymentInfo::dueDate)).orElse(null);
+        if (latest != null) {
+            if (REVERSED.contains(latest.status())) {
+                return SubscriptionState.PAST_DUE;
+            }
             return "ACTIVE".equals(subscriptionStatus) || subscriptionStatus.isEmpty() ? SubscriptionState.ACTIVE : SubscriptionState.PAST_DUE;
         }
         return "INACTIVE".equals(subscriptionStatus) || "EXPIRED".equals(subscriptionStatus) ? SubscriptionState.PAST_DUE : SubscriptionState.TRIAL;
