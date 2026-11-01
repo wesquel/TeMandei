@@ -822,7 +822,21 @@
         "ERRO_ENVIO": "erro ao enviar o e-mail",
         "SEM_SOLICITACAO": "solicitação não encontrada",
         "ENCERRADA": "a solicitação foi encerrada"
-      }
+      },
+      "calendario": "Calendário dos lembretes",
+      "calendarioAjuda": "Escolha um dia marcado no calendário para ver o que acontece nele.",
+      "legenda": "Cores do calendário",
+      "legendaNeutro": "Pulado ou cancelado",
+      "legendaHoje": "Hoje",
+      "legendaPrazo": "Prazo",
+      "prazoDia": "Prazo da solicitação",
+      "verEmLista": "Ver em lista",
+      "mesAnterior": "Mês anterior",
+      "mesSeguinte": "Próximo mês",
+      "lembreteDoDia": "Lembrete automático",
+      "lembretesDoDia": "Lembretes automáticos",
+      "previsao": "Previsão: {{ hora }}h",
+      "programado": "Programado: {{ hora }}h"
     },
     "mostrarLink": "Ver e copiar o link",
     "baixarZip": "Baixar ZIP",

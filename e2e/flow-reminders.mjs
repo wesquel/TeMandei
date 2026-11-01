@@ -114,7 +114,31 @@ check('a solicitação nasce com os lembretes da sequência do modelo', first.st
 await admin.goto(`${BASE}/solicitacoes/${first.body.solicitacao.id}`);
 const card = admin.locator('section.reminders');
 await card.waitFor();
-check('a tela mostra o cartão "Lembretes automáticos" com um passo por linha', (await card.locator('.reminders__row').count()) === 6 && (await card.innerText()).includes('Lembretes automáticos'));
+const abrirLista = () => card.locator('summary', { hasText: 'Ver em lista' }).click();
+// o calendário mostra um mês por vez: as setas levam entre os meses que têm lembrete
+const arrow = (name) => card.getByRole('button', { name });
+const primeiroMes = async () => { while (await arrow('Mês anterior').isEnabled().catch(() => false)) await arrow('Mês anterior').click(); };
+const pontosNosMeses = async () => {
+  await primeiroMes();
+  let total = await card.locator('.cal__dot').count();
+  while (await arrow('Próximo mês').isEnabled().catch(() => false)) { await arrow('Próximo mês').click(); total += await card.locator('.cal__dot').count(); }
+  return total;
+};
+const acharDia = async (seletor) => {
+  await primeiroMes();
+  while (!(await card.locator(seletor).count()) && (await arrow('Próximo mês').isEnabled().catch(() => false))) await arrow('Próximo mês').click();
+  return card.locator(seletor).first();
+};
+check('a tela mostra o cartão "Lembretes automáticos" com um calendário e uma barra por passo', (await card.locator('.cal').count()) === 1 && (await pontosNosMeses()) === 6 && (await card.innerText()).includes('Lembretes automáticos'));
+const diaAgendado = await acharDia('.cal__day--event[data-tom="info"]');
+check('os dias com lembrete levam a cor do status; agendado é azul', (await diaAgendado.count()) === 1);
+check('a legenda explica as cores em palavras', (await card.locator('.cal__legend').innerText()).includes('Agendado') && (await card.locator('.cal__legend').innerText()).includes('Pulado ou cancelado'));
+await diaAgendado.hover();
+check('passar o mouse num dia mostra o balão com a hora, o passo e o estado', await eventually(() => diaAgendado.locator('.cal__tip').innerText().catch(() => ''), (t) => /\d{2}:\d{2}/.test(t) && t.includes('Agendado')));
+await diaAgendado.click();
+check('clicar no dia mostra no painel ao lado o que acontece nele', await eventually(() => card.locator('[data-detalhe]').innerText(), (t) => t.includes('Agendado') && /Previsão: \d{2}:\d{2}h/.test(t)));
+await abrirLista();
+check('a lista continua disponível, com um passo por linha', (await card.locator('.reminders__row').count()) === 6);
 check('os passos são descritos em português (ao criar, +2 dias, véspera, no prazo...)', await (async () => {
   const text = await card.innerText();
   return ['Ao criar a solicitação', '2 dias depois de criar', '1 dia(s) antes do prazo', 'No dia do prazo', '1 dia(s) depois do prazo', '3 dia(s) depois do prazo'].every((t) => text.includes(t));
@@ -127,6 +151,8 @@ if (insideBusinessHours()) {
   check('o remetente é o escritório e as respostas vão para o contador', !!mail && mail.From.Name === 'Escritório Lembretes' && mail.ReplyTo?.[0]?.Address === adminEmail, JSON.stringify(mail?.From));
   await admin.reload();
   await card.waitFor();
+  check('o passo enviado vira uma barra verde no calendário', await eventually(async () => (await acharDia('.cal__day--event[data-tom="success"]')).count(), (n) => n >= 1));
+  await abrirLista();
   check('o passo enviado aparece como "Enviado"', await eventually(() => card.locator('.reminders__row').first().innerText(), (t) => t.includes('Enviado')));
   await admin.getByRole('button', { name: 'Histórico' }).click();
   const history = await admin.getByRole('dialog').innerText();

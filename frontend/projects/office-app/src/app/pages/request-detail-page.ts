@@ -19,7 +19,9 @@ import {
 import { categoriaArquivo, formatarTamanho, nomeCurto, podeVisualizar, rotuloTipo } from '../shared/arquivo';
 import { Dialog } from '../shared/dialog';
 import { diasEntre } from '../shared/formato';
+import { rotuloPasso } from '../shared/lembretes';
 import { formatarTelefone } from '../shared/phone';
+import { ReminderCalendar } from '../shared/reminder-calendar';
 import { dataBr, isoDe, prazoPermitido, somarDias } from '../shared/prazo';
 import { classeStatusItem, classeStatusLembrete, classeStatusSolicitacao } from '../shared/status';
 
@@ -55,7 +57,7 @@ interface Aviso {
  */
 @Component({
   selector: 'app-request-detail-page',
-  imports: [RouterLink, TranslocoPipe, DatePipe, CurrencyPipe, Icon, Dialog],
+  imports: [RouterLink, TranslocoPipe, DatePipe, CurrencyPipe, Icon, Dialog, ReminderCalendar],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="page">
@@ -224,6 +226,9 @@ interface Aviso {
               </span>
             </div>
             <p class="text-sm text-muted">{{ 'solicitacao.lembretes.explicacao' | transloco }}</p>
+            <app-reminder-calendar [lembretes]="s.lembretes" [prazo]="s.prazo" />
+            <details class="hint-more" data-lembretes-lista>
+              <summary>{{ 'solicitacao.lembretes.verEmLista' | transloco }}</summary>
             <ol class="reminders__list">
               @for (l of s.lembretes; track l.ordem) {
                 <li class="reminders__row">
@@ -238,6 +243,7 @@ interface Aviso {
                 </li>
               }
             </ol>
+            </details>
             @if (!fechada()) {
               <div class="actions">
                 <button class="an-btn an-btn-sm an-btn-secondary" type="button" [disabled]="ocupado()" (click)="pausarLembretes(!s.lembretesPausados)">
@@ -1041,12 +1047,7 @@ export class RequestDetailPage implements OnInit {
 
   /** "Ao criar a solicitação", "2 dias depois de criar", "1 dia antes do prazo"... */
   protected rotuloPasso(lembrete: Lembrete): string {
-    const n = Math.abs(lembrete.dias);
-    if (lembrete.referencia === 'INICIO') {
-      return this.i18n.translate(lembrete.dias === 0 ? 'solicitacao.lembretes.passoInicio0' : 'solicitacao.lembretes.passoInicio', { n });
-    }
-    if (lembrete.dias === 0) return this.i18n.translate('solicitacao.lembretes.passoNoPrazo');
-    return this.i18n.translate(lembrete.dias < 0 ? 'solicitacao.lembretes.passoAntes' : 'solicitacao.lembretes.passoDepois', { n });
+    return rotuloPasso(lembrete, (chave, params) => this.i18n.translate(chave, params));
   }
 
   protected classeLembrete(lembrete: Lembrete): string {
