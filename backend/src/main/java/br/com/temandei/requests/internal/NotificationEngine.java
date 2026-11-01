@@ -156,6 +156,10 @@ class NotificationEngine {
             store.finishReminder(office, reminder.id(), "CANCELADO", "COMPLETA", now);
             return;
         }
+        if (request.status().equals(RequestStatus.ENCERRADA.name())) {
+            store.finishReminder(office, reminder.id(), "CANCELADO", "ENCERRADA", now);
+            return;
+        }
         List<RequestStore.ItemRow> waiting = requests.items(office, request.id()).stream()
                 .filter(NotificationEngine::waitingForClient).toList();
         boolean mustAct = waiting.stream().anyMatch(i -> i.obrigatorio() || i.status().equals(ItemStatus.CORRECAO_PEDIDA.name()));
@@ -376,7 +380,7 @@ class NotificationEngine {
         switch (shipment.tipo()) {
             case "RESUMO_DIARIO": {
                 int[] counts = requests.todayCounts(office, shipment.dia());
-                // counts: vencem hoje, atrasadas, completas para revisar, em aberto
+                // counts: vencem hoje, atrasadas (as paradas ficam de fora de proposito), completas para revisar, em aberto
                 String link = urls.officeUrl().replaceAll("/$", "") + "/hoje";
                 EmailMessage summary = texts.summary(user.email(), user.nome(), shipment.dia(), counts[1], counts[2], counts[0],
                         link);

@@ -43,11 +43,11 @@ class RetentionStore {
 
     // ----------------------------------------------------------------------------- data de exclusao
 
-    /** Conclusao (ou prazo, enquanto nao conclui) mais os dias de retencao do escritorio. Zera o aviso de 7 dias. */
+    /** Conclusao ou encerramento (ou o prazo, enquanto nao acaba) mais os dias de retencao do escritorio. Zera o aviso de 7 dias. */
     void applyRetention(UUID office, UUID requestId) {
         jdbc.sql("""
                         update solicitacao s
-                        set apagar_em = coalesce(s.concluida_em, s.prazo::timestamptz) + e.dias_retencao * interval '1 day',
+                        set apagar_em = coalesce(s.concluida_em, s.encerrada_em, s.prazo::timestamptz) + e.dias_retencao * interval '1 day',
                             aviso_retencao_em = null
                         from escritorio e
                         where e.id = s.escritorio_id and s.id = :s and s.escritorio_id = :e and s.arquivos_apagados_em is null""")
@@ -58,7 +58,7 @@ class RetentionStore {
     void applyRetentionToAll(UUID office) {
         jdbc.sql("""
                         update solicitacao s
-                        set apagar_em = coalesce(s.concluida_em, s.prazo::timestamptz) + e.dias_retencao * interval '1 day',
+                        set apagar_em = coalesce(s.concluida_em, s.encerrada_em, s.prazo::timestamptz) + e.dias_retencao * interval '1 day',
                             aviso_retencao_em = null
                         from escritorio e
                         where e.id = s.escritorio_id and s.escritorio_id = :e and s.arquivos_apagados_em is null""")

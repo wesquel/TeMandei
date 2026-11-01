@@ -26,6 +26,22 @@ record CreateRequestInput(
         Boolean lembretesAutomaticos) {
 }
 
+/** Novo prazo da solicitacao; o motivo e opcional e fica na trilha. */
+record DeadlineInput(
+        @NotNull(message = "Informe o novo prazo.") LocalDate prazo,
+        @Size(max = 300, message = "O motivo é longo demais (até 300 caracteres).") String motivo) {
+}
+
+/** Encerrar sem concluir: o motivo e obrigatorio e fica na trilha. */
+record CloseInput(
+        @NotBlank(message = "Conte por que a solicitação está sendo encerrada.")
+        @Size(min = 3, max = 300, message = "Explique em poucas palavras (3 a 300 caracteres).") String motivo) {
+}
+
+/** Reabrir uma solicitacao encerrada; o prazo e obrigatorio se o atual ja passou. */
+record ReopenInput(LocalDate prazo) {
+}
+
 /** Aviso ao cliente: um item (ou, sem {@code itemId}, tudo o que falta) e o link: um novo, o atual (conferido) ou nenhum. */
 record NoticeInput(UUID itemId, @Size(max = 500, message = "O link é longo demais.") String link, Boolean novoLink) {
 }
@@ -76,8 +92,12 @@ record ItemView(UUID id, int ordem, String titulo, String instrucao, String porQ
 record EventView(String tipo, String ator, Instant criadoEm, String atorNome, Map<String, Object> detalhes) {
 }
 
-record RequestView(UUID id, String titulo, LocalDate prazo, String status, boolean atrasada, UUID clienteId, String clienteNome,
-                   UUID contatoId, String contatoNome, Instant criadoEm, Instant completaEm, boolean linkAtivo,
+record RequestView(UUID id, String titulo, LocalDate prazo, String status, boolean atrasada,
+                   /** Atrasada ha dias_parada dias ou mais (configuracao do escritorio): continua atrasada, mas e tratada como parada. */
+                   boolean parada, UUID clienteId, String clienteNome,
+                   UUID contatoId, String contatoNome, Instant criadoEm, Instant completaEm,
+                   /** Quando e por que o escritorio encerrou sem concluir (nulos se nao esta encerrada). */
+                   Instant encerradaEm, String encerradaMotivo, boolean linkAtivo,
                    Instant linkExpiraEm, Progress progresso, List<ItemView> itens, List<EventView> eventos,
                    boolean lembretesPausados, List<ReminderView> lembretes,
                    /** Quando os arquivos serao apagados pela retencao (nulo se ja foram) e quando foram. */
@@ -100,7 +120,7 @@ record RequestWithLink(RequestView solicitacao, String link, Instant linkExpiraE
 }
 
 record RequestSummaryView(UUID id, String titulo, String clienteNome, LocalDate prazo, String status, boolean atrasada,
-                          int obrigatoriosConcluidos, int obrigatoriosTotal, Instant criadoEm) {
+                          boolean parada, int obrigatoriosConcluidos, int obrigatoriosTotal, Instant criadoEm) {
 }
 
 record RequestPage(List<RequestSummaryView> itens, long total, int pagina, int tamanho) {
@@ -140,7 +160,8 @@ record DownloadView(String url, Instant expiraEm, String nome) {
 
 // ---------------------------------------------------------------------------- painel "Hoje"
 
-record TodayCounts(int venceHoje, int atrasadas, int paraRevisar, int emAndamento) {
+/** {@code atrasadas} so tem as recentes; as que passaram de dias_parada dias estao em {@code paradas}. */
+record TodayCounts(int venceHoje, int atrasadas, int paraRevisar, int emAndamento, int paradas) {
 }
 
 /** @param urgencia ATRASADA, REVISAR, HOJE ou PRAZO; @param dias dias ate o prazo (negativo = atrasada) */

@@ -22,7 +22,8 @@ final class StateMachines {
 
     enum ItemStatus { PENDENTE, ENVIADO, ACEITO, CORRECAO_PEDIDA, NAO_SE_APLICA }
 
-    enum RequestStatus { ABERTA, PARCIAL, COMPLETA, CONCLUIDA }
+    /** Encerrada: o escritorio desistiu de cobrar sem concluir. Nunca e calculada; so o escritorio encerra e reabre. */
+    enum RequestStatus { ABERTA, PARCIAL, COMPLETA, CONCLUIDA, ENCERRADA }
 
     enum Actor { CLIENTE, ESCRITORIO }
 
@@ -90,4 +91,16 @@ final class StateMachines {
     static boolean late(RequestStatus status, LocalDate deadline, LocalDate today) {
         return (status == RequestStatus.ABERTA || status == RequestStatus.PARCIAL) && deadline.isBefore(today);
     }
-}
+
+    /**
+     * Parada: atrasada ha {@code stalledDays} dias ou mais. Continua atrasada (o prazo passou), so deixa de ser tratada como
+     * urgencia: sai do topo do painel e do resumo diario e vai para o grupo "Paradas".
+     */
+    static boolean stalled(RequestStatus status, LocalDate deadline, LocalDate today, int stalledDays) {
+        return late(status, deadline, today) && !deadline.isAfter(today.minusDays(stalledDays));
+    }
+
+    /** Fim de linha para clientes e lembretes: concluida ou encerrada nao recebe mais envio nem lembrete. */
+    static boolean closed(RequestStatus status) {
+        return status == RequestStatus.CONCLUIDA || status == RequestStatus.ENCERRADA;
+    }}

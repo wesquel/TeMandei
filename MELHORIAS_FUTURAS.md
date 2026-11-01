@@ -118,6 +118,9 @@ Feitas em 19/10/2026 (exceto a última):
   selects restantes (contato, fuso, retenção, horários, situação, papel) têm poucas opções e ficam nativos de propósito.
 - ~~Proteção do "último administrador ativo" sem teste~~ — era alcançável (dois administradores se desativando ao mesmo tempo, sem trava).
   `countActiveAdmins` agora trava as linhas (`FOR UPDATE`) e há teste de concorrência (6 rodadas).
+- **Falta:** dispensar item pelo escritório. Hoje só o cliente marca "não se aplica"; quando ele enviou quase tudo e some, o escritório só consegue encerrar
+  a solicitação inteira ou esperar. Permitir que o escritório dispense um item pendente (com motivo, na trilha) deixaria a solicitação completa e
+  concluível (ADR 0034, "Alternativas descartadas"). Pede uma transição nova na máquina de estados do item (`PENDENTE → NAO_SE_APLICA` pelo escritório).
 - **Falta:** imagem de pré-visualização para compartilhar links (WhatsApp, redes). O endereço já se sabe (`https://temandei.com.br`, ADR 0029) e a landing já tem `og:url` e `canonical`; falta criar a imagem (`og:image`, 1200×630) e publicá-la no domínio.
 
 ## 4. Qualidade que ainda não foi coberta

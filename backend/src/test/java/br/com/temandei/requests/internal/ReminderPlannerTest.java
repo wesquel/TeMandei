@@ -87,4 +87,31 @@ class ReminderPlannerTest {
                 LocalDate.of(2026, 10, 26), calendar);
         assertThat(local(plan.get(0))).isEqualTo("2026-10-19T09:00");
     }
+
+    @Test
+    void replanningADeadlineTouchesOnlyTheStepsCountedFromTheDeadlineKeepingTheModelsOrder() {
+        // sexta 30/10; prazo novo quinta 12/11 (a segunda 2/11 e feriado, so isso mexe no calendario)
+        List<ReminderPlanner.Planned> plan = ReminderPlanner.planDeadlineSteps(DEFAULT, at("2026-10-30T12:00"), SAO_PAULO,
+                LocalDate.of(2026, 11, 12), calendar, 8, 20);
+
+        assertThat(plan).extracting(ReminderPlanner.Planned::ordem).as("ordem do modelo, sem os passos do inicio")
+                .containsExactly(3, 4, 5, 6);
+        assertThat(plan).extracting(ReminderPlannerTest::local).containsExactly(
+                "2026-11-11T09:00",   // vespera
+                "2026-11-12T09:00",   // no prazo
+                "2026-11-13T09:00",   // +1
+                "2026-11-16T09:00");  // +3 caiu no domingo 15/11: segue para a segunda
+        assertThat(plan).allMatch(p -> p.ref().equals("PRAZO") && p.skipReason() == null);
+        assertThat(plan.get(3).alertaContador()).isTrue();
+    }
+
+    @Test
+    void replanningWithADeadlineAlreadyOverStillSkipsTheStepsWhoseDayPassed() {
+        List<ReminderPlanner.Planned> plan = ReminderPlanner.planDeadlineSteps(DEFAULT, at("2026-10-30T12:00"), SAO_PAULO,
+                LocalDate.of(2026, 10, 30), calendar, 8, 20);
+
+        // +1 (sabado 31/10) e +3 (2/11, feriado) caem os dois na terca 3/11: so um lembrete por dia
+        assertThat(plan).extracting(ReminderPlanner.Planned::skipReason).containsExactly("JA_PASSOU", null, null, "MESMO_DIA");
+        assertThat(local(plan.get(1))).as("no dia do prazo, dentro do horario: sai agora").isEqualTo("2026-10-30T12:00");
+    }
 }

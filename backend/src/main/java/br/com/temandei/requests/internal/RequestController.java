@@ -104,6 +104,26 @@ class RequestController {
         return service.makeRequired(user, id, itemId, request.getRemoteAddr());
     }
 
+    /** Muda o prazo (prorroga ou antecipa) e refaz os lembretes que contam a partir dele. */
+    @PostMapping("/solicitacoes/{id}/prazo")
+    RequestView changeDeadline(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID id,
+                               @Valid @RequestBody DeadlineInput body, HttpServletRequest request) {
+        return service.changeDeadline(user, id, body, request.getRemoteAddr());
+    }
+
+    /** O escritorio desiste de cobrar: encerrada sem concluir, com motivo; da para reabrir. */
+    @PostMapping("/solicitacoes/{id}/encerrar")
+    RequestView close(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID id,
+                      @Valid @RequestBody CloseInput body, HttpServletRequest request) {
+        return service.close(user, id, body, request.getRemoteAddr());
+    }
+
+    @PostMapping("/solicitacoes/{id}/reabrir")
+    RequestView reopen(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID id,
+                       @RequestBody(required = false) ReopenInput body, HttpServletRequest request) {
+        return service.reopen(user, id, body, request.getRemoteAddr());
+    }
+
     @PostMapping("/solicitacoes/{id}/avisos")
     RequestWithLink notifyClient(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID id,
                                  @Valid @RequestBody NoticeInput body, HttpServletRequest request) {

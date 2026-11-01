@@ -267,7 +267,7 @@ class RequestService {
             return new RequestPage(
                     store.list(office, filter, safeSize, safePage * safeSize).stream()
                             .map(r -> new RequestSummaryView(r.id(), r.titulo(), r.clienteNome(), r.prazo(), r.status(),
-                                    r.atrasada(), r.obrigatoriosConcluidos(), r.obrigatoriosTotal(), r.criadoEm()))
+                                    r.atrasada(), r.parada(), r.obrigatoriosConcluidos(), r.obrigatoriosTotal(), r.criadoEm()))
                             .toList(),
                     store.count(office, filter), safePage, safeSize);
         }));
@@ -353,7 +353,119 @@ class RequestService {
         if (request.status().equals(RequestStatus.CONCLUIDA.name())) {
             throw ApiException.conflict("SOLICITACAO_ENCERRADA", "Esta solicitação já foi concluída.");
         }
+        if (request.status().equals(RequestStatus.ENCERRADA.name())) {
+            throw ApiException.conflict("SOLICITACAO_ENCERRADA", "Esta solicitação foi encerrada sem conclusão. Reabra para continuar.");
+        }
         return request;
+    }
+
+    // ------------------------------------------------------- novo prazo, encerrar e reabrir
+
+    /** Maior prazo aceito a partir de hoje: evita um ano digitado errado. */
+    private static final int MAX_DEADLINE_DAYS = 365;
+
+    /**
+     * Muda o prazo (prorrogar, ou antecipar). Os lembretes contados a partir do prazo voltam a valer com as datas novas, o link
+     * (inclusive o que ja tinha vencido) passa a valer ate 30 dias depois do prazo novo e a retencao volta a contar do prazo.
+     */
+    RequestView changeDeadline(AuthenticatedUser user, UUID id, DeadlineInput input, String ip) {
+        UUID office = user.escritorioId();
+        return inOffice(office, () -> tx.execute(status -> {
+            RequestStore.RequestRow request = openForReview(office, id);
+            requireFilesKept(office, id);
+            LocalDate today = support.today(office);
+            if (input.prazo().isBefore(today)) {
+                throw ApiException.badRequest("PRAZO_PASSADO", "O prazo não pode ser uma data que já passou.");
+            }
+            if (input.prazo().isAfter(today.plusDays(MAX_DEADLINE_DAYS))) {
+                throw ApiException.badRequest("PRAZO_LONGE", "O prazo pode ir até um ano a partir de hoje.");
+            }
+            if (input.prazo().equals(request.prazo())) {
+                throw ApiException.conflict("PRAZO_IGUAL", "Este já é o prazo da solicitação.");
+            }
+            store.updateDeadline(office, id, input.prazo());
+            applyDeadline(office, id, RequestStatus.valueOf(request.status()), input.prazo());
+            Map<String, Object> details = new java.util.HashMap<>(Map.of("anterior", request.prazo().toString(),
+                    "novo", input.prazo().toString()));
+            if (input.motivo() != null && !input.motivo().isBlank()) {
+                details.put("motivo", input.motivo().trim());
+            }
+            support.event(office, id, "PRAZO_ALTERADO", actorOf(user), ip, details);
+            return support.officeView(office, id);
+        }));
+    }
+
+    /**
+     * O escritorio desiste de cobrar. Fica como estado final reversivel: os arquivos ja enviados, o protocolo e o historico
+     * continuam, os lembretes param, a solicitacao sai das atrasadas e do painel, e a retencao passa a contar do encerramento. O
+     * link continua valendo so para o cliente ver que foi encerrada.
+     */
+    RequestView close(AuthenticatedUser user, UUID id, CloseInput input, String ip) {
+        UUID office = user.escritorioId();
+        return inOffice(office, () -> tx.execute(status -> {
+            RequestStore.RequestRow request = openForReview(office, id);
+            store.closeRequest(office, id, clock.instant(), input.motivo().trim());
+            reminderStore.cancelPending(office, id, "ENCERRADA");
+            retentionStore.applyRetention(office, id);
+            support.event(office, id, "ENCERRADA", actorOf(user), ip,
+                    Map.of("motivo", input.motivo().trim(), "statusAnterior", request.status()));
+            return support.officeView(office, id);
+        }));
+    }
+
+    /**
+     * Desfaz o encerramento: o status volta a ser o que os itens mandam. Se o prazo ja passou, e preciso informar um novo (senao a
+     * solicitacao voltaria ja atrasada). Nao reabre o que o retencao ja apagou.
+     */
+    RequestView reopen(AuthenticatedUser user, UUID id, ReopenInput input, String ip) {
+        UUID office = user.escritorioId();
+        return inOffice(office, () -> tx.execute(status -> {
+            RequestStore.RequestRow request = store.findRequestLocked(office, id).orElseThrow(
+                    () -> ApiException.notFound("SOLICITACAO_NAO_ENCONTRADA", "Solicitação não encontrada."));
+            if (!request.status().equals(RequestStatus.ENCERRADA.name())) {
+                throw ApiException.conflict("SOLICITACAO_NAO_ENCERRADA", "Só dá para reabrir uma solicitação encerrada.");
+            }
+            requireFilesKept(office, id);
+            LocalDate today = support.today(office);
+            LocalDate deadline = input != null && input.prazo() != null ? input.prazo() : request.prazo();
+            if (deadline.isBefore(today)) {
+                throw ApiException.badRequest("PRAZO_PASSADO", "O prazo desta solicitação já passou. Informe um novo prazo para reabrir.");
+            }
+            if (deadline.isAfter(today.plusDays(MAX_DEADLINE_DAYS))) {
+                throw ApiException.badRequest("PRAZO_LONGE", "O prazo pode ir até um ano a partir de hoje.");
+            }
+            RequestStatus next = StateMachines.derive(support.itemStates(office, id));
+            store.reopenRequest(office, id, next.name(), next == RequestStatus.COMPLETA ? clock.instant() : null);
+            if (!deadline.equals(request.prazo())) {
+                store.updateDeadline(office, id, deadline);
+            }
+            applyDeadline(office, id, next, deadline);
+            support.event(office, id, "REABERTA", actorOf(user), ip,
+                    Map.of("prazo", deadline.toString(), "status", next.name()));
+            return support.officeView(office, id);
+        }));
+    }
+
+    /** O que depende do prazo: validade do link, retencao e (enquanto esperando o cliente) os lembretes. */
+    private void applyDeadline(UUID office, UUID id, RequestStatus status, LocalDate deadline) {
+        ZoneId zone = store.officeZone(office);
+        store.extendLinks(office, id, linkExpiry(deadline, zone, clock.instant()));
+        retentionStore.applyRetention(office, id);
+        if (status == RequestStatus.ABERTA || status == RequestStatus.PARCIAL) {
+            List<ReminderPlanner.Step> steps = reminderStore.remindersOf(office, id).stream()
+                    .map(r -> new ReminderPlanner.Step(r.referencia(), r.dias(), r.alertaContador())).toList();
+            ReminderStore.Window window = reminderStore.officeWindow(office);
+            reminderStore.replanDeadlineReminders(office, id, ReminderPlanner.planDeadlineSteps(steps, clock.instant(), zone,
+                    deadline, calendar, window.start(), window.end()));
+        }
+    }
+
+    /** Depois que a retencao apaga os arquivos, nao ha o que retomar: o cliente nao conseguiria enviar de novo. */
+    private void requireFilesKept(UUID office, UUID id) {
+        if (retentionStore.lifecycle(office, id).arquivosApagadosEm() != null) {
+            throw ApiException.conflict("ARQUIVOS_APAGADOS", "Os arquivos desta solicitação já foram apagados pelo prazo de "
+                    + "retenção. Crie uma nova solicitação para este cliente.");
+        }
     }
 
     // ------------------------------------------------------------- arquivos e auditoria de acesso
@@ -419,7 +531,7 @@ class RequestService {
                                 default -> "PRAZO";
                             }, r.days(), r.requiredDone(), r.requiredTotal()))
                     .toList();
-            return new TodayView(new TodayCounts(counts[0], counts[1], counts[2], counts[3]), items,
+            return new TodayView(new TodayCounts(counts[0], counts[1], counts[2], counts[3], counts[4]), items,
                     store.countAll(office));
         }));
     }

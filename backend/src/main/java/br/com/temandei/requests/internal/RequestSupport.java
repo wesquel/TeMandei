@@ -88,7 +88,7 @@ class RequestSupport {
     /** Recalcula o status da solicitacao a partir dos itens e registra o evento quando ela fica completa. */
     void recompute(UUID office, UUID requestId, String actor, String ip) {
         RequestStore.RequestRow request = store.findRequest(office, requestId).orElseThrow();
-        if (request.status().equals(RequestStatus.CONCLUIDA.name())) {
+        if (StateMachines.closed(RequestStatus.valueOf(request.status()))) {
             return;
         }
         RequestStatus next = StateMachines.derive(itemStates(office, requestId));
@@ -172,11 +172,15 @@ class RequestSupport {
                 .toList();
         Instant now = clock.instant();
         RequestStore.LinkRow link = store.activeLink(office, requestId, now).orElse(null);
-        boolean late = StateMachines.late(RequestStatus.valueOf(request.status()), request.prazo(), today(office));
+        LocalDate today = today(office);
+        boolean late = StateMachines.late(RequestStatus.valueOf(request.status()), request.prazo(), today);
+        boolean stalled = StateMachines.stalled(RequestStatus.valueOf(request.status()), request.prazo(), today,
+                store.stalledDays(office));
         RetentionStore.Lifecycle lifecycle = retention.lifecycle(office, requestId);
-        return new RequestView(request.id(), request.titulo(), request.prazo(), request.status(), late,
+        return new RequestView(request.id(), request.titulo(), request.prazo(), request.status(), late, stalled,
                 request.clienteId(), request.clienteNome(), request.contatoId(), request.contatoNome(),
-                request.criadoEm(), request.completaEm(), link != null, link == null ? null : link.expiraEm(),
+                request.criadoEm(), request.completaEm(), request.encerradaEm(), request.encerradaMotivo(), link != null,
+                link == null ? null : link.expiraEm(),
                 progress(items.stream().filter(RequestStore.ItemRow::solicitado).toList()), itemViews, events,
                 reminders.isPaused(office, requestId),
                 reminders.remindersOf(office, requestId).stream()

@@ -66,6 +66,9 @@ class ProtocolPdf {
             Map.entry("ITEM_REABERTO", "Aceite desfeito"),
             Map.entry("CORRECAO_PEDIDA", "Correção pedida"),
             Map.entry("CONCLUIDA", "Solicitação concluída"),
+            Map.entry("ENCERRADA", "Solicitação encerrada pelo escritório"),
+            Map.entry("REABERTA", "Solicitação reaberta"),
+            Map.entry("PRAZO_ALTERADO", "Prazo alterado"),
             Map.entry("ARQUIVO_BAIXADO", "Arquivo baixado"),
             Map.entry("ARQUIVO_VISUALIZADO", "Arquivo visualizado"),
             Map.entry("ITEM_SOLICITADO", "Opcional solicitado ao cliente"),
@@ -265,6 +268,7 @@ class ProtocolPdf {
             case "PARCIAL" -> "Em andamento";
             case "COMPLETA" -> "Completa, aguardando conferência";
             case "CONCLUIDA" -> "Concluída";
+            case "ENCERRADA" -> "Encerrada sem conclusão";
             default -> status;
         };
     }

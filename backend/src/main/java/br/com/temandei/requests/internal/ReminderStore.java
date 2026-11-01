@@ -182,6 +182,24 @@ class ReminderStore {
                 .param("motivo", reason).param("s", requestId).param("e", office).update();
     }
 
+    /**
+     * Prazo novo (ou solicitacao reaberta): os passos contados a partir do PRAZO voltam a valer com as datas novas, mesmo os que ja
+     * tinham sido enviados ou cancelados. Os contados a partir do INICIO nao mudam. O historico dos envios fica em
+     * {@code notificacao_envio}.
+     */
+    void replanDeadlineReminders(UUID office, UUID requestId, List<ReminderPlanner.Planned> planned) {
+        for (ReminderPlanner.Planned p : planned) {
+            jdbc.sql("""
+                            update lembrete set programado_para = :quando, status = :status, motivo = :motivo, tentativas = 0,
+                                   enviado_em = null, atualizado_em = now()
+                            where solicitacao_id = :s and escritorio_id = :e and ordem = :ordem and referencia = 'PRAZO'""")
+                    .param("quando", OffsetDateTime.ofInstant(p.at(), ZoneOffset.UTC))
+                    .param("status", p.skipReason() == null ? "PENDENTE" : "PULADO")
+                    .param("motivo", p.skipReason(), Types.VARCHAR)
+                    .param("s", requestId).param("e", office).param("ordem", p.ordem()).update();
+        }
+    }
+
     boolean isPaused(UUID office, UUID requestId) {
         return jdbc.sql("select lembretes_pausados from solicitacao where id = :s and escritorio_id = :e")
                 .param("s", requestId).param("e", office).query(Boolean.class).optional().orElse(false);

@@ -365,6 +365,10 @@ class PublicRequestService {
         if (request.status().equals("CONCLUIDA")) {
             throw ApiException.conflict("SOLICITACAO_ENCERRADA", "O escritório já concluiu esta solicitação.");
         }
+        if (request.status().equals("ENCERRADA")) {
+            throw ApiException.conflict("SOLICITACAO_ENCERRADA", "O escritório encerrou esta solicitação. Se ainda quiser "
+                    + "enviar algo, fale com ele.");
+        }
         if (retentionStore.lifecycle(r.office(), r.requestId()).arquivosApagadosEm() != null) {
             throw ApiException.conflict("ARQUIVOS_APAGADOS", "Os arquivos desta solicitação já foram apagados pelo prazo de "
                     + "retenção. Peça um novo pedido ao escritório.");

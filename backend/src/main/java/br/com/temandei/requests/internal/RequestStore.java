@@ -20,7 +20,8 @@ import org.springframework.stereotype.Repository;
 class RequestStore {
 
     record RequestRow(UUID id, UUID clienteId, UUID contatoId, UUID modeloId, String titulo, String clienteNome,
-                      String contatoNome, LocalDate prazo, String status, Instant criadoEm, Instant completaEm) {
+                      String contatoNome, LocalDate prazo, String status, Instant criadoEm, Instant completaEm,
+                      Instant encerradaEm, String encerradaMotivo) {
     }
 
     record ItemRow(UUID id, int ordem, String titulo, String instrucao, String porQue, String exemplo,
@@ -37,7 +38,7 @@ class RequestStore {
     }
 
     record SummaryRow(UUID id, String titulo, String clienteNome, LocalDate prazo, String status, boolean atrasada,
-                      int obrigatoriosConcluidos, int obrigatoriosTotal, Instant criadoEm) {
+                      boolean parada, int obrigatoriosConcluidos, int obrigatoriosTotal, Instant criadoEm) {
     }
 
     /** Filtros da lista; {@code today} e o dia no fuso do escritorio (define "atrasada" e "vence hoje"). */
@@ -55,7 +56,8 @@ class RequestStore {
             rs.getObject("id", UUID.class), rs.getObject("cliente_id", UUID.class), rs.getObject("contato_id", UUID.class),
             rs.getObject("modelo_id", UUID.class), rs.getString("titulo"), rs.getString("cliente_nome"),
             rs.getString("contato_nome"), rs.getObject("prazo", LocalDate.class), rs.getString("status"),
-            instant(rs.getObject("criado_em", OffsetDateTime.class)), instant(rs.getObject("completa_em", OffsetDateTime.class)));
+            instant(rs.getObject("criado_em", OffsetDateTime.class)), instant(rs.getObject("completa_em", OffsetDateTime.class)),
+            instant(rs.getObject("encerrada_em", OffsetDateTime.class)), rs.getString("encerrada_motivo"));
 
     private static final RowMapper<ItemRow> ITEM = (rs, n) -> new ItemRow(
             rs.getObject("id", UUID.class), rs.getInt("ordem"), rs.getString("titulo"), rs.getString("instrucao"),
@@ -78,9 +80,14 @@ class RequestStore {
             rs.getObject("solicitacao_id", UUID.class), rs.getObject("expira_em", OffsetDateTime.class).toInstant(),
             instant(rs.getObject("revogado_em", OffsetDateTime.class)));
 
+    /** Dias de atraso a partir dos quais uma solicitacao deixa de ser "atrasada" e vira "parada" (configuracao do escritorio). */
+    private static final String STALL_DAYS = "(select e.dias_parada from escritorio e where e.id = s.escritorio_id)";
+
     private static final String SUMMARY_SELECT = """
             select s.id, s.titulo, s.cliente_nome, s.prazo, s.status, s.criado_em,
                    (s.status in ('ABERTA', 'PARCIAL') and s.prazo < :hoje) as atrasada,
+                   (s.status in ('ABERTA', 'PARCIAL') and s.prazo <= :hoje - (select e.dias_parada from escritorio e
+                      where e.id = s.escritorio_id)) as parada,
                    (select count(*) from solicitacao_item i where i.solicitacao_id = s.id and i.obrigatorio
                       and i.status in ('ENVIADO', 'ACEITO', 'NAO_SE_APLICA')) as obrigatorios_concluidos,
                    (select count(*) from solicitacao_item i where i.solicitacao_id = s.id and i.obrigatorio) as obrigatorios_total
@@ -205,7 +212,8 @@ class RequestStore {
                 .params(filterParams(office, filter)).param("lim", limit).param("off", offset)
                 .query((rs, n) -> new SummaryRow(rs.getObject("id", UUID.class), rs.getString("titulo"),
                         rs.getString("cliente_nome"), rs.getObject("prazo", LocalDate.class), rs.getString("status"),
-                        rs.getBoolean("atrasada"), rs.getInt("obrigatorios_concluidos"), rs.getInt("obrigatorios_total"),
+                        rs.getBoolean("atrasada"), rs.getBoolean("parada"), rs.getInt("obrigatorios_concluidos"),
+                        rs.getInt("obrigatorios_total"),
                         instant(rs.getObject("criado_em", OffsetDateTime.class))))
                 .list();
     }
@@ -228,7 +236,10 @@ class RequestStore {
         }
         if (f.situation() != null) {
             sql.append(switch (f.situation()) {
-                case "ATRASADAS" -> " and s.status in ('ABERTA', 'PARCIAL') and s.prazo < :hoje";
+                // atrasada recente; a que passou de dias_parada dias aparece so em "Paradas"
+                case "ATRASADAS" -> " and s.status in ('ABERTA', 'PARCIAL') and s.prazo < :hoje and s.prazo > :hoje - " + STALL_DAYS;
+                case "PARADAS" -> " and s.status in ('ABERTA', 'PARCIAL') and s.prazo <= :hoje - " + STALL_DAYS;
+                case "ENCERRADAS" -> " and s.status = 'ENCERRADA'";
                 case "VENCEM_HOJE" -> " and s.status in ('ABERTA', 'PARCIAL') and s.prazo = :hoje";
                 case "PARA_REVISAR" -> " and s.status = 'COMPLETA'";
                 case "EM_ANDAMENTO" -> " and s.status in ('ABERTA', 'PARCIAL')";
@@ -273,27 +284,38 @@ class RequestStore {
                 .query(Long.class).single();
     }
 
-    /** Contagens do painel "Hoje": vencem hoje, atrasadas, para revisar e em andamento. */
+    /**
+     * Contagens do painel "Hoje": vencem hoje, atrasadas (recentes), para revisar, em andamento e paradas. Uma parada (atrasada ha
+     * {@code dias_parada} dias ou mais) conta so em "paradas" e em "em andamento".
+     */
     int[] todayCounts(UUID office, LocalDate today) {
         return jdbc.sql("""
-                        select count(*) filter (where status in ('ABERTA', 'PARCIAL') and prazo = :hoje),
-                               count(*) filter (where status in ('ABERTA', 'PARCIAL') and prazo < :hoje),
-                               count(*) filter (where status = 'COMPLETA'),
-                               count(*) filter (where status in ('ABERTA', 'PARCIAL'))
-                        from solicitacao where escritorio_id = :e""")
+                        select count(*) filter (where s.status in ('ABERTA', 'PARCIAL') and s.prazo = :hoje),
+                               count(*) filter (where s.status in ('ABERTA', 'PARCIAL') and s.prazo < :hoje
+                                                  and s.prazo > :hoje - e.dias_parada),
+                               count(*) filter (where s.status = 'COMPLETA'),
+                               count(*) filter (where s.status in ('ABERTA', 'PARCIAL')),
+                               count(*) filter (where s.status in ('ABERTA', 'PARCIAL') and s.prazo <= :hoje - e.dias_parada)
+                        from solicitacao s join escritorio e on e.id = s.escritorio_id where s.escritorio_id = :e""")
                 .param("e", office).param("hoje", today)
-                .query((rs, n) -> new int[] {rs.getInt(1), rs.getInt(2), rs.getInt(3), rs.getInt(4)}).single();
+                .query((rs, n) -> new int[] {rs.getInt(1), rs.getInt(2), rs.getInt(3), rs.getInt(4), rs.getInt(5)}).single();
+    }
+
+    int stalledDays(UUID office) {
+        return jdbc.sql("select dias_parada from escritorio where id = :id").param("id", office)
+                .query(Integer.class).optional().orElse(30);
     }
 
     /**
      * O que pede acao do escritorio, do mais urgente ao menos: atrasadas (0), completas para revisar (1), vencem hoje (2)
-     * e vencem em ate 3 dias (3).
+     * e vencem em ate 3 dias (3). As paradas (atrasadas ha {@code dias_parada} dias ou mais) e as encerradas ficam de fora.
      */
     List<TodayRow> needsAttention(UUID office, LocalDate today, int limit) {
         return jdbc.sql("""
                         select * from (
                           select s.id, s.titulo, s.cliente_nome, s.prazo, s.status, (s.prazo - :hoje) as dias,
-                                 case when s.status in ('ABERTA', 'PARCIAL') and s.prazo < :hoje then 0
+                                 case when s.status in ('ABERTA', 'PARCIAL') and s.prazo <= :hoje - e.dias_parada then 4
+                                      when s.status in ('ABERTA', 'PARCIAL') and s.prazo < :hoje then 0
                                       when s.status = 'COMPLETA' then 1
                                       when s.status in ('ABERTA', 'PARCIAL') and s.prazo = :hoje then 2
                                       when s.status in ('ABERTA', 'PARCIAL') and s.prazo <= :hoje + 3 then 3
@@ -301,7 +323,8 @@ class RequestStore {
                                  (select count(*) from solicitacao_item i where i.solicitacao_id = s.id and i.obrigatorio
                                     and i.status in ('ENVIADO', 'ACEITO', 'NAO_SE_APLICA')) as feitos,
                                  (select count(*) from solicitacao_item i where i.solicitacao_id = s.id and i.obrigatorio) as total
-                          from solicitacao s where s.escritorio_id = :e and s.status <> 'CONCLUIDA') x
+                          from solicitacao s join escritorio e on e.id = s.escritorio_id
+                          where s.escritorio_id = :e and s.status not in ('CONCLUIDA', 'ENCERRADA')) x
                         where urgencia < 4 order by urgencia, prazo, titulo limit :lim""")
                 .param("e", office).param("hoje", today).param("lim", limit)
                 .query((rs, n) -> new TodayRow(rs.getObject("id", UUID.class), rs.getString("titulo"),
@@ -325,6 +348,33 @@ class RequestStore {
                         update solicitacao set status = 'CONCLUIDA', concluida_em = :agora, atualizado_em = now()
                         where id = :id and escritorio_id = :e""")
                 .param("agora", OffsetDateTime.ofInstant(now, ZoneOffset.UTC)).param("id", id).param("e", office).update();
+    }
+
+    /** O escritorio desiste de cobrar: estado final reversivel, com o motivo. A retencao passa a contar daqui. */
+    void closeRequest(UUID office, UUID id, Instant now, String reason) {
+        jdbc.sql("""
+                        update solicitacao set status = 'ENCERRADA', encerrada_em = :agora, encerrada_motivo = :motivo,
+                               atualizado_em = now()
+                        where id = :id and escritorio_id = :e""")
+                .param("agora", OffsetDateTime.ofInstant(now, ZoneOffset.UTC)).param("motivo", reason)
+                .param("id", id).param("e", office).update();
+    }
+
+    /** Volta de encerrada para o status que os itens mandam (aberta, parcial ou completa). */
+    void reopenRequest(UUID office, UUID id, String status, Instant completedAt) {
+        jdbc.sql("""
+                        update solicitacao set status = :status, encerrada_em = null, encerrada_motivo = null,
+                               atualizado_em = now(), completa_em = coalesce(:completa, completa_em)
+                        where id = :id and escritorio_id = :e""")
+                .param("status", status)
+                .param("completa", completedAt == null ? null : OffsetDateTime.ofInstant(completedAt, ZoneOffset.UTC),
+                        Types.TIMESTAMP_WITH_TIMEZONE)
+                .param("id", id).param("e", office).update();
+    }
+
+    void updateDeadline(UUID office, UUID id, LocalDate deadline) {
+        jdbc.sql("update solicitacao set prazo = :prazo, atualizado_em = now() where id = :id and escritorio_id = :e")
+                .param("prazo", deadline).param("id", id).param("e", office).update();
     }
 
     Optional<FileRow> findFileInRequest(UUID office, UUID requestId, UUID fileId) {
@@ -525,6 +575,15 @@ class RequestStore {
                         update link_acesso set revogado_em = :agora
                         where solicitacao_id = :s and escritorio_id = :e and revogado_em is null""")
                 .param("agora", OffsetDateTime.ofInstant(now, ZoneOffset.UTC)).param("s", requestId).param("e", office)
+                .update();
+    }
+
+    /** Novo prazo: os links ainda nao revogados passam a valer ate {@code expiresAt} (ate o que ja venceu volta a funcionar). */
+    void extendLinks(UUID office, UUID requestId, Instant expiresAt) {
+        jdbc.sql("""
+                        update link_acesso set expira_em = greatest(expira_em, :expira)
+                        where solicitacao_id = :s and escritorio_id = :e and revogado_em is null""")
+                .param("expira", OffsetDateTime.ofInstant(expiresAt, ZoneOffset.UTC)).param("s", requestId).param("e", office)
                 .update();
     }
 

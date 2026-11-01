@@ -206,6 +206,9 @@ abstract class CrossAccessSuite extends PostgresTestBase {
         list.add(new Probe("GET", "/api/solicitacoes/{id}/wa-link", s + "/wa-link", null));
         list.add(new Probe("POST", "/api/solicitacoes/{id}/aceitar-todos", s + "/aceitar-todos", null));
         list.add(new Probe("POST", "/api/solicitacoes/{id}/concluir", s + "/concluir", null));
+        list.add(new Probe("POST", "/api/solicitacoes/{id}/prazo", s + "/prazo", Map.of("prazo", "2099-01-01")));
+        list.add(new Probe("POST", "/api/solicitacoes/{id}/encerrar", s + "/encerrar", Map.of("motivo", "Sem retorno do cliente")));
+        list.add(new Probe("POST", "/api/solicitacoes/{id}/reabrir", s + "/reabrir", null));
         list.add(new Probe("GET", "/api/solicitacoes/{id}/zip", s + "/zip", null));
         list.add(new Probe("GET", "/api/solicitacoes/{id}/protocolo.pdf", s + "/protocolo.pdf", null));
         list.add(new Probe("POST", "/api/solicitacoes/{id}/arquivos/{fileId}/baixar", s + "/arquivos/" + f.fileId() + "/baixar", null));

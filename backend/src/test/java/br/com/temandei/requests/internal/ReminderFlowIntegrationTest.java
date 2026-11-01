@@ -431,6 +431,28 @@ class ReminderFlowIntegrationTest extends PostgresTestBase {
     }
 
     @Test
+    void aStalledRequestIsLeftOutOfTheDailySummaryUntilTheThresholdGrows() {
+        Scenario s = scenario(); // prazo 26/10
+
+        // quarta 04/11: atrasada ha 9 dias, ainda e urgencia
+        at("2026-11-04T12:00:00Z");
+        run(s);
+        assertThat(mailTo(s.office().email()).stream().filter(m -> m.subject().startsWith("Resumo do dia"))).hasSize(1);
+
+        // quarta 09/12: atrasada ha 44 dias (a partir de 30 e "parada"): nao ha mais o que pedir atencao, e o e-mail nao sai
+        at("2026-12-09T12:00:00Z");
+        run(s);
+        assertThat(mailTo(s.office().email()).stream().filter(m -> m.subject().startsWith("Resumo do dia")))
+                .as("a parada sai do resumo").hasSize(1);
+
+        // com o limite em 365 dias a mesma solicitacao volta a ser urgencia
+        execute("update escritorio set dias_parada = 365 where id = ?", s.officeId());
+        at("2026-12-10T12:00:00Z");
+        run(s);
+        assertThat(mailTo(s.office().email()).stream().filter(m -> m.subject().startsWith("Resumo do dia"))).hasSize(2);
+    }
+
+    @Test
     void noSummaryBeforeEightAndNoneWhenThereIsNothingToReport() {
         Scenario s = scenario();
         answer(s, "Regime", "MEI");

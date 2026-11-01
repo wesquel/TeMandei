@@ -112,4 +112,34 @@ class StateMachinesTest {
         assertThat(StateMachines.late(RequestStatus.COMPLETA, today.minusDays(5), today)).isFalse();
         assertThat(StateMachines.late(RequestStatus.CONCLUIDA, today.minusDays(5), today)).isFalse();
     }
+
+    @Test
+    void stalledIsLateForAtLeastTheConfiguredNumberOfDaysAndNothingElse() {
+        LocalDate today = LocalDate.of(2026, 10, 31);
+
+        assertThat(StateMachines.stalled(RequestStatus.ABERTA, today.minusDays(30), today, 30)).as("no dia exato").isTrue();
+        assertThat(StateMachines.stalled(RequestStatus.PARCIAL, today.minusDays(100), today, 30)).isTrue();
+        assertThat(StateMachines.stalled(RequestStatus.ABERTA, today.minusDays(29), today, 30)).as("um dia antes").isFalse();
+        assertThat(StateMachines.stalled(RequestStatus.ABERTA, today.minusDays(7), today, 7)).as("o minimo permitido").isTrue();
+        assertThat(StateMachines.stalled(RequestStatus.ABERTA, today, today, 7)).isFalse();
+        assertThat(StateMachines.stalled(RequestStatus.COMPLETA, today.minusDays(100), today, 30)).as("completa espera revisao").isFalse();
+        assertThat(StateMachines.stalled(RequestStatus.CONCLUIDA, today.minusDays(100), today, 30)).isFalse();
+        assertThat(StateMachines.stalled(RequestStatus.ENCERRADA, today.minusDays(100), today, 30)).as("encerrada nao e parada").isFalse();
+    }
+
+    @Test
+    void closedMeansConcludedOrClosedWithoutConclusionAndNeverLate() {
+        LocalDate today = LocalDate.of(2026, 10, 31);
+
+        assertThat(StateMachines.closed(RequestStatus.CONCLUIDA)).isTrue();
+        assertThat(StateMachines.closed(RequestStatus.ENCERRADA)).isTrue();
+        assertThat(List.of(RequestStatus.ABERTA, RequestStatus.PARCIAL, RequestStatus.COMPLETA))
+                .noneMatch(StateMachines::closed);
+        assertThat(StateMachines.late(RequestStatus.ENCERRADA, today.minusDays(5), today)).isFalse();
+        // o status nunca e calculado para encerrada: so o escritorio encerra
+        for (ItemStatus any : ItemStatus.values()) {
+            assertThat(StateMachines.derive(List.of(item(any, true)))).isNotEqualTo(RequestStatus.ENCERRADA);
+        }
+        assertThat(StateMachines.canConclude(RequestStatus.ENCERRADA, List.of(item(ItemStatus.ACEITO, true)))).isFalse();
+    }
 }

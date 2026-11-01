@@ -57,7 +57,7 @@ class OfficeSettingsController {
     private static final int LOGO_MAX_BYTES = 512 * 1024;
 
     record SettingsView(String nome, String fuso, int diasRetencao, int lembreteInicio, int lembreteFim, String remetenteNome,
-                        String responderPara, boolean temLogo, Instant canceladoEm, Instant exclusaoEm) {
+                        String responderPara, boolean temLogo, Instant canceladoEm, Instant exclusaoEm, int diasParada) {
     }
 
     record SettingsInput(
@@ -70,7 +70,10 @@ class OfficeSettingsController {
             @NotNull(message = "Informe a hora final dos lembretes.") @Min(value = 1, message = "Hora inválida.")
             @Max(value = 23, message = "Hora inválida.") Integer lembreteFim,
             @Size(max = 80, message = "O nome do remetente é longo demais.") String remetenteNome,
-            @Email(message = "Informe um e-mail válido.") @Size(max = 200, message = "O e-mail é longo demais.") String responderPara) {
+            @Email(message = "Informe um e-mail válido.") @Size(max = 200, message = "O e-mail é longo demais.") String responderPara,
+            /** Atraso (em dias) a partir do qual a solicitacao vira "parada"; nulo mantem o valor atual. */
+            @Min(value = 7, message = "O mínimo é de 7 dias.") @Max(value = 365, message = "O máximo é de 365 dias.")
+            Integer diasParada) {
     }
 
     record CancelInput(@NotBlank(message = "Informe a sua senha para confirmar.") String senha) {
@@ -110,12 +113,14 @@ class OfficeSettingsController {
         SettingsView after = inOffice(user, () -> tx.execute(status -> {
             jdbc.sql("""
                             update escritorio set nome = :nome, fuso = :fuso, dias_retencao = :dias, lembrete_inicio = :inicio,
-                                                  lembrete_fim = :fim, remetente_nome = :remetente, responder_para = :responder
+                                                  lembrete_fim = :fim, remetente_nome = :remetente, responder_para = :responder,
+                                                  dias_parada = coalesce(:parada, dias_parada)
                             where id = :id""")
                     .param("nome", input.nome().trim()).param("fuso", zone.getId()).param("dias", input.diasRetencao())
                     .param("inicio", input.lembreteInicio().shortValue()).param("fim", input.lembreteFim().shortValue())
                     .param("remetente", blankToNull(input.remetenteNome()), java.sql.Types.VARCHAR)
                     .param("responder", blankToNull(input.responderPara()), java.sql.Types.VARCHAR)
+                    .param("parada", input.diasParada(), java.sql.Types.INTEGER)
                     .param("id", user.escritorioId()).update();
             return load(user.escritorioId());
         }));
@@ -222,13 +227,13 @@ class OfficeSettingsController {
     private SettingsView load(UUID office) {
         return jdbc.sql("""
                         select nome, fuso, dias_retencao, lembrete_inicio, lembrete_fim, remetente_nome, responder_para,
-                               logo_chave is not null as tem_logo, cancelado_em, exclusao_em
+                               logo_chave is not null as tem_logo, cancelado_em, exclusao_em, dias_parada
                         from escritorio where id = :id""")
                 .param("id", office)
                 .query((rs, n) -> new SettingsView(rs.getString("nome"), rs.getString("fuso"), rs.getInt("dias_retencao"),
                         rs.getInt("lembrete_inicio"), rs.getInt("lembrete_fim"), rs.getString("remetente_nome"),
                         rs.getString("responder_para"), rs.getBoolean("tem_logo"), instant(rs.getObject("cancelado_em", OffsetDateTime.class)),
-                        instant(rs.getObject("exclusao_em", OffsetDateTime.class))))
+                        instant(rs.getObject("exclusao_em", OffsetDateTime.class)), rs.getInt("dias_parada")))
                 .single();
     }
 

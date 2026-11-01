@@ -43,6 +43,20 @@ final class ReminderPlanner {
 
     static List<Planned> plan(List<Step> steps, Instant now, ZoneId zone, LocalDate deadline, BusinessCalendar calendar,
                               int windowStart, int windowEnd) {
+        return plan(steps, now, zone, deadline, calendar, windowStart, windowEnd, false);
+    }
+
+    /**
+     * Refaz so os passos contados a partir do PRAZO, depois de mudar o prazo ou reabrir. A {@code ordem} continua a do modelo (a
+     * posicao na lista inteira), e os passos do INICIO ficam de fora, inclusive da regra de um lembrete por dia.
+     */
+    static List<Planned> planDeadlineSteps(List<Step> steps, Instant now, ZoneId zone, LocalDate deadline,
+                                           BusinessCalendar calendar, int windowStart, int windowEnd) {
+        return plan(steps, now, zone, deadline, calendar, windowStart, windowEnd, true);
+    }
+
+    private static List<Planned> plan(List<Step> steps, Instant now, ZoneId zone, LocalDate deadline, BusinessCalendar calendar,
+                                      int windowStart, int windowEnd, boolean deadlineOnly) {
         int sendHour = sendHour(windowStart, windowEnd);
         ZonedDateTime local = now.atZone(zone);
         LocalDate today = local.toLocalDate();
@@ -51,6 +65,9 @@ final class ReminderPlanner {
         int order = 0;
         for (Step step : steps) {
             order++;
+            if (deadlineOnly && !step.ref().equals("PRAZO")) {
+                continue;
+            }
             boolean initial = step.ref().equals("INICIO") && step.dias() == 0;
             LocalDate base = step.ref().equals("INICIO") ? today.plusDays(step.dias()) : deadline.plusDays(step.dias());
             boolean beforeDeadline = step.ref().equals("PRAZO") && step.dias() < 0;
