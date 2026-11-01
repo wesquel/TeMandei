@@ -98,7 +98,7 @@ export class Sheet {
         add(item.obrigatorio ? 'Obrigatórios' : 'Opcionais', {
           ...base,
           title: item.titulo,
-          sub: itemSub(item),
+          sub: itemSub(item, session.readonly()),
           icon: itemIcon(item),
           tone: itemTone(item),
         });

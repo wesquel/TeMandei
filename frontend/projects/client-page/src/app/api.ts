@@ -39,7 +39,8 @@ export interface PublicRequest {
   escritorioTemLogo: boolean;
   titulo: string;
   prazo: string;
-  status: 'ABERTA' | 'PARCIAL' | 'COMPLETA' | 'CONCLUIDA';
+  /** Encerrada: o escritório desistiu de cobrar; a pessoa só vê o resumo e não envia mais nada. */
+  status: 'ABERTA' | 'PARCIAL' | 'COMPLETA' | 'CONCLUIDA' | 'ENCERRADA';
   clienteNome: string;
   contatoNome: string;
   progresso: { obrigatoriosConcluidos: number; obrigatoriosTotal: number; itensConcluidos: number; itensTotal: number };

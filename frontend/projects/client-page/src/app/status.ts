@@ -47,8 +47,8 @@ export function itemIcon(item: PublicItem): string {
   }
 }
 
-/** Estado do item em palavras de gente. */
-export function itemSub(item: PublicItem): string {
+/** Estado do item em palavras de gente. Com o pedido fechado (concluido ou encerrado) nao se convida a enviar: so se diz o que ficou. */
+export function itemSub(item: PublicItem, closed = false): string {
   switch (item.status) {
     case 'ENVIADO':
       return item.arquivos.length > 0
@@ -57,11 +57,11 @@ export function itemSub(item: PublicItem): string {
     case 'ACEITO':
       return 'Aceito pelo escritório';
     case 'CORRECAO_PEDIDA':
-      return 'Precisa de correção';
+      return closed ? 'Correção não enviada' : 'Precisa de correção';
     case 'NAO_SE_APLICA':
       return 'Não se aplica';
     default:
-      return HINT[item.tipo] ?? 'Responder';
+      return closed ? 'Não enviado' : (HINT[item.tipo] ?? 'Responder');
   }
 }
 

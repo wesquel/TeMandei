@@ -38,9 +38,10 @@ interface Formulario {
   lembreteFim: number;
   remetenteNome: string;
   responderPara: string;
+  diasParada: number;
 }
 
-type Cartao = 'escritorio' | 'emails' | 'arquivos';
+type Cartao = 'escritorio' | 'emails' | 'arquivos' | 'atrasos';
 
 /**
  * Configurações do escritório, em cartões: cada tema tem o próprio Salvar (só ativo quando algo mudou). O logo grava na hora
@@ -119,6 +120,16 @@ type Cartao = 'escritorio' | 'emails' | 'arquivos';
                 <summary>{{ 'comum.saibaMais' | transloco }}</summary>
                 <p class="text-sm text-muted">{{ 'config.retencaoDica' | transloco }}</p>
               </details>
+            </app-section-card>
+
+            <app-section-card cartao="atrasos" [title]="'config.atrasos' | transloco" [description]="'config.atrasosDica' | transloco"
+                              [editavel]="admin()" [dirty]="sujo('atrasos')" [saving]="ocupado()" (save)="salvar('atrasos')">
+              <div class="an-field">
+                <label class="an-field-label" for="cfg-parada">{{ 'config.diasParada' | transloco }}</label>
+                <input id="cfg-parada" class="an-input" type="number" min="7" max="365" [disabled]="!admin()" [value]="form().diasParada"
+                       (input)="mudar('diasParada', +$any($event.target).value)" />
+                <span class="an-field-hint">{{ 'config.diasParadaDica' | transloco }}</span>
+              </div>
             </app-section-card>
           </div>
           <div class="cards-col">
@@ -238,6 +249,7 @@ export class SettingsPage implements OnInit, TemAlteracoes {
     lembreteFim: 20,
     remetenteNome: '',
     responderPara: '',
+    diasParada: 30,
   });
   /** O usuário escolheu "Outro" na retenção (ou o valor gravado não é um dos prontos). */
   private readonly outroEscolhido = signal(false);
@@ -266,7 +278,7 @@ export class SettingsPage implements OnInit, TemAlteracoes {
   }
 
   temAlteracoes(): boolean {
-    return this.sujo('escritorio') || this.sujo('emails') || this.sujo('arquivos');
+    return this.sujo('escritorio') || this.sujo('emails') || this.sujo('arquivos') || this.sujo('atrasos');
   }
 
   protected mudar<K extends keyof Formulario>(campo: K, valor: Formulario[K]): void {
@@ -298,6 +310,8 @@ export class SettingsPage implements OnInit, TemAlteracoes {
           || f.responderPara !== (c.responderPara ?? '');
       case 'arquivos':
         return f.diasRetencao !== c.diasRetencao;
+      case 'atrasos':
+        return f.diasParada !== c.diasParada;
     }
   }
 
@@ -312,6 +326,10 @@ export class SettingsPage implements OnInit, TemAlteracoes {
       this.erro.set(this.i18n.translate('config.erroJanela'));
       return;
     }
+    if (cartao === 'atrasos' && !(Number.isInteger(f.diasParada) && f.diasParada >= 7 && f.diasParada <= 365)) {
+      this.erro.set(this.i18n.translate('config.erroParada'));
+      return;
+    }
     const base = {
       nome: c.nome,
       fuso: c.fuso,
@@ -320,6 +338,7 @@ export class SettingsPage implements OnInit, TemAlteracoes {
       lembreteFim: c.lembreteFim,
       remetenteNome: c.remetenteNome,
       responderPara: c.responderPara,
+      diasParada: c.diasParada,
     };
     if (cartao === 'escritorio') {
       Object.assign(base, { nome: f.nome.trim(), fuso: f.fuso });
@@ -330,6 +349,8 @@ export class SettingsPage implements OnInit, TemAlteracoes {
         remetenteNome: f.remetenteNome.trim() || null,
         responderPara: f.responderPara.trim() || null,
       });
+    } else if (cartao === 'atrasos') {
+      Object.assign(base, { diasParada: f.diasParada });
     } else {
       Object.assign(base, { diasRetencao: f.diasRetencao });
     }
@@ -350,6 +371,7 @@ export class SettingsPage implements OnInit, TemAlteracoes {
             }
           : {}),
         ...(cartao === 'arquivos' ? { diasRetencao: gravada.diasRetencao } : {}),
+        ...(cartao === 'atrasos' ? { diasParada: gravada.diasParada } : {}),
       });
       this.outroEscolhido.set(false);
       this.sucesso.set(this.i18n.translate('config.salvo'));
@@ -413,6 +435,7 @@ export class SettingsPage implements OnInit, TemAlteracoes {
       lembreteFim: config.lembreteFim,
       remetenteNome: config.remetenteNome ?? '',
       responderPara: config.responderPara ?? '',
+      diasParada: config.diasParada,
     });
     this.outroEscolhido.set(false);
   }

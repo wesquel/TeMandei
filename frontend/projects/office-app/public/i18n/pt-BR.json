@@ -591,14 +591,18 @@
       "PARCIAL": "Em andamento",
       "COMPLETA": "Completa",
       "CONCLUIDA": "Concluída",
-      "ATRASADA": "Atrasada"
+      "ATRASADA": "Atrasada",
+      "PARADA": "Parada",
+      "ENCERRADA": "Encerrada"
     },
     "filtros": {
       "TODAS": "Todas",
       "ATRASADAS": "Atrasadas",
       "VENCEM_HOJE": "Vencem hoje",
       "PARA_REVISAR": "Para revisar",
-      "EM_ANDAMENTO": "Em andamento"
+      "EM_ANDAMENTO": "Em andamento",
+      "PARADAS": "Paradas",
+      "ENCERRADAS": "Encerradas"
     },
     "buscar": "Buscar",
     "buscarDica": "Cliente ou título"
@@ -697,7 +701,10 @@
       "ZIP_BAIXADO": "ZIP dos arquivos baixado",
       "PROTOCOLO_BAIXADO": "Protocolo em PDF baixado",
       "AVISO_RETENCAO_ENVIADO": "Aviso de exclusão dos arquivos enviado",
-      "ARQUIVOS_APAGADOS": "Arquivos apagados pela retenção"
+      "ARQUIVOS_APAGADOS": "Arquivos apagados pela retenção",
+      "PRAZO_ALTERADO": "Prazo alterado",
+      "ENCERRADA": "Solicitação encerrada sem conclusão",
+      "REABERTA": "Solicitação reaberta"
     },
     "andamento": "Andamento",
     "itensTotal": "{{feitos}} de {{total}} itens no total (obrigatórios e opcionais).",
@@ -813,7 +820,8 @@
         "LIMITE_SEMANAL": "limite semanal de e-mails para este contato",
         "FORA_DA_JANELA": "fora do horário; sai no próximo dia útil, às 9h",
         "ERRO_ENVIO": "erro ao enviar o e-mail",
-        "SEM_SOLICITACAO": "solicitação não encontrada"
+        "SEM_SOLICITACAO": "solicitação não encontrada",
+        "ENCERRADA": "a solicitação foi encerrada"
       }
     },
     "mostrarLink": "Ver e copiar o link",
@@ -829,7 +837,34 @@
       "prontos": "{{feitos}} de {{total}} prontos",
       "obrigatoriosDica": "Precisam estar aceitos para concluir a solicitação.",
       "opcionaisDica": "O cliente pode enviar, mas não impedem a conclusão."
-    }
+    },
+    "paradaAviso": "Esta solicitação está atrasada há {{dias}} dias, por isso aparece em “Paradas” e não no topo do painel. Dê um novo prazo se o cliente ainda vai enviar, ou encerre se não vale mais cobrar.",
+    "prazoMudar": "Novo prazo",
+    "prazoTitulo": "Dar um novo prazo",
+    "prazoTexto": "Escolha até quando o cliente pode enviar. Ele continua com o mesmo link.",
+    "prazoNovo": "Novo prazo",
+    "prazoAtalho": "+{{dias}} dias",
+    "prazoMotivo": "Motivo (opcional)",
+    "prazoMotivoDica": "Ex.: o cliente pediu mais tempo",
+    "prazoEfeitos": "O link do cliente volta a valer, os lembretes que contam a partir do prazo recomeçam na nova data e os arquivos passam a ser guardados a partir dela.",
+    "prazoConfirmar": "Salvar prazo",
+    "prazoMudadoMsg": "Prazo atualizado. Os lembretes foram refeitos a partir da nova data.",
+    "encerrar": "Encerrar",
+    "encerrarTitulo": "Encerrar sem concluir",
+    "encerrarAviso": "Use quando não vale mais cobrar este cliente. Os lembretes param, a solicitação sai das atrasadas e do painel, e o cliente passa a ver que ela foi encerrada. O que ele já enviou, o protocolo e o histórico continuam, e você pode reabrir depois.",
+    "encerrarMotivo": "Por que está encerrando?",
+    "encerrarMotivoDica": "Ex.: o cliente mudou de contador",
+    "encerrarConfirmar": "Encerrar solicitação",
+    "encerradaMsg": "Solicitação encerrada. Ela continua na lista, no filtro “Encerradas”.",
+    "encerradaTitulo": "Solicitação encerrada. ",
+    "encerradaTexto": "Encerrada em {{data}}. Motivo: {{motivo}}. O cliente vê que o pedido foi encerrado e não envia mais nada; o que ele já mandou continua aqui.",
+    "reabrir": "Reabrir",
+    "reabrirTitulo": "Reabrir solicitação",
+    "reabrirTexto": "A solicitação volta a ficar em andamento, com o mesmo prazo, e o cliente pode enviar de novo.",
+    "reabrirPrazoPassou": "O prazo desta solicitação já passou. Escolha um novo prazo para reabrir.",
+    "reabrirConfirmar": "Reabrir solicitação",
+    "reabertaMsg": "Solicitação reaberta.",
+    "reabertaPrazo": "prazo {{data}}"
   },
   "hoje": {
     "bomDia": "Bom dia, {{nome}}.",
@@ -853,7 +888,9 @@
     "venceEm1": "Vence em {{dias}} dia · {{feitos}} de {{total}}",
     "venceEmN": "Vence em {{dias}} dias · {{feitos}} de {{total}}",
     "boasVindasTitulo": "Vamos pedir o primeiro documento",
-    "boasVindasTexto": "Em três passos o seu cliente recebe um link e envia tudo pelo celular. O que faltar, o sistema cobra."
+    "boasVindasTexto": "Em três passos o seu cliente recebe um link e envia tudo pelo celular. O que faltar, o sistema cobra.",
+    "paradas": "Paradas",
+    "paradasDica": "Atrasadas há muito tempo. Toque para ver."
   },
   "tema": {
     "claro": "Usar tema claro",
@@ -941,7 +978,12 @@
     "retencaoDias": "{{n}} dias",
     "retencaoOutro": "Outro prazo…",
     "retencaoDicaCurta": "Depois desse prazo os arquivos são apagados; o protocolo e o histórico ficam.",
-    "zonaDePerigo": "Zona de perigo"
+    "zonaDePerigo": "Zona de perigo",
+    "atrasos": "Solicitações atrasadas",
+    "atrasosDica": "Quando uma solicitação atrasada deixa de ser urgência.",
+    "diasParada": "Considerar parada depois de (dias de atraso)",
+    "diasParadaDica": "De 7 a 365 dias. Passado esse atraso, a solicitação sai do topo do painel e do resumo diário e vai para “Paradas”, sem sumir da lista.",
+    "erroParada": "Informe de 7 a 365 dias."
   },
   "assinatura": {
     "titulo": "Assinatura",

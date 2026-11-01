@@ -66,6 +66,14 @@ import { greeting, itemIcon, itemSub, itemTone } from './status';
             O escritório já conferiu tudo. Não precisa fazer mais nada. Obrigado!
           </div>
         </div>
+      } @else if (view.status === 'ENCERRADA') {
+        <div class="done-banner done-banner--info" role="status" data-encerrado>
+          <app-icon name="info" [size]="24" />
+          <div>
+            <strong>Pedido encerrado</strong>
+            {{ view.escritorioNome }} encerrou este pedido e não precisa mais que você envie nada. Se tiver dúvida, fale com o escritório.
+          </div>
+        </div>
       } @else if (session.corrections().length > 0) {
         <div class="done-banner done-banner--fix" role="alert">
           <app-icon name="error" [size]="24" />
@@ -178,6 +186,7 @@ export class Summary {
     const view = this.session.view();
     if (!view) return '';
     if (view.status === 'CONCLUIDA') return 'Pedido concluído';
+    if (view.status === 'ENCERRADA') return 'Pedido encerrado';
     const missing = this.session.pendingRequired();
     const fixes = this.session.corrections().length;
     const fixText = `${fixes} ${plural(fixes, 'correção', 'correções')}`;
@@ -198,6 +207,7 @@ export class Summary {
     if (!view) return '';
     const sent = view.progresso.obrigatoriosConcluidos;
     if (view.status === 'CONCLUIDA') return `${view.escritorioNome} já tem tudo o que precisava de ${view.clienteNome}.`;
+    if (view.status === 'ENCERRADA') return `${view.escritorioNome} encerrou este pedido. O que você já enviou continua com o escritório.`;
     if (this.session.corrections().length > 0 && this.session.pendingRequired() === 0) {
       return `${view.escritorioNome} conferiu o que você mandou e pediu um ajuste. Corrija para o pedido poder ser concluído.`;
     }
@@ -214,7 +224,7 @@ export class Summary {
 
   protected readonly deadline = computed(() => {
     const view = this.session.view();
-    if (!view || !view.prazo || view.status === 'CONCLUIDA' || (this.session.pendingRequired() === 0 && this.session.corrections().length === 0)) {
+    if (!view || !view.prazo || this.session.readonly() || (this.session.pendingRequired() === 0 && this.session.corrections().length === 0)) {
       return null;
     }
     const days = daysUntil(view.prazo);
@@ -238,6 +248,6 @@ export class Summary {
   }
 
   protected sub(item: PublicItem): string {
-    return itemSub(item);
+    return itemSub(item, this.session.readonly());
   }
 }

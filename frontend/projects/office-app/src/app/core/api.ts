@@ -395,7 +395,8 @@ export class TeamApi {
 
 // ------------------------------------------------------------ solicitações
 
-export type StatusSolicitacao = 'ABERTA' | 'PARCIAL' | 'COMPLETA' | 'CONCLUIDA';
+/** Encerrada: o escritório desistiu de cobrar sem concluir (dá para reabrir). */
+export type StatusSolicitacao = 'ABERTA' | 'PARCIAL' | 'COMPLETA' | 'CONCLUIDA' | 'ENCERRADA';
 export type StatusItem = 'PENDENTE' | 'ENVIADO' | 'ACEITO' | 'CORRECAO_PEDIDA' | 'NAO_SE_APLICA';
 
 export interface ProgressoSolicitacao {
@@ -412,6 +413,8 @@ export interface ResumoSolicitacao {
   prazo: string;
   status: StatusSolicitacao;
   atrasada: boolean;
+  /** Atrasada há dias_parada dias ou mais: continua atrasada, mas vai para o grupo "Paradas". */
+  parada: boolean;
   obrigatoriosConcluidos: number;
   obrigatoriosTotal: number;
   criadoEm: string;
@@ -470,12 +473,16 @@ export interface Solicitacao {
   prazo: string;
   status: StatusSolicitacao;
   atrasada: boolean;
+  parada: boolean;
   clienteId: string;
   clienteNome: string;
   contatoId: string;
   contatoNome: string;
   criadoEm: string;
   completaEm: string | null;
+  /** Quando e por que o escritório encerrou sem concluir (nulos se não está encerrada). */
+  encerradaEm: string | null;
+  encerradaMotivo: string | null;
   linkAtivo: boolean;
   linkExpiraEm: string | null;
   progresso: ProgressoSolicitacao;
@@ -616,6 +623,21 @@ export class RequestsApi {
     return call(this.http.post<Solicitacao>(`/api/solicitacoes/${id}/concluir`, {}));
   }
 
+  /** Muda o prazo (prorroga ou antecipa); os lembretes do prazo são refeitos e o link volta a valer. */
+  changeDeadline(id: string, prazo: string, motivo: string | null): Promise<Solicitacao> {
+    return call(this.http.post<Solicitacao>(`/api/solicitacoes/${id}/prazo`, { prazo, motivo }));
+  }
+
+  /** O escritório desiste de cobrar: encerra sem concluir, com motivo. Reversível. */
+  close(id: string, motivo: string): Promise<Solicitacao> {
+    return call(this.http.post<Solicitacao>(`/api/solicitacoes/${id}/encerrar`, { motivo }));
+  }
+
+  /** Desfaz o encerramento; se o prazo já passou, é preciso informar um novo. */
+  reopen(id: string, prazo: string | null): Promise<Solicitacao> {
+    return call(this.http.post<Solicitacao>(`/api/solicitacoes/${id}/reabrir`, prazo ? { prazo } : {}));
+  }
+
   /** Link de download de 2 minutos; cada chamada fica registrada na trilha. */
   downloadLink(id: string, fileId: string): Promise<{ url: string; expiraEm: string; nome: string }> {
     return call(this.http.post<{ url: string; expiraEm: string; nome: string }>(`/api/solicitacoes/${id}/arquivos/${fileId}/baixar`, {}));
@@ -653,7 +675,8 @@ export interface ItemHoje {
 }
 
 export interface Hoje {
-  contagem: { venceHoje: number; atrasadas: number; paraRevisar: number; emAndamento: number };
+  /** `atrasadas` só tem as recentes; as que passaram de `diasParada` dias estão em `paradas`. */
+  contagem: { venceHoje: number; atrasadas: number; paraRevisar: number; emAndamento: number; paradas: number };
   precisaDeVoce: ItemHoje[];
   totalSolicitacoes: number;
 }
@@ -788,6 +811,8 @@ export interface ConfiguracoesEscritorio {
   temLogo: boolean;
   canceladoEm: string | null;
   exclusaoEm: string | null;
+  /** Atraso (em dias) a partir do qual uma solicitação vira "parada". */
+  diasParada: number;
 }
 
 export interface ConfiguracoesEntrada {
@@ -798,6 +823,7 @@ export interface ConfiguracoesEntrada {
   lembreteFim: number;
   remetenteNome: string | null;
   responderPara: string | null;
+  diasParada?: number;
 }
 
 @Injectable({ providedIn: 'root' })

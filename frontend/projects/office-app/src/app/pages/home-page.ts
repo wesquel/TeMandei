@@ -83,6 +83,16 @@ import { OnboardingSteps } from '../shared/onboarding-steps';
               </span>
               <span class="an-stat-value">{{ contagem().emAndamento }}</span>
             </a>
+            @if (contagem().paradas > 0) {
+              <a class="an-card an-stat " routerLink="/solicitacoes" [queryParams]="{ situacao: 'PARADAS' }" data-paradas>
+                <span class="an-stat-top">
+                  <span class="an-stat-label">{{ 'hoje.paradas' | transloco }}</span>
+                  <span class="an-stat-icon"><app-icon name="schedule" [size]="18" /></span>
+                </span>
+                <span class="an-stat-value">{{ contagem().paradas }}</span>
+                <span class="text-sm text-muted">{{ 'hoje.paradasDica' | transloco }}</span>
+              </a>
+            }
           </div>
 
           <div class="an-card an-card-flush">
@@ -149,7 +159,7 @@ export class HomePage implements OnInit {
   protected readonly primeiroNome = computed(() => (this.auth.usuario()?.nome ?? '').split(' ')[0]);
   protected readonly vazio = computed(() => this.totalClientes() === 0 && (this.hoje()?.totalSolicitacoes ?? 0) === 0);
   protected readonly contagem = computed(
-    () => this.hoje()?.contagem ?? { venceHoje: 0, atrasadas: 0, paraRevisar: 0, emAndamento: 0 },
+    () => this.hoje()?.contagem ?? { venceHoje: 0, atrasadas: 0, paraRevisar: 0, emAndamento: 0, paradas: 0 },
   );
   protected readonly pendencias = computed(() => this.hoje()?.precisaDeVoce ?? []);
 

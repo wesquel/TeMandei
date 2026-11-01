@@ -78,7 +78,8 @@ export class Session {
   );
   readonly pendingRequired = computed(() => this.required().filter(needsAction).length);
   readonly pendingOptional = computed(() => this.optional().filter(needsAction).length);
-  readonly readonly = computed(() => this.view()?.status === 'CONCLUIDA');
+  /** Concluída ou encerrada pelo escritório: a pessoa só consulta, não envia mais nada. */
+  readonly readonly = computed(() => this.view()?.status === 'CONCLUIDA' || this.view()?.status === 'ENCERRADA');
 
   /** A fita de etapas. Só muda de tamanho se a solicitação mudar de itens. */
   readonly panels = computed<Panel[]>(() => {
@@ -136,7 +137,7 @@ export class Session {
 
   /** Decide quais explicações a fita terá e em que etapa a pessoa começa. */
   private start(): void {
-    const open = this.view()?.status !== 'CONCLUIDA' && this.corrections().length === 0;
+    const open = !this.readonly() && this.corrections().length === 0;
     this.introRequired.set(open && untouched(this.required()));
     this.introOptional.set(open && untouched(this.optional()));
     const start = this.initialIndex();
@@ -154,7 +155,7 @@ export class Session {
     const panels = this.panels();
     const at = (predicate: (p: Panel) => boolean) => panels.findIndex(predicate);
     const itemAt = (id: string) => at((p) => p.itemId === id);
-    if (this.view()?.status === 'CONCLUIDA') return at((p) => p.kind === 'resumo');
+    if (this.readonly()) return at((p) => p.kind === 'resumo');
     const fix = this.corrections()[0];
     if (fix) return itemAt(fix.id);
     if (this.introRequired()) return 0;

@@ -42,6 +42,28 @@ export function rotuloTipo(arquivo: { nome: string; tipo: string }): string {
   return extensao && extensao.length <= 5 ? extensao : 'ARQ';
 }
 
+export type CategoriaArquivo = 'pdf' | 'imagem' | 'planilha' | 'dados' | 'outro';
+
+const EXTENSOES: Record<string, CategoriaArquivo> = {
+  pdf: 'pdf',
+  jpg: 'imagem', jpeg: 'imagem', png: 'imagem', heic: 'imagem', heif: 'imagem', webp: 'imagem',
+  xlsx: 'planilha', xls: 'planilha', csv: 'planilha', ods: 'planilha',
+  xml: 'dados', ofx: 'dados',
+};
+
+/**
+ * A família do arquivo, para dar cor à etiqueta de tipo: PDF vermelho, imagem azul, planilha verde, XML/OFX âmbar e o resto na cor
+ * padrão. Vale o tipo declarado e, na falta dele, a extensão; a cor sempre vem junto do texto ("PDF", "JPG"), nunca sozinha.
+ */
+export function categoriaArquivo(arquivo: { nome: string; tipo: string }): CategoriaArquivo {
+  if (arquivo.tipo === 'application/pdf') return 'pdf';
+  if (arquivo.tipo.startsWith('image/')) return 'imagem';
+  if (arquivo.tipo === 'text/csv' || arquivo.tipo.includes('spreadsheetml') || arquivo.tipo === 'application/vnd.ms-excel') return 'planilha';
+  if (arquivo.tipo.includes('xml') || arquivo.tipo === 'application/x-ofx') return 'dados';
+  const dot = arquivo.nome.lastIndexOf('.');
+  return (dot > 0 && EXTENSOES[arquivo.nome.slice(dot + 1).toLowerCase()]) || 'outro';
+}
+
 export function formatarTamanho(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;

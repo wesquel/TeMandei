@@ -16,12 +16,17 @@ import {
   Solicitacao,
   SolicitacaoComLink,
 } from '../core/api';
-import { formatarTamanho, nomeCurto, podeVisualizar, rotuloTipo } from '../shared/arquivo';
+import { categoriaArquivo, formatarTamanho, nomeCurto, podeVisualizar, rotuloTipo } from '../shared/arquivo';
 import { Dialog } from '../shared/dialog';
+import { diasEntre } from '../shared/formato';
 import { formatarTelefone } from '../shared/phone';
+import { dataBr, isoDe, prazoPermitido, somarDias } from '../shared/prazo';
 import { classeStatusItem, classeStatusLembrete, classeStatusSolicitacao } from '../shared/status';
 
-type Janela = 'novoLink' | 'revogar' | 'historico' | 'avisar';
+type Janela = 'novoLink' | 'revogar' | 'historico' | 'avisar' | 'prazo' | 'encerrar' | 'reabrir';
+
+/** Quanto o prazo pode avançar a partir de hoje (o servidor também confere). */
+const PRAZO_MAXIMO_DIAS = 365;
 
 /** O arquivo aberto no visualizador: a lista do item (para ir e voltar), qual deles e o link temporário de visualização. */
 interface Visualizacao {
@@ -73,20 +78,30 @@ interface Aviso {
           </div>
           <div class="header-side">
             <span class="badge-list">
-              @if (s.atrasada) {
+              @if (s.parada) {
+                <span class="an-badge an-badge-dotted an-badge-neutral" data-parada>{{ 'solicitacoes.status.PARADA' | transloco }}</span>
+              } @else if (s.atrasada) {
                 <span class="an-badge an-badge-dotted an-badge-danger">{{ 'solicitacoes.status.ATRASADA' | transloco }}</span>
               }
               <span [class]="'an-badge an-badge-dotted ' + classeSolicitacao()">{{ 'solicitacoes.status.' + s.status | transloco }}</span>
             </span>
             <div class="header-actions">
+              @if (!fechada()) {
+                <button class="an-btn an-btn-md an-btn-secondary" type="button" [disabled]="ocupado()" (click)="abrirPrazo()" data-novo-prazo>
+                  <app-icon class="ico-info" name="event" [size]="18" />{{ 'solicitacao.prazoMudar' | transloco }}
+                </button>
+                <button class="an-btn an-btn-md an-btn-secondary" type="button" [disabled]="ocupado()" (click)="abrirEncerrar()" data-encerrar>
+                  <app-icon class="ico-warning" name="archive" [size]="18" />{{ 'solicitacao.encerrar' | transloco }}
+                </button>
+              }
               <a class="an-btn an-btn-md an-btn-secondary" [href]="'/api/solicitacoes/' + s.id + '/zip'" download>
-                <app-icon name="download" [size]="18" />{{ 'solicitacao.baixarZip' | transloco }}
+                <app-icon class="ico-success" name="download" [size]="18" />{{ 'solicitacao.baixarZip' | transloco }}
               </a>
               <a class="an-btn an-btn-md an-btn-secondary" [href]="'/api/solicitacoes/' + s.id + '/protocolo.pdf'" download>
-                <app-icon name="description" [size]="18" />{{ 'solicitacao.protocolo' | transloco }}
+                <app-icon class="ico-danger" name="description" [size]="18" />{{ 'solicitacao.protocolo' | transloco }}
               </a>
               <button class="an-btn an-btn-md an-btn-secondary" type="button" (click)="abrirHistorico()">
-                <app-icon name="history" [size]="18" />{{ 'solicitacao.historico' | transloco }}
+                <app-icon class="ico-primary" name="history" [size]="18" />{{ 'solicitacao.historico' | transloco }}
               </button>
             </div>
           </div>
@@ -102,10 +117,36 @@ interface Aviso {
           </p>
         }
 
-        @if (encerrada()) {
+        @if (s.parada) {
+          <div class="an-alert an-alert-info stack-sm" role="status" data-parada-aviso>
+            <p>{{ 'solicitacao.paradaAviso' | transloco: { dias: diasAtraso() } }}</p>
+            <p class="actions">
+              <button class="an-btn an-btn-sm an-btn-secondary" type="button" [disabled]="ocupado()" (click)="abrirPrazo()">
+                <app-icon class="ico-info" name="event" [size]="15" />{{ 'solicitacao.prazoMudar' | transloco }}
+              </button>
+              <button class="an-btn an-btn-sm an-btn-secondary" type="button" [disabled]="ocupado()" (click)="abrirEncerrar()">
+                <app-icon class="ico-warning" name="archive" [size]="15" />{{ 'solicitacao.encerrar' | transloco }}
+              </button>
+            </p>
+          </div>
+        }
+
+        @if (concluida()) {
           <div class="done-banner done-banner--info" role="status">
             <app-icon name="verified_user" [size]="24" />
             <div><strong>{{ 'solicitacao.concluidaTitulo' | transloco }}</strong>{{ 'solicitacao.concluidaTexto' | transloco }}</div>
+          </div>
+        } @else if (s.status === 'ENCERRADA') {
+          <div class="done-banner done-banner--info" role="status" data-encerrada>
+            <app-icon name="archive" [size]="24" />
+            <div>
+              <strong>{{ 'solicitacao.encerradaTitulo' | transloco }}</strong>{{ 'solicitacao.encerradaTexto' | transloco: { data: (s.encerradaEm | date: 'dd/MM/yyyy'), motivo: s.encerradaMotivo } }}
+              <p class="actions">
+                <button class="an-btn an-btn-sm an-btn-secondary" type="button" [disabled]="ocupado()" (click)="abrirReabrir()" data-reabrir>
+                  <app-icon class="ico-primary" name="undo" [size]="15" />{{ 'solicitacao.reabrir' | transloco }}
+                </button>
+              </p>
+            </div>
           </div>
         }
 
@@ -148,7 +189,7 @@ interface Aviso {
               </div>
               <p class="text-sm text-muted">{{ 'solicitacaoNova.linkAviso' | transloco }}</p>
             }
-            @if (!encerrada()) {
+            @if (!fechada()) {
               <div class="actions">
                 @if (s.linkAtivo && !novoLink()) {
                   <button class="an-btn an-btn-sm an-btn-secondary" type="button" [disabled]="ocupado()" (click)="mostrarLink()">
@@ -197,7 +238,7 @@ interface Aviso {
                 </li>
               }
             </ol>
-            @if (!encerrada()) {
+            @if (!fechada()) {
               <div class="actions">
                 <button class="an-btn an-btn-sm an-btn-secondary" type="button" [disabled]="ocupado()" (click)="pausarLembretes(!s.lembretesPausados)">
                   <app-icon [name]="s.lembretesPausados ? 'play_arrow' : 'pause'" [size]="15" />
@@ -225,7 +266,7 @@ interface Aviso {
                 </p>
               }
             </div>
-            @if (!encerrada()) {
+            @if (!fechada()) {
               <div class="req-items__actions">
                 @if (temEnviados()) {
                   <button class="an-btn an-btn-md an-btn-success" type="button" [disabled]="ocupado()" (click)="aceitarTodos()">
@@ -317,7 +358,7 @@ interface Aviso {
                           <ul class="req-files">
                             @for (arquivo of item.arquivos; track arquivo.id; let a = $index) {
                               <li class="req-file">
-                                <span class="req-file__kind" aria-hidden="true">{{ rotulo(arquivo) }}</span>
+                                <span [class]="'req-file__kind req-file__kind--' + categoria(arquivo)" aria-hidden="true">{{ rotulo(arquivo) }}</span>
                                 <span class="req-file__name" [attr.title]="arquivo.nome">
                                   <strong>{{ curto(arquivo.nome) }}</strong>
                                   <span class="req-file__meta">
@@ -346,7 +387,7 @@ interface Aviso {
                       </div>
                     }
 
-                    @if (!encerrada()) {
+                    @if (!fechada()) {
                       @if (podeDecidir(item)) {
                         <div class="req-item__foot">
                           <span class="req-item__hint">
@@ -418,7 +459,7 @@ interface Aviso {
             }
           </ul>
 
-          @if (!encerrada() && itensDisponiveis().length > 0) {
+          @if (!fechada() && itensDisponiveis().length > 0) {
             <div class="req-available">
               <button type="button" class="req-available__head" [attr.aria-expanded]="disponiveisAbertos()" aria-controls="opcionais-disponiveis"
                       (click)="disponiveisAbertos.set(!disponiveisAbertos())">
@@ -475,6 +516,80 @@ interface Aviso {
                 <button class="an-btn an-btn-md an-btn-secondary" type="button" (click)="dialogo.set(null)">{{ 'comum.cancelar' | transloco }}</button>
                 <button class="an-btn an-btn-md an-btn-danger" type="button" [disabled]="ocupado()" (click)="revogar()">
                   <app-icon name="block" [size]="16" />{{ 'solicitacao.revogarConfirmar' | transloco }}
+                </button>
+              </div>
+            </app-dialog>
+          }
+          @case ('prazo') {
+            <app-dialog [title]="'solicitacao.prazoTitulo' | transloco" (closed)="dialogo.set(null)">
+              <p>{{ 'solicitacao.prazoTexto' | transloco }}</p>
+              <div class="an-field">
+                <label class="an-field-label" for="novo-prazo">{{ 'solicitacao.prazoNovo' | transloco }}</label>
+                <input id="novo-prazo" class="an-input" type="date" [min]="hoje" [max]="prazoMaximo" [value]="novoPrazo()"
+                       (input)="novoPrazo.set($any($event.target).value)" />
+              </div>
+              <p class="actions">
+                @for (dias of atalhosPrazo; track dias) {
+                  <button class="an-btn an-btn-sm an-btn-secondary" type="button" (click)="usarAtalhoPrazo(dias)">
+                    {{ 'solicitacao.prazoAtalho' | transloco: { dias: dias } }}
+                  </button>
+                }
+              </p>
+              <div class="an-field">
+                <label class="an-field-label" for="motivo-prazo">{{ 'solicitacao.prazoMotivo' | transloco }}</label>
+                <input id="motivo-prazo" class="an-input" maxlength="300" [value]="motivoTexto()"
+                       [placeholder]="'solicitacao.prazoMotivoDica' | transloco" (input)="motivoTexto.set($any($event.target).value)" />
+              </div>
+              <p class="text-sm text-muted">{{ 'solicitacao.prazoEfeitos' | transloco }}</p>
+              @if (erroJanela()) {
+                <p class="an-alert an-alert-danger" role="alert">{{ erroJanela() }}</p>
+              }
+              <div dialogActions>
+                <button class="an-btn an-btn-md an-btn-secondary" type="button" (click)="dialogo.set(null)">{{ 'comum.cancelar' | transloco }}</button>
+                <button class="an-btn an-btn-md an-btn-primary" type="button" [disabled]="ocupado() || !prazoValido()" (click)="mudarPrazo()" data-confirmar-prazo>
+                  <app-icon name="event" [size]="16" />{{ 'solicitacao.prazoConfirmar' | transloco }}
+                </button>
+              </div>
+            </app-dialog>
+          }
+          @case ('encerrar') {
+            <app-dialog [title]="'solicitacao.encerrarTitulo' | transloco" (closed)="dialogo.set(null)">
+              <p class="an-alert an-alert-warning" role="alert">{{ 'solicitacao.encerrarAviso' | transloco }}</p>
+              <div class="an-field">
+                <label class="an-field-label" for="motivo-encerrar">{{ 'solicitacao.encerrarMotivo' | transloco }}</label>
+                <input id="motivo-encerrar" class="an-input" maxlength="300" [value]="motivoTexto()"
+                       [placeholder]="'solicitacao.encerrarMotivoDica' | transloco" (input)="motivoTexto.set($any($event.target).value)" />
+              </div>
+              @if (erroJanela()) {
+                <p class="an-alert an-alert-danger" role="alert">{{ erroJanela() }}</p>
+              }
+              <div dialogActions>
+                <button class="an-btn an-btn-md an-btn-secondary" type="button" (click)="dialogo.set(null)">{{ 'comum.cancelar' | transloco }}</button>
+                <button class="an-btn an-btn-md an-btn-danger" type="button" [disabled]="ocupado() || !motivoValido()" (click)="encerrarSolicitacao()" data-confirmar-encerrar>
+                  <app-icon name="archive" [size]="16" />{{ 'solicitacao.encerrarConfirmar' | transloco }}
+                </button>
+              </div>
+            </app-dialog>
+          }
+          @case ('reabrir') {
+            <app-dialog [title]="'solicitacao.reabrirTitulo' | transloco" (closed)="dialogo.set(null)">
+              @if (prazoPassou()) {
+                <p>{{ 'solicitacao.reabrirPrazoPassou' | transloco }}</p>
+                <div class="an-field">
+                  <label class="an-field-label" for="reabrir-prazo">{{ 'solicitacao.prazoNovo' | transloco }}</label>
+                  <input id="reabrir-prazo" class="an-input" type="date" [min]="hoje" [max]="prazoMaximo" [value]="novoPrazo()"
+                         (input)="novoPrazo.set($any($event.target).value)" />
+                </div>
+              } @else {
+                <p>{{ 'solicitacao.reabrirTexto' | transloco }}</p>
+              }
+              @if (erroJanela()) {
+                <p class="an-alert an-alert-danger" role="alert">{{ erroJanela() }}</p>
+              }
+              <div dialogActions>
+                <button class="an-btn an-btn-md an-btn-secondary" type="button" (click)="dialogo.set(null)">{{ 'comum.cancelar' | transloco }}</button>
+                <button class="an-btn an-btn-md an-btn-primary" type="button" [disabled]="ocupado() || (prazoPassou() && !prazoValido())" (click)="reabrirSolicitacao()" data-confirmar-reabrir>
+                  <app-icon name="undo" [size]="16" />{{ 'solicitacao.reabrirConfirmar' | transloco }}
                 </button>
               </div>
             </app-dialog>
@@ -634,7 +749,29 @@ export class RequestDetailPage implements OnInit {
     return p && p.obrigatoriosTotal > 0 ? Math.round((p.obrigatoriosConcluidos / p.obrigatoriosTotal) * 100) : 0;
   });
   protected readonly eventos = computed(() => [...(this.solicitacao()?.eventos ?? [])].reverse());
-  protected readonly encerrada = computed(() => this.solicitacao()?.status === 'CONCLUIDA');
+  protected readonly concluida = computed(() => this.solicitacao()?.status === 'CONCLUIDA');
+  /** Concluída ou encerrada sem conclusão: nada mais se edita (encerrada ainda dá para reabrir). */
+  protected readonly fechada = computed(() => this.concluida() || this.solicitacao()?.status === 'ENCERRADA');
+
+  // --------------------------------------------------------------- novo prazo, encerrar e reabrir
+
+  protected readonly hoje = isoDe(new Date());
+  protected readonly prazoMaximo = somarDias(this.hoje, PRAZO_MAXIMO_DIAS);
+  protected readonly atalhosPrazo = [7, 15, 30];
+  protected readonly novoPrazo = signal('');
+  /** O motivo digitado na janela aberta: opcional ao mudar o prazo, obrigatório ao encerrar. */
+  protected readonly motivoTexto = signal('');
+  protected readonly erroJanela = signal('');
+  protected readonly diasAtraso = computed(() => {
+    const s = this.solicitacao();
+    return s ? Math.max(0, diasEntre(s.prazo, this.hoje)) : 0;
+  });
+  protected readonly prazoPassou = computed(() => {
+    const s = this.solicitacao();
+    return !!s && s.prazo < this.hoje;
+  });
+  protected readonly prazoValido = computed(() => prazoPermitido(this.novoPrazo(), this.hoje, this.prazoMaximo));
+  protected readonly motivoValido = computed(() => this.motivoTexto().trim().length >= 3);
   /** Itens que o cliente recebeu e os opcionais que ainda ficaram de fora do pedido. */
   protected readonly itensPedidos = computed(() => (this.solicitacao()?.itens ?? []).filter((i) => i.solicitado));
   protected readonly itensDisponiveis = computed(() => (this.solicitacao()?.itens ?? []).filter((i) => !i.solicitado));
@@ -762,6 +899,10 @@ export class RequestDetailPage implements OnInit {
     return nomeCurto(nome, max);
   }
 
+  protected categoria(arquivo: ArquivoSolicitacao): string {
+    return categoriaArquivo(arquivo);
+  }
+
   protected rotulo(arquivo: ArquivoSolicitacao): string {
     return rotuloTipo(arquivo);
   }
@@ -851,7 +992,10 @@ export class RequestDetailPage implements OnInit {
         return 'timeline__dot--ok';
       case 'ARQUIVO_ENVIADO':
       case 'RESPOSTA_ENVIADA':
+      case 'PRAZO_ALTERADO':
+      case 'REABERTA':
         return 'timeline__dot--info';
+      case 'ENCERRADA':
       case 'LINK_RENOVADO':
       case 'LINK_REVOGADO':
       case 'EMAIL_DEVOLVIDO':
@@ -869,6 +1013,16 @@ export class RequestDetailPage implements OnInit {
   /** Complemento do evento: o item, o arquivo ou o motivo. */
   protected detalhe(evento: EventoSolicitacao): string {
     const d = evento.detalhes;
+    if (evento.tipo === 'PRAZO_ALTERADO') {
+      const trecho = `${dataBr(String(d['anterior'] ?? ''))} → ${dataBr(String(d['novo'] ?? ''))}`;
+      return typeof d['motivo'] === 'string' && d['motivo'] ? `${trecho} · ${d['motivo']}` : trecho;
+    }
+    if (evento.tipo === 'ENCERRADA') {
+      return typeof d['motivo'] === 'string' ? d['motivo'] : '';
+    }
+    if (evento.tipo === 'REABERTA') {
+      return typeof d['prazo'] === 'string' ? this.i18n.translate('solicitacao.reabertaPrazo', { data: dataBr(d['prazo']) }) : '';
+    }
     const texto = (d['motivo'] && evento.tipo === 'CORRECAO_PEDIDA' ? d['motivo'] : (d['titulo'] ?? d['nome'])) as string | undefined;
     return typeof texto === 'string' ? texto : '';
   }
@@ -930,6 +1084,69 @@ export class RequestDetailPage implements OnInit {
 
   protected concluir(): Promise<void> {
     return this.executar(async () => this.atualizar(await this.api.conclude(this.solicitacao()!.id)));
+  }
+
+  // ------------------------------------------------------- novo prazo, encerrar e reabrir
+
+  protected abrirPrazo(): void {
+    const s = this.solicitacao()!;
+    this.novoPrazo.set(s.prazo >= this.hoje ? s.prazo : somarDias(this.hoje, 7));
+    this.motivoTexto.set('');
+    this.erroJanela.set('');
+    this.dialogo.set('prazo');
+  }
+
+  protected usarAtalhoPrazo(dias: number): void {
+    this.novoPrazo.set(somarDias(this.hoje, dias));
+  }
+
+  protected abrirEncerrar(): void {
+    this.motivoTexto.set('');
+    this.erroJanela.set('');
+    this.dialogo.set('encerrar');
+  }
+
+  protected abrirReabrir(): void {
+    this.novoPrazo.set(this.prazoPassou() ? somarDias(this.hoje, 7) : this.solicitacao()!.prazo);
+    this.erroJanela.set('');
+    this.dialogo.set('reabrir');
+  }
+
+  protected mudarPrazo(): Promise<void> {
+    return this.executarNaJanela(async () => {
+      this.atualizar(await this.api.changeDeadline(this.solicitacao()!.id, this.novoPrazo(), this.motivoTexto().trim() || null));
+      this.sucesso.set(this.i18n.translate('solicitacao.prazoMudadoMsg'));
+    });
+  }
+
+  protected encerrarSolicitacao(): Promise<void> {
+    return this.executarNaJanela(async () => {
+      this.atualizar(await this.api.close(this.solicitacao()!.id, this.motivoTexto().trim()));
+      this.sucesso.set(this.i18n.translate('solicitacao.encerradaMsg'));
+    });
+  }
+
+  protected reabrirSolicitacao(): Promise<void> {
+    return this.executarNaJanela(async () => {
+      this.atualizar(await this.api.reopen(this.solicitacao()!.id, this.prazoPassou() ? this.novoPrazo() : null));
+      this.sucesso.set(this.i18n.translate('solicitacao.reabertaMsg'));
+    });
+  }
+
+  /** Como {@link executar}, mas o erro aparece dentro da janela (que só fecha quando deu certo), para a pessoa corrigir e tentar de novo. */
+  private async executarNaJanela(acao: () => Promise<void>): Promise<void> {
+    this.ocupado.set(true);
+    this.erro.set('');
+    this.sucesso.set('');
+    this.erroJanela.set('');
+    try {
+      await acao();
+      this.dialogo.set(null);
+    } catch (error) {
+      this.erroJanela.set((error as ApiError).detail);
+    } finally {
+      this.ocupado.set(false);
+    }
   }
 
   /** Pede ao cliente um opcional que ficou de fora e oferece avisá-lo (ele só vê o item ao abrir o link de novo). */

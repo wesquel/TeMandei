@@ -193,6 +193,16 @@ a.an-stat:hover { border-color: var(--border-strong); background: var(--surface-
 .req-files { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
 .req-file { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2); }
 .req-file__kind { flex: none; min-width: 46px; padding: 4px 6px; border-radius: var(--radius-xs); background: var(--primary-soft); color: var(--primary-text); font: 600 11px/16px var(--font-sans); letter-spacing: .04em; text-align: center; }
+/* Ícones coloridos dentro de botões: só o desenho muda, o texto segue o padrão. Cores do tema (contraste garantido nos dois modos). */
+.ico-info { color: var(--info); }
+.ico-warning { color: var(--warning); }
+.ico-success { color: var(--success); }
+.ico-danger { color: var(--danger); }
+.ico-primary { color: var(--primary-text); }
+.req-file__kind--pdf { background: var(--danger-soft); color: var(--danger); }
+.req-file__kind--imagem { background: var(--info-soft); color: var(--info); }
+.req-file__kind--planilha { background: var(--success-soft); color: var(--success); }
+.req-file__kind--dados { background: var(--warning-soft); color: var(--warning); }
 .req-file__name { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .req-file__name strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 14px/20px var(--font-sans); }
 .req-file__meta { font-size: 12px; line-height: 16px; color: var(--text-muted); }
@@ -222,7 +232,7 @@ a.an-stat:hover { border-color: var(--border-strong); background: var(--surface-
 .viewer__empty { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); padding: var(--space-8) var(--space-6); text-align: center; color: var(--text-muted); }
 
 /* Cabeçalho da solicitação: título à esquerda e, à direita, o status e o botão do histórico (empilham no celular) */
-@media (min-width: 900px) { .page-header--split { flex-wrap: nowrap; } .page-header--split > .page-header__text { flex: 1; min-width: 0; } .page-header--split > .header-side { flex: none; } }
+@media (min-width: 900px) { .page-header--split { flex-wrap: nowrap; } .page-header--split > .page-header__text { flex: 1; min-width: 0; } .page-header--split > .header-side { flex: none; max-width: 58%; } }
 
 /* Solicitação: itens em acordeão, opcionais ainda não pedidos, aviso ao cliente e escolha dos opcionais ao criar */
 .req-items__toggles { display: flex; gap: var(--space-4); margin-top: var(--space-1); }

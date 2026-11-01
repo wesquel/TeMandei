@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Icon } from '@design/icon';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ApiError } from '../core/api-error';
@@ -92,7 +92,9 @@ import { classeStatusSolicitacao } from '../shared/status';
                     </td>
                     <td>
                       <span class="badge-list">
-                        @if (item.atrasada) {
+                        @if (item.parada) {
+                          <span class="an-badge an-badge-dotted an-badge-neutral" data-parada>{{ 'solicitacoes.status.PARADA' | transloco }}</span>
+                        } @else if (item.atrasada) {
                           <span class="an-badge an-badge-dotted an-badge-danger">{{ 'solicitacoes.status.ATRASADA' | transloco }}</span>
                         }
                         <span [class]="'an-badge an-badge-dotted ' + classe(item)">{{ 'solicitacoes.status.' + item.status | transloco }}</span>
@@ -131,8 +133,9 @@ import { classeStatusSolicitacao } from '../shared/status';
 export class RequestsListPage implements OnInit {
   private readonly api = inject(RequestsApi);
 
-  protected readonly situacoes = ['TODAS', 'ATRASADAS', 'VENCEM_HOJE', 'PARA_REVISAR', 'EM_ANDAMENTO'];
-  protected readonly situacao = signal('TODAS');
+  protected readonly situacoes = ['TODAS', 'ATRASADAS', 'PARADAS', 'VENCEM_HOJE', 'PARA_REVISAR', 'EM_ANDAMENTO', 'ENCERRADAS'];
+  /** Abre já filtrada quando vem de um atalho (por exemplo, o cartão "Paradas" do painel). */
+  protected readonly situacao = signal(RequestsListPage.situacaoInicial(inject(ActivatedRoute)));
   protected readonly busca = signal('');
   protected readonly temFiltro = computed(() => this.situacao() !== 'TODAS' || this.busca() !== '');
   private timer: ReturnType<typeof setTimeout> | undefined;
@@ -148,6 +151,13 @@ export class RequestsListPage implements OnInit {
   ngOnInit(): Promise<void> {
     return this.carregar();
   }
+
+  private static situacaoInicial(route: ActivatedRoute): string {
+    const pedida = route.snapshot.queryParamMap.get('situacao') ?? '';
+    return RequestsListPage.SITUACOES.includes(pedida) ? pedida : 'TODAS';
+  }
+
+  private static readonly SITUACOES = ['ATRASADAS', 'PARADAS', 'VENCEM_HOJE', 'PARA_REVISAR', 'EM_ANDAMENTO', 'ENCERRADAS'];
 
   protected iniciais(nome: string): string {
     return iniciais(nome);

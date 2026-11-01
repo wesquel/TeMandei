@@ -8,7 +8,17 @@
  */
 import { chromium } from 'playwright';
 import AxeBuilder from '@axe-core/playwright';
+import { execFileSync } from 'node:child_process';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import './require-open-signup.mjs';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+/** Comando SQL no Postgres do `make up`: a aplicação não deixa criar solicitação com prazo no passado, então o atraso é fabricado aqui. */
+function sql(statement) {
+  execFileSync('docker', ['compose', 'exec', '-T', 'postgres', 'psql', '-U', 'postgres', '-d', 'temandei', '-v', 'ON_ERROR_STOP=1', '-c', statement],
+    { cwd: ROOT, stdio: 'pipe' });
+}
 
 const BASE = process.env.BASE ?? 'http://localhost:4200';
 const CLIENT_BASE = process.env.CLIENT_BASE ?? 'http://localhost:4201';
@@ -122,6 +132,38 @@ await visit(admin, BASE, `/clientes/${client.body.id}`, 'cliente com contatos (u
 await visit(admin, BASE, '/solicitacoes', 'solicitações', (p) => p.locator('table tbody tr').first().waitFor());
 await visit(admin, BASE, '/solicitacoes/nova', 'nova solicitação', (p) => p.locator('#cliente').waitFor());
 await visit(admin, BASE, `/solicitacoes/${request.body.solicitacao.id}`, 'solicitação aberta', (p) => p.locator('h1').waitFor());
+
+// atrasada há muito tempo: "Paradas" no painel e na lista, o aviso na solicitação e as janelas de novo prazo, encerrar e reabrir
+const requestUrl = `/solicitacoes/${request.body.solicitacao.id}`;
+const auditBoth = async (name) => {
+  for (const theme of ['light', 'dark']) {
+    await setTheme(admin, theme);
+    await audit(admin, name, theme === 'light' ? 'claro' : 'escuro');
+  }
+  await setTheme(admin, 'light');
+};
+const hoje = new Date();
+hoje.setDate(hoje.getDate() - 100); // calendário do computador, como a tela: o current_date do banco é UTC e adianta o dia à noite
+sql(`update solicitacao set prazo = date '${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}-${String(hoje.getDate()).padStart(2, '0')}' where id = '${request.body.solicitacao.id}'`);
+await visit(admin, BASE, '/hoje', 'início com solicitação parada', (p) => p.locator('[data-paradas]').waitFor());
+await visit(admin, BASE, '/solicitacoes?situacao=PARADAS', 'solicitações paradas', (p) => p.locator('table tbody tr [data-parada]').waitFor());
+await visit(admin, BASE, requestUrl, 'solicitação parada (aviso)', (p) => p.locator('[data-parada-aviso]').waitFor());
+await admin.locator('[data-novo-prazo]').click();
+await admin.locator('#novo-prazo').waitFor();
+await auditBoth('janela de novo prazo');
+await admin.keyboard.press('Escape');
+await admin.locator('[data-encerrar]').click();
+await admin.locator('#motivo-encerrar').fill('O cliente mudou de contador');
+await auditBoth('janela de encerrar');
+await admin.locator('[data-confirmar-encerrar]').click();
+await admin.locator('[data-encerrada]').waitFor();
+await auditBoth('solicitação encerrada');
+await admin.locator('[data-reabrir]').click();
+await admin.locator('#reabrir-prazo').waitFor();
+await auditBoth('janela de reabrir');
+await admin.locator('[data-confirmar-reabrir]').click();
+await admin.locator('[data-novo-prazo]').waitFor(); // reaberta: as telas seguintes contam com a solicitação em andamento
+
 await visit(admin, BASE, '/modelos', 'modelos', (p) => p.locator('article').first().waitFor());
 await visit(admin, BASE, '/modelos/novo', 'novo modelo (escolha de começo)', (p) => p.locator('[data-comecar]').waitFor());
 await visit(admin, BASE, `/modelos/${template.body.id}`, 'editor de modelo', async (p) => {
