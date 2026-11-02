@@ -6,7 +6,7 @@
 # um dominio proprio verificado (SPF, DKIM, DMARC) e troque o remetente abaixo.
 spring:
   config:
-    import: "optional:file:./application-secrets.yml"
+    import: "optional:file:./application-secrets.yml,optional:file:./backend/application-secrets.yml"
   mail:
     properties:
       mail.smtp.auth: true

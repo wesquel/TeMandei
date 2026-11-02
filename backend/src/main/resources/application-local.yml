@@ -1,7 +1,8 @@
 # Perfil local (Fase A). Senhas iguais as de .env.example; servem so ao Postgres do docker-compose.
+# O arquivo de segredos e achado a partir da pasta backend/ (make backend, mvn) e a partir da raiz do repositorio (Run do VS Code).
 spring:
   config:
-    import: "optional:file:./application-secrets-asaas.yml"
+    import: "optional:file:./application-secrets-asaas.yml,optional:file:./backend/application-secrets-asaas.yml"
   datasource:
     # A aplicacao usa o papel sem privilegio de dono, para o RLS valer.
     url: jdbc:postgresql://localhost:5432/temandei
