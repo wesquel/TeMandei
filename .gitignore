@@ -16,6 +16,13 @@ frontend/dist/
 frontend/.angular/
 frontend/coverage/
 
+# Terraform (o estado fica no bucket da AWS, nunca aqui; o .terraform.lock.hcl SIM vai para o git)
+infra/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+crash.log
+
 # Dados locais (arquivos enviados, backups, volumes)
 data/
 backups/
