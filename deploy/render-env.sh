@@ -82,6 +82,9 @@ if [[ -n "$chave" ]]; then
   if [[ "$chave" == '$aact_hmlg_'* && "$base" != *sandbox* ]]; then erros+=("TEMANDEI_ASAAS_API_KEY e do sandbox mas TEMANDEI_ASAAS_BASE_URL e de producao"); fi
   if [[ "$chave" != '$aact_'* ]]; then erros+=("TEMANDEI_ASAAS_API_KEY nao comeca com \$aact_"); fi
 fi
+# o segredo do retorno de e-mail vai DENTRO do endereco que se cadastra no SNS (https://sns:SEGREDO@dominio/...): so letras e numeros
+webhook="${TEMANDEI_MAIL_WEBHOOK_SECRET:-}"
+if [[ -n "$webhook" && ! "$webhook" =~ ^[A-Za-z0-9]{24,}$ ]]; then erros+=("TEMANDEI_MAIL_WEBHOOK_SECRET: use so letras e numeros, com 24 ou mais caracteres (ele vai dentro de uma URL)"); fi
 totp="${TEMANDEI_TOTP_ENCRYPTION_KEY:-}"
 if [[ -n "$totp" ]] && [[ "$(printf '%s' "$totp" | base64 -d 2>/dev/null | wc -c)" -ne 32 ]]; then erros+=("TEMANDEI_TOTP_ENCRYPTION_KEY: precisa ser 32 bytes em base64"); fi
 if [[ "${TEMANDEI_SIGNUP_REQUIRE_FOUNDER_CODE:-true}" != "true" && "${TEMANDEI_SIGNUP_REQUIRE_FOUNDER_CODE:-true}" != "false" ]]; then erros+=("TEMANDEI_SIGNUP_REQUIRE_FOUNDER_CODE: use true ou false"); fi

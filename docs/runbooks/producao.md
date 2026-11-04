@@ -42,7 +42,7 @@ não mostra um Secret depois de salvo.
 | `TEMANDEI_ASAAS_API_KEY` | chave de API **de produção** (`$aact_prod_...`) | painel do Asaas (Integrações → Chaves de API) |
 | `TEMANDEI_SMTP_USERNAME` / `TEMANDEI_SMTP_PASSWORD` | credencial SMTP do envio de e-mail (por exemplo as do SES) | serviço de e-mail |
 | `TEMANDEI_GHCR_USER` / `TEMANDEI_GHCR_TOKEN` | usuário e token do GitHub **só de leitura de pacotes**, com os quais o servidor baixa as imagens | GitHub → Settings → Developer settings → Personal access tokens (classic) → `read:packages` |
-| `TEMANDEI_MAIL_WEBHOOK_SECRET` | *(opcional)* segredo do retorno de e-mail devolvido/reclamação (SES); vazio = rota desligada | você escolhe |
+| `TEMANDEI_MAIL_WEBHOOK_SECRET` | *(opcional)* segredo do retorno de e-mail devolvido/reclamação (SES); vazio = rota desligada. **Só letras e números, 24 ou mais** (vai dentro de uma URL; o `render-env.sh` confere) | `node -e "console.log(require('crypto').randomBytes(24).toString('hex'))"` |
 
 ## 3. Variables (GitHub → Environments → production → Environment variables)
 | Variable | Obrigatória? | Exemplo / padrão |
@@ -80,6 +80,21 @@ não mostra um Secret depois de salvo.
 - Provedor OIDC do GitHub e um papel `AWS_DEPLOY_ROLE_ARN` que só o repositório/ambiente `production` pode assumir, com permissão de
   `ssm:PutParameter` em `/temandei/prod/env`, `ssm:SendCommand` (documento `AWS-RunShellScript`, na máquina) e `ssm:GetCommandInvocation`/`ListCommandInvocations`.
 - Depois, `DEPLOY_ENABLED=true`, o DNS apontando para a máquina e, uma vez só, `cd /opt/temandei/deploy && ./init-tls.sh` no servidor.
+
+## 5b. E-mails devolvidos e reclamações (SES → SNS → backend)
+O SES avisa quando um e-mail volta (bounce) ou é marcado como spam, e o backend marca o contato (e-mail inválido ou "recusou mensagens").
+O SNS só chama um endereço https e **não manda cabeçalho personalizado**, então o segredo vai como usuário e senha dentro do endereço.
+Depois que o servidor estiver no ar com `TEMANDEI_MAIL_WEBHOOK_SECRET` preenchido:
+1. Crie um tópico do SNS em `sa-east-1` e um *configuration set* do SES com um destino de eventos (Bounce e Complaint) para esse tópico.
+2. Assine o tópico com o protocolo **HTTPS** e o endereço `https://sns:<SEGREDO>@temandei.com.br/api/webhooks/email` (o usuário `sns`
+   é ignorado; vale a senha).
+3. O SNS manda uma mensagem `SubscriptionConfirmation` e o backend a confirma sozinho, **só** se o link for https e do domínio
+   `sns.<região>.amazonaws.com`. Em *Subscriptions* o estado muda de *Pending confirmation* para *Confirmed*.
+4. Mande um e-mail de teste para `bounce@simulator.amazonses.com` (e `complaint@simulator.amazonses.com`) pelo configuration set e confira no
+   log do backend a linha `Retorno de e-mail: BOUNCE_PERMANENT (1 endereco(s))`.
+
+A assinatura digital das mensagens do SNS **não é conferida**: a autenticação é o segredo no endereço. Trocar o segredo exige assinar de
+novo o tópico com o endereço novo.
 
 ## 6. Conferir antes de confiar
 - `make prod-secrets` e `make prod-check` (precisa de `make up`) validam o perfil e o gerador no seu computador.
