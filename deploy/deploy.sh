@@ -18,6 +18,12 @@ fi
 chmod 600 .env
 
 COMPOSE="docker compose -f docker-compose.prod.yml"
+
+# As imagens do GHCR sao privadas: entra com o token de leitura de pacotes (vem no .env). O login fica em /root/.docker/config.json (so root le).
+( set -a; . ./.env; set +a
+  : "${TEMANDEI_GHCR_USER:?TEMANDEI_GHCR_USER falta no .env}" "${TEMANDEI_GHCR_TOKEN:?TEMANDEI_GHCR_TOKEN falta no .env}"
+  printf '%s' "$TEMANDEI_GHCR_TOKEN" | docker login ghcr.io -u "$TEMANDEI_GHCR_USER" --password-stdin )
+
 ATUAL=$(grep '^TEMANDEI_TAG=' .env | cut -d= -f2- || true)
 [ -f versao.txt ] && cp versao.txt anterior.txt
 echo "${ATUAL:-latest}" > versao.txt
