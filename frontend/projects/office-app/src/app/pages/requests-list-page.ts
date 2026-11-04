@@ -7,10 +7,21 @@ import { ApiError } from '../core/api-error';
 import { Pagina, RequestsApi, ResumoSolicitacao } from '../core/api';
 import { iniciais } from '../shared/formato';
 import { classeStatusSolicitacao } from '../shared/status';
+import { PassoDoTour } from '../shared/tour';
+import { TourAjuda } from '../shared/tour-ajuda';
+
+/** Passo a passo da lista de solicitações (abre sozinho no primeiro acesso e pelo botão de ajuda). */
+const PASSOS_TOUR: PassoDoTour[] = [
+  { alvo: '[data-tour="solic-nova"]', titulo: 'tour.solicitacoes.nova.titulo', texto: 'tour.solicitacoes.nova.texto' },
+  { alvo: '[data-tour="solic-busca"]', titulo: 'tour.solicitacoes.busca.titulo', texto: 'tour.solicitacoes.busca.texto' },
+  { alvo: '[data-tour="solic-filtros"]', titulo: 'tour.solicitacoes.filtros.titulo', texto: 'tour.solicitacoes.filtros.texto' },
+  { alvo: '[data-tour="solic-tabela"]', titulo: 'tour.solicitacoes.tabela.titulo', texto: 'tour.solicitacoes.tabela.texto' },
+  { alvo: '[data-tour="ajuda"]', forma: 'circulo', titulo: 'tour.ajudaPasso.titulo', texto: 'tour.ajudaPasso.texto' },
+];
 
 @Component({
   selector: 'app-requests-list-page',
-  imports: [RouterLink, TranslocoPipe, DatePipe, Icon],
+  imports: [RouterLink, TranslocoPipe, DatePipe, Icon, TourAjuda],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="page">
@@ -20,11 +31,12 @@ import { classeStatusSolicitacao } from '../shared/status';
           <p class="text-muted">{{ 'solicitacoes.subtitulo' | transloco }}</p>
         </div>
         <div class="actions">
-          <a class="an-btn an-btn-md an-btn-primary" routerLink="/solicitacoes/nova"><app-icon name="add" />{{ 'solicitacoes.nova' | transloco }}</a>
+          <a class="an-btn an-btn-md an-btn-primary" routerLink="/solicitacoes/nova" data-tour="solic-nova"><app-icon name="add" />{{ 'solicitacoes.nova' | transloco }}</a>
+          <app-tour-ajuda tourId="solicitacoes-lista" [passos]="passosTour" [pronto]="!carregando()" />
         </div>
       </header>
 
-      <div class="toolbar">
+      <div class="toolbar" data-tour="solic-busca">
         <div class="an-field an-field--grow">
           <label class="an-field-label" for="busca">{{ 'solicitacoes.buscar' | transloco }}</label>
           <div class="an-input-wrap">
@@ -34,7 +46,7 @@ import { classeStatusSolicitacao } from '../shared/status';
           </div>
         </div>
       </div>
-      <div class="an-tabs" role="group" [attr.aria-label]="'solicitacoes.filtroStatus' | transloco">
+      <div class="an-tabs" data-tour="solic-filtros" role="group" [attr.aria-label]="'solicitacoes.filtroStatus' | transloco">
         @for (opcao of situacoes; track opcao) {
           <button type="button" class="an-tab" [attr.aria-pressed]="situacao() === opcao" (click)="aoMudarSituacao(opcao)">
             {{ 'solicitacoes.filtros.' + opcao | transloco }}
@@ -46,7 +58,7 @@ import { classeStatusSolicitacao } from '../shared/status';
         <p class="an-alert an-alert-danger" role="alert">{{ erro() }}</p>
       }
 
-      <div class="an-card an-card-flush an-table-wrap">
+      <div class="an-card an-card-flush an-table-wrap" data-tour="solic-tabela">
         @if (resultado(); as page) {
           @if (page.itens.length === 0) {
             <div class="empty-state">
@@ -133,6 +145,7 @@ import { classeStatusSolicitacao } from '../shared/status';
 export class RequestsListPage implements OnInit {
   private readonly api = inject(RequestsApi);
 
+  protected readonly passosTour = PASSOS_TOUR;
   protected readonly situacoes = ['TODAS', 'ATRASADAS', 'PARADAS', 'VENCEM_HOJE', 'PARA_REVISAR', 'EM_ANDAMENTO', 'ENCERRADAS'];
   /** Abre já filtrada quando vem de um atalho (por exemplo, o cartão "Paradas" do painel). */
   protected readonly situacao = signal(RequestsListPage.situacaoInicial(inject(ActivatedRoute)));

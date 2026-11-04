@@ -10,6 +10,18 @@ import { TemAlteracoes } from '../core/unsaved.guard';
 import { Dialog } from '../shared/dialog';
 import { PasswordInput } from '../shared/password-input';
 import { SectionCard } from '../shared/section-card';
+import { PassoDoTour } from '../shared/tour';
+import { TourAjuda } from '../shared/tour-ajuda';
+
+/** Passo a passo de Configurações, na ordem em que os cartões aparecem (abre sozinho no primeiro acesso e pelo botão de ajuda). */
+const PASSOS_TOUR: PassoDoTour[] = [
+  { alvo: '[data-cartao="escritorio"]', titulo: 'tour.config.escritorio.titulo', texto: 'tour.config.escritorio.texto' },
+  { alvo: '[data-cartao="arquivos"]', titulo: 'tour.config.arquivos.titulo', texto: 'tour.config.arquivos.texto' },
+  { alvo: '[data-cartao="atrasos"]', titulo: 'tour.config.atrasos.titulo', texto: 'tour.config.atrasos.texto' },
+  { alvo: '[data-cartao="emails"]', titulo: 'tour.config.emails.titulo', texto: 'tour.config.emails.texto' },
+  { alvo: '[data-cartao="logo"]', titulo: 'tour.config.logo.titulo', texto: 'tour.config.logo.texto' },
+  { alvo: '[data-tour="ajuda"]', forma: 'circulo', titulo: 'tour.ajudaPasso.titulo', texto: 'tour.ajudaPasso.texto' },
+];
 
 /** Fusos do Brasil com o nome que a pessoa reconhece; um fuso fora da lista aparece como veio. */
 const FUSOS: Record<string, string> = {
@@ -50,7 +62,7 @@ type Cartao = 'escritorio' | 'emails' | 'arquivos' | 'atrasos';
  */
 @Component({
   selector: 'app-settings-page',
-  imports: [ReactiveFormsModule, TranslocoPipe, DatePipe, Icon, Dialog, PasswordInput, SectionCard],
+  imports: [ReactiveFormsModule, TranslocoPipe, DatePipe, Icon, Dialog, PasswordInput, SectionCard, TourAjuda],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="page">
@@ -59,6 +71,7 @@ type Cartao = 'escritorio' | 'emails' | 'arquivos' | 'atrasos';
           <h1>{{ 'config.titulo' | transloco }}</h1>
           <p class="text-muted">{{ (admin() ? 'config.subtitulo' : 'config.subtituloLeitura') | transloco }}</p>
         </div>
+        <app-tour-ajuda tourId="configuracoes" [passos]="passosTour" [pronto]="config() !== null" />
       </header>
 
       @if (erro()) {
@@ -237,6 +250,7 @@ export class SettingsPage implements OnInit, TemAlteracoes {
   private readonly auth = inject(AuthService);
   private readonly i18n = inject(TranslocoService);
 
+  protected readonly passosTour = PASSOS_TOUR;
   protected readonly horas = Array.from({ length: 24 }, (_, h) => h);
   protected readonly retencoes = RETENCOES;
   protected readonly outro = OUTRO;

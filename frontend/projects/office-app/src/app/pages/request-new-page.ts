@@ -7,11 +7,24 @@ import { Cliente, ClienteResumo, ClientsApi, ItemModelo, Modelo, ModeloResumo, R
 import { Combobox, OpcaoCombo } from '../shared/combobox';
 import { ModelCombobox } from '../shared/model-combobox';
 import { formatarTelefone } from '../shared/phone';
+import { PassoDoTour } from '../shared/tour';
+import { TourAjuda } from '../shared/tour-ajuda';
+
+/** Passo a passo da nova solicitação (abre sozinho no primeiro acesso e pelo botão de ajuda). */
+const PASSOS_TOUR: PassoDoTour[] = [
+  { alvo: '[data-tour="solic-cliente"]', titulo: 'tour.solicitacaoNova.cliente.titulo', texto: 'tour.solicitacaoNova.cliente.texto' },
+  { alvo: '[data-tour="solic-modelo"]', titulo: 'tour.solicitacaoNova.modelo.titulo', texto: 'tour.solicitacaoNova.modelo.texto' },
+  { alvo: '[data-tour="solic-titulo-prazo"]', titulo: 'tour.solicitacaoNova.tituloPrazo.titulo', texto: 'tour.solicitacaoNova.tituloPrazo.texto' },
+  { alvo: '[data-tour="solic-lembretes"]', titulo: 'tour.solicitacaoNova.lembretes.titulo', texto: 'tour.solicitacaoNova.lembretes.texto' },
+  { alvo: '[data-tour="solic-resumo"]', titulo: 'tour.solicitacaoNova.resumo.titulo', texto: 'tour.solicitacaoNova.resumo.texto' },
+  { alvo: '[data-tour="solic-criar"]', titulo: 'tour.solicitacaoNova.criar.titulo', texto: 'tour.solicitacaoNova.criar.texto' },
+  { alvo: '[data-tour="ajuda"]', forma: 'circulo', titulo: 'tour.ajudaPasso.titulo', texto: 'tour.ajudaPasso.texto' },
+];
 
 /** Nova solicitação: cliente, contato, modelo e prazo. Ao criar, mostra o link para copiar ou mandar pelo WhatsApp. */
 @Component({
   selector: 'app-request-new-page',
-  imports: [RouterLink, TranslocoPipe, Icon, Combobox, ModelCombobox],
+  imports: [RouterLink, TranslocoPipe, Icon, Combobox, ModelCombobox, TourAjuda],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="page">
@@ -20,6 +33,9 @@ import { formatarTelefone } from '../shared/phone';
           <h1>{{ 'solicitacaoNova.titulo' | transloco }}</h1>
           <p class="text-muted">{{ 'solicitacaoNova.subtitulo' | transloco }}</p>
         </div>
+        @if (!criada()) {
+          <app-tour-ajuda tourId="solicitacao-nova" [passos]="passosTour" />
+        }
       </header>
 
       @if (criada(); as resultado) {
@@ -55,7 +71,7 @@ import { formatarTelefone } from '../shared/phone';
             <p class="an-alert an-alert-danger" role="alert">{{ erro() }}</p>
           }
 
-          <div class="an-field">
+          <div class="an-field" data-tour="solic-cliente">
             <label class="an-field-label" for="cliente">{{ 'solicitacaoNova.cliente' | transloco }}</label>
             <app-combobox
               inputId="cliente"
@@ -91,7 +107,7 @@ import { formatarTelefone } from '../shared/phone';
             </div>
           }
 
-          <div class="an-field">
+          <div class="an-field" data-tour="solic-modelo">
             <label class="an-field-label" for="modelo">{{ 'solicitacaoNova.modelo' | transloco }}</label>
             <app-model-combobox
               inputId="modelo"
@@ -138,7 +154,7 @@ import { formatarTelefone } from '../shared/phone';
             </fieldset>
           }
 
-          <div class="grid-2">
+          <div class="grid-2" data-tour="solic-titulo-prazo">
             <div class="an-field">
               <label class="an-field-label" for="titulo">{{ 'solicitacaoNova.tituloCampo' | transloco }}</label>
               <input id="titulo" class="an-input" maxlength="200" [value]="titulo()"
@@ -151,7 +167,7 @@ import { formatarTelefone } from '../shared/phone';
             </div>
           </div>
 
-          <div class="an-field">
+          <div class="an-field" data-tour="solic-lembretes">
             <label class="check--inline">
               <input type="checkbox" [checked]="lembretes()" (change)="lembretes.set($any($event.target).checked)" />
               {{ 'solicitacaoNova.lembretes' | transloco }}
@@ -160,14 +176,14 @@ import { formatarTelefone } from '../shared/phone';
           </div>
 
           <div class="actions">
-            <button class="an-btn an-btn-md an-btn-primary" type="submit" [disabled]="!podeCriar() || salvando()">
+            <button class="an-btn an-btn-md an-btn-primary" type="submit" data-tour="solic-criar" [disabled]="!podeCriar() || salvando()">
               <app-icon name="send" />{{ (salvando() ? 'comum.salvando' : 'solicitacaoNova.criar') | transloco }}
             </button>
             <a class="an-btn an-btn-md an-btn-ghost" routerLink="/solicitacoes">{{ 'comum.cancelar' | transloco }}</a>
           </div>
         </form>
 
-        <aside class="an-card stack summary-card" aria-label="{{ 'solicitacaoNova.resumo' | transloco }}">
+        <aside class="an-card stack summary-card" data-tour="solic-resumo" aria-label="{{ 'solicitacaoNova.resumo' | transloco }}">
           <h2>{{ 'solicitacaoNova.resumo' | transloco }}</h2>
           <dl class="summary-list">
             <div>
@@ -204,6 +220,7 @@ export class RequestNewPage implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly transloco = inject(TranslocoService);
 
+  protected readonly passosTour = PASSOS_TOUR;
   protected readonly hoje = new Date().toLocaleDateString('sv-SE'); // AAAA-MM-DD no fuso local
   protected readonly busca = signal('');
   protected readonly clientes = signal<ClienteResumo[]>([]);

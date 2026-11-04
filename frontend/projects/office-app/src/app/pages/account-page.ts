@@ -11,6 +11,17 @@ import { Dialog } from '../shared/dialog';
 import { ipAmigavel, tempoRelativo } from '../shared/formato';
 import { PasswordInput } from '../shared/password-input';
 import { SectionCard } from '../shared/section-card';
+import { PassoDoTour } from '../shared/tour';
+import { TourAjuda } from '../shared/tour-ajuda';
+
+/** Passo a passo de Minha conta (abre sozinho no primeiro acesso e pelo botão de ajuda). */
+const PASSOS_TOUR: PassoDoTour[] = [
+  { alvo: '[data-cartao="perfil"]', titulo: 'tour.minhaConta.perfil.titulo', texto: 'tour.minhaConta.perfil.texto' },
+  { alvo: '[data-cartao="doisFatores"]', titulo: 'tour.minhaConta.doisFatores.titulo', texto: 'tour.minhaConta.doisFatores.texto' },
+  { alvo: '[data-cartao="avisos"]', titulo: 'tour.minhaConta.avisos.titulo', texto: 'tour.minhaConta.avisos.texto' },
+  { alvo: '[data-cartao="aparelhos"]', titulo: 'tour.minhaConta.aparelhos.titulo', texto: 'tour.minhaConta.aparelhos.texto' },
+  { alvo: '[data-tour="ajuda"]', forma: 'circulo', titulo: 'tour.ajudaPasso.titulo', texto: 'tour.ajudaPasso.texto' },
+];
 
 /**
  * Minha conta: tudo o que é da PESSOA, separado do que é do escritório (Configurações). Perfil (nome e e-mail), verificação em
@@ -18,7 +29,7 @@ import { SectionCard } from '../shared/section-card';
  */
 @Component({
   selector: 'app-account-page',
-  imports: [ReactiveFormsModule, TranslocoPipe, Icon, Dialog, PasswordInput, SectionCard],
+  imports: [ReactiveFormsModule, TranslocoPipe, Icon, Dialog, PasswordInput, SectionCard, TourAjuda],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="page">
@@ -27,6 +38,7 @@ import { SectionCard } from '../shared/section-card';
           <h1>{{ 'minhaConta.titulo' | transloco }}</h1>
           <p class="text-muted">{{ 'minhaConta.subtitulo' | transloco }}</p>
         </div>
+        <app-tour-ajuda tourId="minha-conta" [passos]="passosTour" [pronto]="carregado()" />
       </header>
 
       @if (erro()) {
@@ -249,6 +261,9 @@ export class AccountPage implements OnInit, TemAlteracoes {
   private readonly sessionsApi = inject(SessionsApi);
   private readonly fb = inject(NonNullableFormBuilder);
 
+  protected readonly passosTour = PASSOS_TOUR;
+  /** Perfil, duas etapas, aparelhos e avisos já chegaram (ou falharam): os cartões estão na tela. */
+  protected readonly carregado = signal(false);
   protected readonly perfil = signal<Perfil | null>(null);
   protected readonly nome = signal('');
   protected readonly status = signal<TwoFactorStatus | null>(null);
@@ -288,6 +303,7 @@ export class AccountPage implements OnInit, TemAlteracoes {
 
   async ngOnInit(): Promise<void> {
     await Promise.all([this.carregarPerfil(), this.carregarDoisFatores(), this.carregarSessoes(), this.carregarAvisos()]);
+    this.carregado.set(true);
   }
 
   temAlteracoes(): boolean {

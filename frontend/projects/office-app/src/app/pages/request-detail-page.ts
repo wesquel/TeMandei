@@ -24,6 +24,21 @@ import { formatarTelefone } from '../shared/phone';
 import { ReminderCalendar } from '../shared/reminder-calendar';
 import { dataBr, isoDe, prazoPermitido, somarDias } from '../shared/prazo';
 import { classeStatusItem, classeStatusLembrete, classeStatusSolicitacao } from '../shared/status';
+import { PassoDoTour } from '../shared/tour';
+import { TourAjuda } from '../shared/tour-ajuda';
+
+/**
+ * Passo a passo de uma solicitação (abre sozinho no primeiro acesso e pelo botão de ajuda). O passo dos lembretes só entra quando a
+ * solicitação tem lembretes (ver `passosTour`).
+ */
+const PASSOS_TOUR: PassoDoTour[] = [
+  { alvo: '[data-tour="solic-acoes"]', titulo: 'tour.solicitacao.acoes.titulo', texto: 'tour.solicitacao.acoes.texto' },
+  { alvo: '[data-tour="solic-andamento"]', titulo: 'tour.solicitacao.andamento.titulo', texto: 'tour.solicitacao.andamento.texto' },
+  { alvo: '[data-tour="solic-link"]', titulo: 'tour.solicitacao.link.titulo', texto: 'tour.solicitacao.link.texto' },
+  { alvo: '[data-tour="solic-lembretes"]', titulo: 'tour.solicitacao.lembretes.titulo', texto: 'tour.solicitacao.lembretes.texto' },
+  { alvo: '[data-tour="solic-itens"]', titulo: 'tour.solicitacao.itens.titulo', texto: 'tour.solicitacao.itens.texto' },
+  { alvo: '[data-tour="ajuda"]', forma: 'circulo', titulo: 'tour.ajudaPasso.titulo', texto: 'tour.ajudaPasso.texto' },
+];
 
 type Janela = 'novoLink' | 'revogar' | 'historico' | 'avisar' | 'prazo' | 'encerrar' | 'reabrir';
 
@@ -57,7 +72,7 @@ interface Aviso {
  */
 @Component({
   selector: 'app-request-detail-page',
-  imports: [RouterLink, TranslocoPipe, DatePipe, CurrencyPipe, Icon, Dialog, ReminderCalendar],
+  imports: [RouterLink, TranslocoPipe, DatePipe, CurrencyPipe, Icon, Dialog, ReminderCalendar, TourAjuda],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="page">
@@ -79,6 +94,7 @@ interface Aviso {
             </p>
           </div>
           <div class="header-side">
+            <div class="actions">
             <span class="badge-list">
               @if (s.parada) {
                 <span class="an-badge an-badge-dotted an-badge-neutral" data-parada>{{ 'solicitacoes.status.PARADA' | transloco }}</span>
@@ -87,7 +103,9 @@ interface Aviso {
               }
               <span [class]="'an-badge an-badge-dotted ' + classeSolicitacao()">{{ 'solicitacoes.status.' + s.status | transloco }}</span>
             </span>
-            <div class="header-actions">
+            <app-tour-ajuda tourId="solicitacao" [passos]="passosTour()" />
+            </div>
+            <div class="header-actions" data-tour="solic-acoes">
               @if (!fechada()) {
                 <button class="an-btn an-btn-md an-btn-secondary" type="button" [disabled]="ocupado()" (click)="abrirPrazo()" data-novo-prazo>
                   <app-icon class="ico-info" name="event" [size]="18" />{{ 'solicitacao.prazoMudar' | transloco }}
@@ -153,7 +171,7 @@ interface Aviso {
         }
 
         <div class="grid-2">
-          <div class="an-card stack">
+          <div class="an-card stack" data-tour="solic-andamento">
             <div class="card-title">
               <h2>{{ 'solicitacao.andamento' | transloco }}</h2>
               <span class="text-muted">
@@ -172,7 +190,7 @@ interface Aviso {
             </p>
           </div>
 
-          <div class="an-card stack">
+          <div class="an-card stack" data-tour="solic-link">
             <div class="card-title">
               <h2>{{ 'solicitacao.linkTitulo' | transloco }}</h2>
               <span [class]="'an-badge an-badge-dotted ' + (s.linkAtivo ? 'an-badge-success' : 'an-badge-neutral')">
@@ -218,7 +236,7 @@ interface Aviso {
         </div>
 
         @if (s.lembretes.length > 0 || s.lembretesPausados) {
-          <section class="an-card stack reminders" aria-labelledby="titulo-lembretes">
+          <section class="an-card stack reminders" data-tour="solic-lembretes" aria-labelledby="titulo-lembretes">
             <div class="card-title">
               <h2 id="titulo-lembretes">{{ 'solicitacao.lembretes.titulo' | transloco }}</h2>
               <span [class]="'an-badge an-badge-dotted ' + (s.lembretesPausados ? 'an-badge-warning' : 'an-badge-success')">
@@ -256,7 +274,7 @@ interface Aviso {
         }
 
         <section class="an-card an-card-flush req-items" aria-labelledby="titulo-itens">
-          <header class="req-items__head">
+          <header class="req-items__head" data-tour="solic-itens">
             <div class="req-items__title">
               <h2 id="titulo-itens">{{ 'solicitacao.itensTitulo' | transloco }}</h2>
               <p class="text-sm text-muted">
@@ -731,6 +749,11 @@ export class RequestDetailPage implements OnInit {
   private readonly i18n = inject(TranslocoService);
 
   protected readonly solicitacao = signal<Solicitacao | null>(null);
+  protected readonly passosTour = computed(() => {
+    const s = this.solicitacao();
+    const comLembretes = !!s && (s.lembretes.length > 0 || s.lembretesPausados);
+    return PASSOS_TOUR.filter((p) => !p.alvo?.includes('solic-lembretes') || comLembretes);
+  });
   protected readonly novoLink = signal<SolicitacaoComLink | null>(null);
   protected readonly erro = signal('');
   protected readonly sucesso = signal('');

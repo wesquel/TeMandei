@@ -5,6 +5,15 @@ import { ApiError } from '../core/api-error';
 import { ClientsApi, ModeloResumo, Recorrencia, RecurrencesApi, TemplatesApi } from '../core/api';
 import { Dialog } from '../shared/dialog';
 import { ModelCombobox } from '../shared/model-combobox';
+import { PassoDoTour } from '../shared/tour';
+import { TourAjuda } from '../shared/tour-ajuda';
+
+/** Passo a passo das recorrências; o passo da lista só entra quando já existe alguma (ver `passosTour`). */
+const PASSOS_TOUR: PassoDoTour[] = [
+  { alvo: '[data-tour="rec-nova"]', titulo: 'tour.recorrencias.nova.titulo', texto: 'tour.recorrencias.nova.texto' },
+  { alvo: '[data-tour="rec-lista"]', titulo: 'tour.recorrencias.lista.titulo', texto: 'tour.recorrencias.lista.texto' },
+  { alvo: '[data-tour="ajuda"]', forma: 'circulo', titulo: 'tour.ajudaPasso.titulo', texto: 'tour.ajudaPasso.texto' },
+];
 
 /** Formulário em edição: `id` nulo = recorrência nova. */
 interface Edicao {
@@ -23,7 +32,7 @@ interface Edicao {
  */
 @Component({
   selector: 'app-recurrences-page',
-  imports: [TranslocoPipe, Icon, Dialog, ModelCombobox],
+  imports: [TranslocoPipe, Icon, Dialog, ModelCombobox, TourAjuda],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="page">
@@ -32,9 +41,12 @@ interface Edicao {
           <h1>{{ 'recorrencias.titulo' | transloco }}</h1>
           <p class="text-muted">{{ 'recorrencias.subtitulo' | transloco }}</p>
         </div>
-        <button class="an-btn an-btn-md an-btn-primary" type="button" (click)="nova()">
-          <app-icon name="add" [size]="18" />{{ 'recorrencias.nova' | transloco }}
-        </button>
+        <div class="actions">
+          <button class="an-btn an-btn-md an-btn-primary" type="button" data-tour="rec-nova" (click)="nova()">
+            <app-icon name="add" [size]="18" />{{ 'recorrencias.nova' | transloco }}
+          </button>
+          <app-tour-ajuda tourId="recorrencias" [passos]="passosTour()" [pronto]="!carregando()" />
+        </div>
       </header>
 
       @if (erro()) {
@@ -44,13 +56,13 @@ interface Edicao {
       @if (carregando()) {
         <div class="skeleton" style="height: 120px"></div>
       } @else if (recorrencias().length === 0) {
-        <div class="an-card empty-state">
+        <div class="an-card empty-state" data-tour="rec-lista">
           <span class="empty-state__icon"><app-icon name="event_repeat" [size]="28" /></span>
           <p>{{ 'recorrencias.vazio' | transloco }}</p>
           <p class="text-sm text-muted">{{ 'recorrencias.vazioDica' | transloco }}</p>
         </div>
       } @else {
-        <ul class="recurrence-list">
+        <ul class="recurrence-list" data-tour="rec-lista">
           @for (r of recorrencias(); track r.id) {
             <li class="an-card recurrence">
               <div class="recurrence__text">
@@ -171,6 +183,7 @@ export class RecurrencesPage implements OnInit {
   private readonly i18n = inject(TranslocoService);
 
   protected readonly recorrencias = signal<Recorrencia[]>([]);
+  protected readonly passosTour = computed(() => PASSOS_TOUR.filter((p) => !p.alvo?.includes('rec-lista') || this.recorrencias().length > 0));
   protected readonly proprios = signal<ModeloResumo[]>([]);
   protected readonly biblioteca = signal<ModeloResumo[]>([]);
   protected readonly etiquetas = signal<string[]>([]);

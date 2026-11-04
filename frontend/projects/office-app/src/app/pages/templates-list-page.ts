@@ -4,10 +4,20 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { ApiError } from '../core/api-error';
 import { ModeloResumo, TemplatesApi } from '../core/api';
 import { Icon } from '@design/icon';
+import { PassoDoTour } from '../shared/tour';
+import { TourAjuda } from '../shared/tour-ajuda';
+
+/** Passo a passo da lista de modelos (abre sozinho no primeiro acesso e pelo botão de ajuda). */
+const PASSOS_TOUR: PassoDoTour[] = [
+  { alvo: '[data-tour="modelos-novo"]', titulo: 'tour.modelosLista.novo.titulo', texto: 'tour.modelosLista.novo.texto' },
+  { alvo: '[data-tour="modelos-meus"]', titulo: 'tour.modelosLista.meus.titulo', texto: 'tour.modelosLista.meus.texto' },
+  { alvo: '[data-tour="modelos-biblioteca"]', titulo: 'tour.modelosLista.biblioteca.titulo', texto: 'tour.modelosLista.biblioteca.texto' },
+  { alvo: '[data-tour="ajuda"]', forma: 'circulo', titulo: 'tour.ajudaPasso.titulo', texto: 'tour.ajudaPasso.texto' },
+];
 
 @Component({
   selector: 'app-templates-list-page',
-  imports: [Icon, RouterLink, TranslocoPipe],
+  imports: [Icon, RouterLink, TranslocoPipe, TourAjuda],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="page">
@@ -16,7 +26,10 @@ import { Icon } from '@design/icon';
           <h1>{{ 'modelos.titulo' | transloco }}</h1>
           <p class="text-muted">{{ 'modelos.subtitulo' | transloco }}</p>
         </div>
-        <a class="an-btn an-btn-md an-btn-primary" routerLink="/modelos/novo">{{ 'modelos.novo' | transloco }}</a>
+        <div class="actions">
+          <a class="an-btn an-btn-md an-btn-primary" routerLink="/modelos/novo" data-tour="modelos-novo">{{ 'modelos.novo' | transloco }}</a>
+          <app-tour-ajuda tourId="modelos-lista" [passos]="passosTour" [pronto]="carregado()" />
+        </div>
       </header>
 
       @if (erro()) {
@@ -29,7 +42,7 @@ import { Icon } from '@design/icon';
         {{ 'modelos.mostrarArquivados' | transloco }}
       </label>
 
-      <div class="an-card an-card-flush an-table-wrap">
+      <div class="an-card an-card-flush an-table-wrap" data-tour="modelos-meus">
         @if (meus().length === 0) {
           <div class="empty-state">
               <span class="empty-state__icon"><app-icon name="checklist" [size]="28" /></span>
@@ -74,7 +87,7 @@ import { Icon } from '@design/icon';
 
       <h2>{{ 'modelos.biblioteca' | transloco }}</h2>
       <p class="text-muted">{{ 'modelos.bibliotecaDica' | transloco }}</p>
-      <div class="cards-equal">
+      <div class="cards-equal" data-tour="modelos-biblioteca">
         @for (modelo of biblioteca(); track modelo.id) {
           <article class="an-card stack-sm">
             <div class="card-title">
@@ -108,6 +121,9 @@ export class TemplatesListPage implements OnInit {
   protected readonly biblioteca = signal<ModeloResumo[]>([]);
   protected readonly arquivados = signal(false);
   protected readonly erro = signal('');
+  protected readonly passosTour = PASSOS_TOUR;
+  /** A lista e a biblioteca já chegaram (ou falharam): é quando o passo a passo tem o que destacar. */
+  protected readonly carregado = signal(false);
 
   async ngOnInit(): Promise<void> {
     try {
@@ -115,6 +131,8 @@ export class TemplatesListPage implements OnInit {
       await this.carregar();
     } catch (error) {
       this.erro.set((error as ApiError).detail);
+    } finally {
+      this.carregado.set(true);
     }
   }
 

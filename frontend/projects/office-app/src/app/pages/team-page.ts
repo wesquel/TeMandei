@@ -6,11 +6,21 @@ import { ApiError } from '../core/api-error';
 import { ConviteCriado, ConvitePendente, MembroEquipe, Papel, TeamApi } from '../core/api';
 import { AuthService } from '../core/auth.service';
 import { Dialog } from '../shared/dialog';
+import { PassoDoTour } from '../shared/tour';
+import { TourAjuda } from '../shared/tour-ajuda';
+
+/** Passo a passo da equipe (abre sozinho no primeiro acesso e pelo botão de ajuda). */
+const PASSOS_TOUR: PassoDoTour[] = [
+  { alvo: '[data-tour="equipe-convidar"]', titulo: 'tour.equipe.convidar.titulo', texto: 'tour.equipe.convidar.texto' },
+  { alvo: '[data-tour="equipe-pessoas"]', titulo: 'tour.equipe.pessoas.titulo', texto: 'tour.equipe.pessoas.texto' },
+  { alvo: '[data-tour="equipe-convites"]', titulo: 'tour.equipe.convites.titulo', texto: 'tour.equipe.convites.texto' },
+  { alvo: '[data-tour="ajuda"]', forma: 'circulo', titulo: 'tour.ajudaPasso.titulo', texto: 'tour.ajudaPasso.texto' },
+];
 
 /** Equipe do escritório (só administradores): quem tem acesso, convites pendentes e novos convites. */
 @Component({
   selector: 'app-team-page',
-  imports: [ReactiveFormsModule, TranslocoPipe, DatePipe, Dialog],
+  imports: [ReactiveFormsModule, TranslocoPipe, DatePipe, Dialog, TourAjuda],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="page">
@@ -19,13 +29,14 @@ import { Dialog } from '../shared/dialog';
           <h1>{{ 'equipe.titulo' | transloco }}</h1>
           <p class="text-muted">{{ 'equipe.subtitulo' | transloco }}</p>
         </div>
+        <app-tour-ajuda tourId="equipe" [passos]="passosTour" [pronto]="carregado()" />
       </header>
 
       @if (erro()) {
         <p class="an-alert an-alert-danger" role="alert">{{ erro() }}</p>
       }
 
-      <form class="an-card stack" [formGroup]="form" (ngSubmit)="convidar()" novalidate>
+      <form class="an-card stack" data-tour="equipe-convidar" [formGroup]="form" (ngSubmit)="convidar()" novalidate>
         <h2>{{ 'equipe.convidar' | transloco }}</h2>
         <div class="toolbar">
           <div class="an-field an-field--grow" [class.an-field-error]="form.controls.email.invalid && form.controls.email.touched">
@@ -63,7 +74,7 @@ import { Dialog } from '../shared/dialog';
       </form>
 
       <h2>{{ 'equipe.pessoas' | transloco }}</h2>
-      <div class="an-card an-card-flush an-table-wrap">
+      <div class="an-card an-card-flush an-table-wrap" data-tour="equipe-pessoas">
         <table class="an-table an-table--stack">
           <thead>
             <tr>
@@ -110,7 +121,7 @@ import { Dialog } from '../shared/dialog';
       </div>
 
       <h2>{{ 'equipe.convitesPendentes' | transloco }}</h2>
-      <div class="an-card an-card-flush an-table-wrap">
+      <div class="an-card an-card-flush an-table-wrap" data-tour="equipe-convites">
         @if (convites().length === 0) {
           <p class="empty">{{ 'equipe.semConvites' | transloco }}</p>
         } @else {
@@ -162,6 +173,9 @@ export class TeamPage implements OnInit {
     email: ['', [Validators.required, Validators.email]],
     papel: ['COLAB' as Papel],
   });
+  protected readonly passosTour = PASSOS_TOUR;
+  /** A equipe já chegou (ou falhou): é quando o passo a passo tem o que destacar. */
+  protected readonly carregado = signal(false);
   protected readonly usuarios = signal<MembroEquipe[]>([]);
   protected readonly convites = signal<ConvitePendente[]>([]);
   protected readonly criado = signal<ConviteCriado | null>(null);
@@ -239,6 +253,8 @@ export class TeamPage implements OnInit {
       this.convites.set(equipe.convites);
     } catch (error) {
       this.erro.set((error as ApiError).detail);
+    } finally {
+      this.carregado.set(true);
     }
   }
 }

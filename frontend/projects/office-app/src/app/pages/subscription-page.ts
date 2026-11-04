@@ -6,6 +6,21 @@ import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { ApiError } from '../core/api-error';
 import { Assinatura, BillingApi, Medidor, Plano } from '../core/api';
 import { AuthService } from '../core/auth.service';
+import { PassoDoTour } from '../shared/tour';
+import { TourAjuda } from '../shared/tour-ajuda';
+
+/**
+ * Passo a passo da Assinatura (abre sozinho no primeiro acesso e pelo botão de ajuda). O cartão de pagamento só existe para
+ * administradores e só quando o pagamento está disponível no ambiente: sem ele, o passo sai da lista.
+ */
+const PASSOS_TOUR: PassoDoTour[] = [
+  { alvo: '[data-tour="assinatura-uso"]', titulo: 'tour.assinatura.uso.titulo', texto: 'tour.assinatura.uso.texto' },
+  { alvo: '[data-tour="assinatura-situacao"]', titulo: 'tour.assinatura.situacao.titulo', texto: 'tour.assinatura.situacao.texto' },
+  { alvo: '[data-tour="assinatura-pagamento"]', titulo: 'tour.assinatura.pagamento.titulo', texto: 'tour.assinatura.pagamento.texto' },
+  { alvo: '[data-tour="assinatura-planos"]', titulo: 'tour.assinatura.planos.titulo', texto: 'tour.assinatura.planos.texto' },
+  { alvo: '[data-tour="assinatura-historico"]', titulo: 'tour.assinatura.historico.titulo', texto: 'tour.assinatura.historico.texto' },
+  { alvo: '[data-tour="ajuda"]', forma: 'circulo', titulo: 'tour.ajudaPasso.titulo', texto: 'tour.ajudaPasso.texto' },
+];
 
 /** Qual medidor, para escolher o texto e a cor. */
 type Recurso = 'clientes' | 'usuarios' | 'armazenamento';
@@ -16,7 +31,7 @@ type Recurso = 'clientes' | 'usuarios' | 'armazenamento';
  */
 @Component({
   selector: 'app-subscription-page',
-  imports: [RouterLink, ReactiveFormsModule, TranslocoPipe, DatePipe, CurrencyPipe],
+  imports: [RouterLink, ReactiveFormsModule, TranslocoPipe, DatePipe, CurrencyPipe, TourAjuda],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="page">
@@ -25,6 +40,7 @@ type Recurso = 'clientes' | 'usuarios' | 'armazenamento';
           <h1>{{ 'assinatura.titulo' | transloco }}</h1>
           <p class="text-muted">{{ 'assinatura.subtitulo' | transloco }}</p>
         </div>
+        <app-tour-ajuda tourId="assinatura" [passos]="passosTour()" [pronto]="a() !== null" />
       </header>
 
       @if (erro()) {
@@ -60,7 +76,7 @@ type Recurso = 'clientes' | 'usuarios' | 'armazenamento';
           }
         }
 
-        <div class="an-card stack usage-card" data-uso>
+        <div class="an-card stack usage-card" data-uso data-tour="assinatura-uso">
           <div class="card-title">
             <h2>{{ 'assinatura.uso' | transloco }}</h2>
             <span class="text-muted">{{ 'assinatura.usoMes' | transloco: { mes: mes(s.uso.competencia) } }}</span>
@@ -86,7 +102,7 @@ type Recurso = 'clientes' | 'usuarios' | 'armazenamento';
         </div>
 
         <div class="cards-grid">
-          <div class="an-card stack">
+          <div class="an-card stack" data-tour="assinatura-situacao">
             <div class="card-title">
               <h2>{{ 'assinatura.situacao' | transloco }}</h2>
               <span class="badge-list">
@@ -120,7 +136,7 @@ type Recurso = 'clientes' | 'usuarios' | 'armazenamento';
                 <p class="an-alert an-alert-info">{{ 'assinatura.pagamento.indisponivel' | transloco }}</p>
               </div>
             } @else if (s.temGateway && s.status !== 'CANCELADA') {
-              <div class="an-card stack" data-pagamento="fatura">
+              <div class="an-card stack" data-pagamento="fatura" data-tour="assinatura-pagamento">
                 <div class="card-title"><h2>{{ 'assinatura.pagamento.titulo' | transloco }}</h2></div>
                 <p class="text-muted">{{ 'assinatura.pagamento.faturaTexto' | transloco }}</p>
                 <div class="actions">
@@ -130,7 +146,7 @@ type Recurso = 'clientes' | 'usuarios' | 'armazenamento';
                 </div>
               </div>
             } @else {
-              <div class="an-card stack" data-pagamento="dados">
+              <div class="an-card stack" data-pagamento="dados" data-tour="assinatura-pagamento">
                 <div class="card-title"><h2>{{ 'assinatura.pagamento.titulo' | transloco }}</h2></div>
                 <form class="stack" [formGroup]="dadosForm" (ngSubmit)="salvarDocumento()" novalidate>
                   <div class="an-field">
@@ -164,7 +180,7 @@ type Recurso = 'clientes' | 'usuarios' | 'armazenamento';
           }
         </div>
 
-        <div class="an-card stack">
+        <div class="an-card stack" data-tour="assinatura-planos">
           <h2>{{ (s.status === 'CANCELADA' ? 'assinatura.assinarDeNovo' : 'assinatura.planos') | transloco }}</h2>
           <div class="plans">
             @for (p of s.planos; track p.codigo) {
@@ -193,7 +209,7 @@ type Recurso = 'clientes' | 'usuarios' | 'armazenamento';
           }
         </div>
 
-        <div class="an-card stack">
+        <div class="an-card stack" data-tour="assinatura-historico">
           <h2>{{ 'assinatura.historico' | transloco }}</h2>
           @if (s.eventos.length === 0) {
             <p class="text-muted">{{ 'assinatura.historicoVazio' | transloco }}</p>
@@ -228,6 +244,9 @@ export class SubscriptionPage implements OnInit {
   protected readonly documento = new FormControl('', { nonNullable: true });
   protected readonly dadosForm = new FormGroup({ documento: this.documento });
   protected readonly admin = computed(() => this.auth.usuario()?.papel === 'ADMIN');
+  protected readonly passosTour = computed(() =>
+    PASSOS_TOUR.filter((p) => !p.alvo?.includes('assinatura-pagamento') || (this.admin() && !!this.a()?.pagamentoDisponivel)),
+  );
 
   async ngOnInit(): Promise<void> {
     try {

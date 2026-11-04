@@ -32,7 +32,7 @@ const CELULAR = '(max-width: 860px)';
       @if (menuAberto()) {
         <div class="menu-backdrop" (click)="fecharMenu(true)" aria-hidden="true"></div>
       }
-      <aside class="an-sidebar" id="menu-principal" [attr.inert]="gavetaFechada() ? '' : null">
+      <aside class="an-sidebar" id="menu-principal" data-tour="menu" [attr.inert]="gavetaFechada() ? '' : null">
         <button class="icon-btn drawer-close" type="button" id="fechar-menu" [attr.aria-label]="'nav.fecharMenu' | transloco" (click)="fecharMenu(true)">
           <app-icon name="close" />
         </button>

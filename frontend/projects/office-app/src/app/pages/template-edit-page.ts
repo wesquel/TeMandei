@@ -41,8 +41,42 @@ import {
 } from '../templates/modelo-form';
 import { PasteListDialog } from '../templates/paste-list-dialog';
 import { RemindersEditor } from '../templates/reminders-editor';
+import { PassoDoTour } from '../shared/tour';
+import { TourAjuda } from '../shared/tour-ajuda';
 
 const NOVO = '__novo__';
+
+/** Passo a passo da primeira fase do modelo novo: por onde começar. */
+const PASSOS_TOUR_NOVO: PassoDoTour[] = [
+  { alvo: '[data-tour="modelo-tipos"]', titulo: 'tour.modeloNovo.tipos.titulo', texto: 'tour.modeloNovo.tipos.texto' },
+  { alvo: '[data-tour="modelo-copiar"]', titulo: 'tour.modeloNovo.copiar.titulo', texto: 'tour.modeloNovo.copiar.texto' },
+  { alvo: '[data-tour="modelo-em-branco"]', titulo: 'tour.modeloNovo.emBranco.titulo', texto: 'tour.modeloNovo.emBranco.texto' },
+  { alvo: '[data-tour="ajuda"]', forma: 'circulo', titulo: 'tour.ajudaPasso.titulo', texto: 'tour.ajudaPasso.texto' },
+];
+
+/** Passo a passo de um modelo da biblioteca, que abre só para leitura. */
+const PASSOS_TOUR_LEITURA: PassoDoTour[] = [
+  { alvo: '[data-tour="modelo-usar"]', titulo: 'tour.modeloLeitura.usar.titulo', texto: 'tour.modeloLeitura.usar.texto' },
+  { alvo: '[data-tour="modelo-lembretes"]', titulo: 'tour.modeloLeitura.lembretes.titulo', texto: 'tour.modeloLeitura.lembretes.texto' },
+  { alvo: '[data-tour="modelo-itens-cab"]', titulo: 'tour.modeloLeitura.itens.titulo', texto: 'tour.modeloLeitura.itens.texto' },
+  { alvo: '[data-tour="modelo-previa"]', titulo: 'tour.modeloLeitura.previa.titulo', texto: 'tour.modeloLeitura.previa.texto' },
+  { alvo: '[data-tour="ajuda"]', forma: 'circulo', titulo: 'tour.ajudaPasso.titulo', texto: 'tour.ajudaPasso.texto' },
+];
+
+/**
+ * Passo a passo do editor (modelo novo depois de escolher por onde começar, ou modelo existente). Sem itens ainda, o passo dos itens
+ * destaca o aviso de lista vazia.
+ */
+const PASSOS_TOUR_EDITOR: PassoDoTour[] = [
+  { alvo: '[data-tour="modelo-basico"]', titulo: 'tour.modeloEditor.basico.titulo', texto: 'tour.modeloEditor.basico.texto' },
+  { alvo: '[data-tour="modelo-lembretes"]', titulo: 'tour.modeloEditor.lembretes.titulo', texto: 'tour.modeloEditor.lembretes.texto' },
+  { alvo: '[data-tour="modelo-adicao"]', titulo: 'tour.modeloEditor.adicao.titulo', texto: 'tour.modeloEditor.adicao.texto' },
+  { alvo: '[data-tour="modelo-biblioteca"]', titulo: 'tour.modeloEditor.biblioteca.titulo', texto: 'tour.modeloEditor.biblioteca.texto' },
+  { alvo: '[data-itens] .item-row, [data-tour="modelo-itens-vazio"]', titulo: 'tour.modeloEditor.itens.titulo', texto: 'tour.modeloEditor.itens.texto' },
+  { alvo: '[data-tour="modelo-previa"]', titulo: 'tour.modeloEditor.previa.titulo', texto: 'tour.modeloEditor.previa.texto' },
+  { alvo: '[data-tour="modelo-salvar"]', titulo: 'tour.modeloEditor.salvar.titulo', texto: 'tour.modeloEditor.salvar.texto' },
+  { alvo: '[data-tour="ajuda"]', forma: 'circulo', titulo: 'tour.ajudaPasso.titulo', texto: 'tour.ajudaPasso.texto' },
+];
 const ICONE_CATEGORIA: Record<string, string> = {
   IRPF: 'attach_money',
   FECHAMENTO_MENSAL: 'calendar_month',
@@ -76,6 +110,7 @@ interface Sugerido {
     PasteListDialog,
     ClientPreviewDialog,
     ModelCombobox,
+    TourAjuda,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -95,7 +130,12 @@ interface Sugerido {
           }
         </div>
         @if (somenteLeitura()) {
-          <button class="an-btn an-btn-md an-btn-primary" type="button" (click)="usar()">{{ 'modelos.usar' | transloco }}</button>
+          <div class="actions">
+            <button class="an-btn an-btn-md an-btn-primary" type="button" data-tour="modelo-usar" (click)="usar()">{{ 'modelos.usar' | transloco }}</button>
+            <app-tour-ajuda tourId="modelo-leitura" [passos]="passosTourLeitura" />
+          </div>
+        } @else if (!carregando() && !erroCarga()) {
+          <app-tour-ajuda [tourId]="iniciando() ? 'modelo-novo' : 'modelo-editor'" [passos]="iniciando() ? passosTourNovo : passosTourEditor" />
         }
       </header>
 
@@ -132,7 +172,7 @@ interface Sugerido {
                   <h2>{{ 'modelos.comecar.titulo' | transloco }}</h2>
                   <p class="text-muted text-sm">{{ 'modelos.comecar.dica' | transloco }}</p>
                 </div>
-                <div class="chooser__tiles" role="group" [attr.aria-label]="'modelos.comecar.titulo' | transloco">
+                <div class="chooser__tiles" data-tour="modelo-tipos" role="group" [attr.aria-label]="'modelos.comecar.titulo' | transloco">
                   @for (c of categorias; track c) {
                     <button
                       type="button"
@@ -187,7 +227,7 @@ interface Sugerido {
                 }
 
                 <hr class="chooser__sep" />
-                <div class="an-field">
+                <div class="an-field" data-tour="modelo-copiar">
                   <label class="an-field-label" for="copiar-de">{{ 'modelos.comecar.copiarTitulo' | transloco }}</label>
                   <div class="chooser__copy">
                     <div class="chooser__copy-field">
@@ -211,11 +251,11 @@ interface Sugerido {
                   <p class="an-alert an-alert-danger" role="alert">{{ erro() }}</p>
                 }
                 <div>
-                  <button type="button" class="an-btn an-btn-sm an-btn-ghost" id="em-branco" (click)="comecarEmBranco()">{{ 'modelos.comecar.emBranco' | transloco }}</button>
+                  <button type="button" class="an-btn an-btn-sm an-btn-ghost" id="em-branco" data-tour="modelo-em-branco" (click)="comecarEmBranco()">{{ 'modelos.comecar.emBranco' | transloco }}</button>
                 </div>
               </div>
             } @else {
-              <fieldset class="an-card stack editor__basics" [disabled]="somenteLeitura()">
+              <fieldset class="an-card stack editor__basics" data-tour="modelo-basico" [disabled]="somenteLeitura()">
                 <div class="basics-grid">
                   <div class="an-field" [class.an-field-error]="form.controls.nome.invalid && form.controls.nome.touched">
                     <label class="an-field-label" for="nome">{{ 'modelos.nome' | transloco }}</label>
@@ -257,7 +297,7 @@ interface Sugerido {
                 </label>
               </fieldset>
 
-              <section class="an-card stack" aria-labelledby="titulo-lembretes">
+              <section class="an-card stack" data-tour="modelo-lembretes" aria-labelledby="titulo-lembretes">
                 <div>
                   <h2 id="titulo-lembretes">{{ 'modelos.lembretes' | transloco }}</h2>
                   <p class="text-muted text-sm">{{ 'modelos.lembretesIntro' | transloco }}</p>
@@ -271,10 +311,10 @@ interface Sugerido {
               </section>
 
               <section class="an-card stack" aria-labelledby="titulo-itens">
-                <div class="items-head">
+                <div class="items-head" data-tour="modelo-itens-cab">
                   <h2 id="titulo-itens">{{ 'modelos.itens' | transloco }} <span class="an-badge an-badge-neutral" data-total-itens>{{ itens.length }}</span></h2>
                   @if (!somenteLeitura()) {
-                    <span class="actions">
+                    <span class="actions" data-tour="modelo-biblioteca">
                       <button type="button" class="an-btn an-btn-sm an-btn-secondary" id="abrir-biblioteca" (click)="bibliotecaAberta.set(true)">
                         <app-icon name="library_add" [size]="16" />{{ 'modelos.abrirBiblioteca' | transloco }}
                       </button>
@@ -286,7 +326,7 @@ interface Sugerido {
                 </div>
 
                 @if (!somenteLeitura()) {
-                  <div class="quick-add">
+                  <div class="quick-add" data-tour="modelo-adicao">
                     <label class="an-field-label" for="adicao-rapida">{{ 'modelos.adicao.rotulo' | transloco }}</label>
                     <app-combobox
                       inputId="adicao-rapida"
@@ -337,7 +377,7 @@ interface Sugerido {
                     }
                   </div>
                 } @else {
-                  <p class="text-muted empty-items" [class.empty-items--error]="itensVazioComErro()">{{ 'modelos.nenhumItem' | transloco }}</p>
+                  <p class="text-muted empty-items" data-tour="modelo-itens-vazio" [class.empty-items--error]="itensVazioComErro()">{{ 'modelos.nenhumItem' | transloco }}</p>
                 }
               </section>
 
@@ -350,7 +390,7 @@ interface Sugerido {
                     <span class="savebar__status text-sm" [class.savebar__status--dirty]="alterado()" aria-live="polite">
                       {{ (alterado() ? 'modelos.barra.alterado' : (modelo() ? 'modelos.barra.salvo' : 'modelos.barra.novo')) | transloco }}
                     </span>
-                    <span class="actions savebar__actions">
+                    <span class="actions savebar__actions" data-tour="modelo-salvar">
                       @if (modelo(); as m) {
                         @if (m.arquivado) {
                           <button class="an-btn an-btn-md an-btn-ghost" type="button" [disabled]="enviando()" (click)="restaurar()">{{ 'comum.restaurar' | transloco }}</button>
@@ -358,7 +398,7 @@ interface Sugerido {
                           <button class="an-btn an-btn-md an-btn-ghost" type="button" [disabled]="enviando()" (click)="arquivar()">{{ 'comum.arquivar' | transloco }}</button>
                         }
                       }
-                      <button class="an-btn an-btn-md an-btn-secondary" type="button" id="ver-como-cliente" [disabled]="itens.length === 0" (click)="abrirPrevia()"
+                      <button class="an-btn an-btn-md an-btn-secondary" type="button" id="ver-como-cliente" data-tour="modelo-previa" [disabled]="itens.length === 0" (click)="abrirPrevia()"
                               [attr.aria-label]="'modelos.barra.comoOClienteVe' | transloco" [attr.title]="'modelos.barra.comoOClienteVe' | transloco">
                         <app-icon name="visibility" [size]="16" /><span class="hide-m">{{ 'modelos.barra.comoOClienteVe' | transloco }}</span>
                       </button>
@@ -375,7 +415,7 @@ interface Sugerido {
                 </div>
               } @else {
                 <div class="actions">
-                  <button class="an-btn an-btn-md an-btn-secondary" type="button" id="ver-como-cliente" (click)="abrirPrevia()">
+                  <button class="an-btn an-btn-md an-btn-secondary" type="button" id="ver-como-cliente" data-tour="modelo-previa" (click)="abrirPrevia()">
                     <app-icon name="visibility" [size]="16" />{{ 'modelos.barra.comoOClienteVe' | transloco }}
                   </button>
                 </div>
@@ -412,6 +452,9 @@ export class TemplateEditPage implements OnInit, TemAlteracoes {
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly destroyRef = inject(DestroyRef);
 
+  protected readonly passosTourNovo = PASSOS_TOUR_NOVO;
+  protected readonly passosTourEditor = PASSOS_TOUR_EDITOR;
+  protected readonly passosTourLeitura = PASSOS_TOUR_LEITURA;
   protected readonly categorias = CATEGORIAS;
   protected readonly icones = ICONE_CATEGORIA;
   protected readonly vazioSet: ReadonlySet<ItemForm> = new Set();

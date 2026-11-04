@@ -14,6 +14,26 @@ import { ContactFields } from '../shared/contact-fields';
 import { contatoDoForm, contatoEmBranco, entradaDoContato, novoContatoForm } from '../shared/contact-model';
 import { Dialog } from '../shared/dialog';
 import { SectionCard } from '../shared/section-card';
+import { PassoDoTour } from '../shared/tour';
+import { TourAjuda } from '../shared/tour-ajuda';
+
+/** Passo a passo do cadastro de um cliente novo (abre sozinho no primeiro acesso e pelo botão de ajuda). */
+const PASSOS_TOUR: PassoDoTour[] = [
+  { alvo: '[data-tour="cliente-nome"]', titulo: 'tour.clienteNovo.nome.titulo', texto: 'tour.clienteNovo.nome.texto' },
+  { alvo: '[data-tour="cliente-etiquetas"]', titulo: 'tour.clienteNovo.etiquetas.titulo', texto: 'tour.clienteNovo.etiquetas.texto' },
+  { alvo: '[data-tour="cliente-contato"]', titulo: 'tour.clienteNovo.contato.titulo', texto: 'tour.clienteNovo.contato.texto' },
+  { alvo: '[data-tour="cliente-criar"]', titulo: 'tour.clienteNovo.criar.titulo', texto: 'tour.clienteNovo.criar.texto' },
+  { alvo: '[data-tour="ajuda"]', forma: 'circulo', titulo: 'tour.ajudaPasso.titulo', texto: 'tour.ajudaPasso.texto' },
+];
+
+/** Passo a passo da edição de um cliente; os passos de pedir documentos e de arquivar só entram quando existem (ver `passosEditar`). */
+const PASSOS_TOUR_EDITAR: PassoDoTour[] = [
+  { alvo: '[data-cartao="cliente"]', titulo: 'tour.clienteEditar.dados.titulo', texto: 'tour.clienteEditar.dados.texto' },
+  { alvo: '[data-tour="cliente-contatos"]', titulo: 'tour.clienteEditar.contatos.titulo', texto: 'tour.clienteEditar.contatos.texto' },
+  { alvo: '[data-tour="cliente-solicitar"]', titulo: 'tour.clienteEditar.solicitar.titulo', texto: 'tour.clienteEditar.solicitar.texto' },
+  { alvo: '[data-tour="cliente-arquivar"]', titulo: 'tour.clienteEditar.arquivar.titulo', texto: 'tour.clienteEditar.arquivar.texto' },
+  { alvo: '[data-tour="ajuda"]', forma: 'circulo', titulo: 'tour.ajudaPasso.titulo', texto: 'tour.ajudaPasso.texto' },
+];
 
 /**
  * Cria um cliente (`/clientes/novo`, já com o primeiro contato, se a pessoa quiser) ou edita um existente (`/clientes/:id`).
@@ -22,7 +42,7 @@ import { SectionCard } from '../shared/section-card';
  */
 @Component({
   selector: 'app-client-form-page',
-  imports: [ReactiveFormsModule, RouterLink, TranslocoPipe, ChipsInput, BackLink, Icon, SectionCard, ContactCard, ContactFields, Dialog],
+  imports: [ReactiveFormsModule, RouterLink, TranslocoPipe, ChipsInput, BackLink, Icon, SectionCard, ContactCard, ContactFields, Dialog, TourAjuda],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="page page--narrow">
@@ -36,10 +56,15 @@ import { SectionCard } from '../shared/section-card';
         </div>
         @if (cliente(); as c) {
           @if (!c.arquivado && c.contatos.length > 0) {
-            <a class="an-btn an-btn-md an-btn-primary" id="nova-solicitacao" routerLink="/solicitacoes/nova" [queryParams]="{ cliente: c.id }">
+            <a class="an-btn an-btn-md an-btn-primary" id="nova-solicitacao" data-tour="cliente-solicitar" routerLink="/solicitacoes/nova" [queryParams]="{ cliente: c.id }">
               <app-icon name="add" [size]="18" />{{ 'clientes.novaSolicitacao' | transloco }}
             </a>
           }
+        }
+        @if (novo) {
+          <app-tour-ajuda tourId="cliente-novo" [passos]="passosTour" [pronto]="!carregando()" />
+        } @else if (cliente()) {
+          <app-tour-ajuda tourId="cliente-editar" [passos]="passosEditar()" />
         }
       </header>
 
@@ -81,7 +106,7 @@ import { SectionCard } from '../shared/section-card';
             </div>
           </app-section-card>
 
-          <section class="stack" aria-labelledby="titulo-contatos">
+          <section class="stack" data-tour="cliente-contatos" aria-labelledby="titulo-contatos">
             <div class="contacts-head">
               <h2 id="titulo-contatos">{{ 'clientes.contatosTitulo' | transloco: { n: c.contatos.length } }}</h2>
               @if (c.contatos.length > 1) {
@@ -125,7 +150,7 @@ import { SectionCard } from '../shared/section-card';
           </section>
 
           @if (!c.arquivado) {
-            <details class="danger-details">
+            <details class="danger-details" data-tour="cliente-arquivar">
               <summary>{{ 'clientes.arquivarTitulo' | transloco }}</summary>
               <div class="stack danger-details__body">
                 <p class="text-sm text-muted">{{ 'clientes.arquivarTexto' | transloco }}</p>
@@ -154,7 +179,7 @@ import { SectionCard } from '../shared/section-card';
         } @else {
           <form class="stack" [formGroup]="formNovo" (ngSubmit)="criar()" novalidate>
             <div class="an-card stack">
-              <div class="an-field" [class.an-field-error]="nome.invalid && nome.touched">
+              <div class="an-field" data-tour="cliente-nome" [class.an-field-error]="nome.invalid && nome.touched">
                 <label class="an-field-label" for="nome">{{ 'clientes.nome' | transloco }}</label>
                 <input id="nome" class="an-input" type="text" [formControl]="nome" autocomplete="off" maxlength="160" autofocus
                        [attr.aria-invalid]="nome.invalid && nome.touched" />
@@ -162,7 +187,7 @@ import { SectionCard } from '../shared/section-card';
                   <span class="an-field-hint an-field-hint-error" role="alert">{{ 'clientes.nomeObrigatorio' | transloco }}</span>
                 }
               </div>
-              <div class="an-field">
+              <div class="an-field" data-tour="cliente-etiquetas">
                 <label class="an-field-label" for="etiquetas">{{ 'clientes.etiquetas' | transloco }}</label>
                 <span class="an-field-hint">{{ 'clientes.etiquetasDica' | transloco }}</span>
                 <app-chips-input inputId="etiquetas" [value]="etiquetas()" (valueChange)="mudarEtiquetas($event)" [sugestoes]="sugestoes()"
@@ -170,7 +195,7 @@ import { SectionCard } from '../shared/section-card';
               </div>
             </div>
 
-            <div class="an-card stack" aria-labelledby="titulo-primeiro-contato">
+            <div class="an-card stack" data-tour="cliente-contato" aria-labelledby="titulo-primeiro-contato">
               <div>
                 <h2 id="titulo-primeiro-contato">{{ 'clientes.primeiroContato' | transloco }}</h2>
                 <p class="text-sm text-muted">{{ 'clientes.primeiroContatoDica' | transloco }}</p>
@@ -179,7 +204,7 @@ import { SectionCard } from '../shared/section-card';
             </div>
 
             <div class="actions">
-              <button class="an-btn an-btn-md an-btn-primary" type="submit" [disabled]="enviando()">
+              <button class="an-btn an-btn-md an-btn-primary" type="submit" data-tour="cliente-criar" [disabled]="enviando()">
                 {{ (enviando() ? 'comum.salvando' : 'clientes.criar') | transloco }}
               </button>
               <a class="an-btn an-btn-md an-btn-ghost" routerLink="/clientes">{{ 'comum.cancelar' | transloco }}</a>
@@ -197,6 +222,18 @@ export class ClientFormPage implements OnInit, TemAlteracoes {
   private readonly i18n = inject(TranslocoService);
   private readonly fb = inject(NonNullableFormBuilder);
 
+  /** Cadastro de cliente novo (sem `:id` na rota): é onde existe o passo a passo. */
+  protected readonly novo = !this.route.snapshot.paramMap.get('id');
+  protected readonly passosTour = PASSOS_TOUR;
+  protected readonly passosEditar = computed(() => {
+    const c = this.cliente();
+    return PASSOS_TOUR_EDITAR.filter((p) => {
+      if (p.alvo?.includes('cliente-solicitar')) {
+        return !!c && !c.arquivado && c.contatos.length > 0;
+      }
+      return !p.alvo?.includes('cliente-arquivar') || (!!c && !c.arquivado);
+    });
+  });
   protected readonly nome = new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(160)] });
   protected readonly formNovo = this.fb.group({ nome: this.nome });
   protected readonly contatoNovo = novoContatoForm(this.fb);

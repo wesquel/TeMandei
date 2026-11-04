@@ -6,10 +6,21 @@ import { ApiError } from '../core/api-error';
 import { ClientsApi, ClienteResumo, Pagina, Situacao } from '../core/api';
 import { iniciais } from '../shared/formato';
 import { formatarTelefone } from '../shared/phone';
+import { PassoDoTour } from '../shared/tour';
+import { TourAjuda } from '../shared/tour-ajuda';
+
+/** Passo a passo da lista de clientes (abre sozinho no primeiro acesso e pelo botão de ajuda). */
+const PASSOS_TOUR: PassoDoTour[] = [
+  { alvo: '[data-tour="clientes-novo"]', titulo: 'tour.clientesLista.novo.titulo', texto: 'tour.clientesLista.novo.texto' },
+  { alvo: '[data-tour="clientes-importar"]', titulo: 'tour.clientesLista.importar.titulo', texto: 'tour.clientesLista.importar.texto' },
+  { alvo: '[data-tour="clientes-filtros"]', titulo: 'tour.clientesLista.filtros.titulo', texto: 'tour.clientesLista.filtros.texto' },
+  { alvo: '[data-tour="clientes-tabela"]', titulo: 'tour.clientesLista.tabela.titulo', texto: 'tour.clientesLista.tabela.texto' },
+  { alvo: '[data-tour="ajuda"]', forma: 'circulo', titulo: 'tour.ajudaPasso.titulo', texto: 'tour.ajudaPasso.texto' },
+];
 
 @Component({
   selector: 'app-clients-list-page',
-  imports: [RouterLink, TranslocoPipe, Icon],
+  imports: [RouterLink, TranslocoPipe, Icon, TourAjuda],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="page">
@@ -19,12 +30,13 @@ import { formatarTelefone } from '../shared/phone';
           <p class="text-muted">{{ 'clientes.subtitulo' | transloco }}</p>
         </div>
         <div class="actions">
-          <a class="an-btn an-btn-md an-btn-secondary" routerLink="/clientes/importar"><app-icon name="upload_file" />{{ 'clientes.importar' | transloco }}</a>
-          <a class="an-btn an-btn-md an-btn-primary" routerLink="/clientes/novo"><app-icon name="add" />{{ 'clientes.novo' | transloco }}</a>
+          <a class="an-btn an-btn-md an-btn-secondary" routerLink="/clientes/importar" data-tour="clientes-importar"><app-icon name="upload_file" />{{ 'clientes.importar' | transloco }}</a>
+          <a class="an-btn an-btn-md an-btn-primary" routerLink="/clientes/novo" data-tour="clientes-novo"><app-icon name="add" />{{ 'clientes.novo' | transloco }}</a>
+          <app-tour-ajuda tourId="clientes-lista" [passos]="passosTour" [pronto]="!carregando()" />
         </div>
       </header>
 
-      <div class="toolbar">
+      <div class="toolbar" data-tour="clientes-filtros">
         <div class="an-field an-field--grow">
           <label class="an-field-label" for="busca">{{ 'clientes.buscar' | transloco }}</label>
           <div class="an-input-wrap">
@@ -56,7 +68,7 @@ import { formatarTelefone } from '../shared/phone';
         <p class="an-alert an-alert-danger" role="alert">{{ erro() }}</p>
       }
 
-      <div class="an-card an-card-flush an-table-wrap">
+      <div class="an-card an-card-flush an-table-wrap" data-tour="clientes-tabela">
         @if (resultado(); as page) {
           @if (page.itens.length === 0) {
             <div class="empty-state">
@@ -135,6 +147,7 @@ import { formatarTelefone } from '../shared/phone';
 export class ClientsListPage implements OnInit {
   private readonly api = inject(ClientsApi);
 
+  protected readonly passosTour = PASSOS_TOUR;
   protected readonly busca = signal('');
   protected readonly etiqueta = signal('');
   protected readonly situacao = signal<Situacao>('ATIVOS');

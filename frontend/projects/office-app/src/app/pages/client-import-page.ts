@@ -2,13 +2,26 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { BackLink } from '../shared/back-link';
+import { PassoDoTour } from '../shared/tour';
+import { TourAjuda } from '../shared/tour-ajuda';
 import { ApiError } from '../core/api-error';
 import { CampoImportacao, ClientsApi, Mapeamento, PreviaImportacao, RelatorioImportacao } from '../core/api';
+
+/**
+ * Passo a passo da importação. Os passos das colunas e dos botões só têm onde se apoiar depois de escolher o arquivo; antes disso o balão
+ * aparece no centro e explica o que vem a seguir.
+ */
+const PASSOS_TOUR: PassoDoTour[] = [
+  { alvo: '[data-tour="importar-arquivo"]', titulo: 'tour.clienteImportar.arquivo.titulo', texto: 'tour.clienteImportar.arquivo.texto' },
+  { alvo: '[data-tour="importar-colunas"]', titulo: 'tour.clienteImportar.colunas.titulo', texto: 'tour.clienteImportar.colunas.texto' },
+  { alvo: '[data-tour="importar-acoes"]', titulo: 'tour.clienteImportar.importar.titulo', texto: 'tour.clienteImportar.importar.texto' },
+  { alvo: '[data-tour="ajuda"]', forma: 'circulo', titulo: 'tour.ajudaPasso.titulo', texto: 'tour.ajudaPasso.texto' },
+];
 
 /** Importação de clientes por planilha CSV em três passos: arquivo, colunas e relatório. */
 @Component({
   selector: 'app-client-import-page',
-  imports: [RouterLink, TranslocoPipe, BackLink],
+  imports: [RouterLink, TranslocoPipe, BackLink, TourAjuda],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="page">
@@ -18,13 +31,14 @@ import { CampoImportacao, ClientsApi, Mapeamento, PreviaImportacao, RelatorioImp
           <h1>{{ 'importacao.titulo' | transloco }}</h1>
           <p class="text-muted">{{ 'importacao.subtitulo' | transloco }}</p>
         </div>
+        <app-tour-ajuda tourId="cliente-importar" [passos]="passosTour" />
       </header>
 
       @if (erro()) {
         <p class="an-alert an-alert-danger" role="alert">{{ erro() }}</p>
       }
 
-      <div class="an-card stack">
+      <div class="an-card stack" data-tour="importar-arquivo">
         <h2>{{ 'importacao.passo1' | transloco }}</h2>
         <p class="text-muted">{{ 'importacao.passo1Dica' | transloco }}</p>
         <div class="an-field">
@@ -41,7 +55,7 @@ import { CampoImportacao, ClientsApi, Mapeamento, PreviaImportacao, RelatorioImp
             {{ 'importacao.passo2Dica' | transloco: { total: p.totalLinhas } }}
           </p>
 
-          <div class="grid-3">
+          <div class="grid-3" data-tour="importar-colunas">
             @for (campo of campos; track campo) {
               <div class="an-field">
                 <label class="an-field-label" [attr.for]="'campo-' + campo">
@@ -81,7 +95,7 @@ import { CampoImportacao, ClientsApi, Mapeamento, PreviaImportacao, RelatorioImp
             </table>
           </div>
 
-          <div class="actions">
+          <div class="actions" data-tour="importar-acoes">
             <button class="an-btn an-btn-md an-btn-secondary" type="button" [disabled]="enviando() || semNome()" (click)="executar(true)">
               {{ 'importacao.validar' | transloco }}
             </button>
@@ -139,6 +153,7 @@ import { CampoImportacao, ClientsApi, Mapeamento, PreviaImportacao, RelatorioImp
 export class ClientImportPage {
   private readonly api = inject(ClientsApi);
 
+  protected readonly passosTour = PASSOS_TOUR;
   protected readonly campos: CampoImportacao[] = ['nome', 'etiquetas', 'contatoNome', 'email', 'telefone', 'canal'];
   private arquivo: File | null = null;
   protected readonly previa = signal<PreviaImportacao | null>(null);

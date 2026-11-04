@@ -6,11 +6,24 @@ import { ClientsApi, Hoje, ItemHoje, NoticePreferencesApi, Onboarding, Onboardin
 import { AuthService } from '../core/auth.service';
 import { iniciais } from '../shared/formato';
 import { OnboardingSteps } from '../shared/onboarding-steps';
+import { PassoDoTour } from '../shared/tour';
+import { TourAjuda } from '../shared/tour-ajuda';
+
+/** Largura até a qual o menu vira gaveta (a mesma do painel): fechada, ela não tem o que destacar. */
+const CELULAR = '(max-width: 860px)';
+
+const PASSO_NOVA: PassoDoTour = { alvo: '[data-tour="hoje-nova"]', titulo: 'tour.hoje.nova.titulo', texto: 'tour.hoje.nova.texto' };
+const PASSO_MENU: PassoDoTour = { alvo: '[data-tour="menu"]', titulo: 'tour.hoje.menu.titulo', texto: 'tour.hoje.menu.texto' };
+const PASSO_COMECE: PassoDoTour = { alvo: '[data-tour="hoje-comece"]', titulo: 'tour.hoje.comece.titulo', texto: 'tour.hoje.comece.texto' };
+const PASSO_CHECKLIST: PassoDoTour = { alvo: '[data-onboarding]', titulo: 'tour.hoje.checklist.titulo', texto: 'tour.hoje.checklist.texto' };
+const PASSO_NUMEROS: PassoDoTour = { alvo: '[data-tour="hoje-numeros"]', titulo: 'tour.hoje.numeros.titulo', texto: 'tour.hoje.numeros.texto' };
+const PASSO_PENDENCIAS: PassoDoTour = { alvo: '[data-tour="hoje-pendencias"]', titulo: 'tour.hoje.pendencias.titulo', texto: 'tour.hoje.pendencias.texto' };
+const PASSO_AJUDA: PassoDoTour = { alvo: '[data-tour="ajuda"]', forma: 'circulo', titulo: 'tour.ajudaPasso.titulo', texto: 'tour.ajudaPasso.texto' };
 
 /** Painel "Hoje": o que vence, o que atrasou e o que está pronto para revisar. */
 @Component({
   selector: 'app-home-page',
-  imports: [RouterLink, TranslocoPipe, Icon, OnboardingSteps],
+  imports: [RouterLink, TranslocoPipe, Icon, OnboardingSteps, TourAjuda],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="page">
@@ -19,9 +32,12 @@ import { OnboardingSteps } from '../shared/onboarding-steps';
           <span class="eyebrow">{{ dataExtenso }}</span>
           <h1>{{ saudacao() | transloco: { nome: primeiroNome() } }}</h1>
         </div>
-        <a class="an-btn an-btn-lg an-btn-primary" routerLink="/solicitacoes/nova">
-          <app-icon name="add" [size]="20" />{{ 'hoje.nova' | transloco }}
-        </a>
+        <div class="actions">
+          <a class="an-btn an-btn-lg an-btn-primary" routerLink="/solicitacoes/nova" data-tour="hoje-nova">
+            <app-icon name="add" [size]="20" />{{ 'hoje.nova' | transloco }}
+          </a>
+          <app-tour-ajuda tourId="hoje" [passos]="passosTour()" [pronto]="carregado()" />
+        </div>
       </header>
 
       @if (semDoisFatores()) {
@@ -33,7 +49,7 @@ import { OnboardingSteps } from '../shared/onboarding-steps';
 
       @if (carregado()) {
         @if (vazio()) {
-          <div class="an-card stack">
+          <div class="an-card stack" data-tour="hoje-comece">
             <div class="empty-state">
               <span class="empty-state__icon"><app-icon name="stars" [size]="28" /></span>
               <h3>{{ 'hoje.boasVindasTitulo' | transloco }}</h3>
@@ -54,7 +70,7 @@ import { OnboardingSteps } from '../shared/onboarding-steps';
               <app-onboarding-steps [passos]="o.passos" />
             </div>
           }
-          <div class="stat-grid">
+          <div class="stat-grid" data-tour="hoje-numeros">
             <a class="an-card an-stat an-stat-warning" routerLink="/solicitacoes">
               <span class="an-stat-top">
                 <span class="an-stat-label">{{ 'hoje.venceHoje' | transloco }}</span>
@@ -95,7 +111,7 @@ import { OnboardingSteps } from '../shared/onboarding-steps';
             }
           </div>
 
-          <div class="an-card an-card-flush">
+          <div class="an-card an-card-flush" data-tour="hoje-pendencias">
             <div class="an-card-head">
               <h2>{{ 'hoje.precisaDeVoce' | transloco }}</h2>
               <a routerLink="/solicitacoes" class="row__action">{{ 'hoje.verTodas' | transloco }}
@@ -142,6 +158,12 @@ export class HomePage implements OnInit {
   private readonly i18n = inject(TranslocoService);
 
   protected readonly semDoisFatores = signal(false);
+  /** Os passos dependem do que a tela mostra: conta nova (boas-vindas) ou com movimento (números e pendências), com ou sem checklist. */
+  protected readonly passosTour = computed<PassoDoTour[]>(() => {
+    const celular = typeof matchMedia === 'function' && matchMedia(CELULAR).matches;
+    const conteudo = this.vazio() ? [PASSO_COMECE] : [...(this.mostrarChecklist() ? [PASSO_CHECKLIST] : []), PASSO_NUMEROS, PASSO_PENDENCIAS];
+    return [PASSO_NOVA, ...(celular ? [] : [PASSO_MENU]), ...conteudo, PASSO_AJUDA];
+  });
   protected readonly carregado = signal(false);
   protected readonly hoje = signal<Hoje | null>(null);
   protected readonly totalClientes = signal(0);
