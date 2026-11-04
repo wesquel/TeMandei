@@ -34,7 +34,7 @@ reative no painel do Asaas; nada se perde porque a reconciliação corrige.
 
 1. Chave **de produção** (`$aact_prod_...`) em `TEMANDEI_BILLING_ASAAS_API_KEY` e `TEMANDEI_BILLING_ASAAS_BASE_URL=https://api.asaas.com/v3`.
    A aplicação **recusa subir** com chave e endereço de ambientes diferentes.
-2. Webhook de produção para `https://app.temandei.com.br/api/webhooks/gateway` (`--producao`), token novo e diferente do sandbox.
+2. Webhook de produção para `https://temandei.com.br/api/webhooks/gateway` (`--producao`), token novo e diferente do sandbox.
 3. Conferir no painel do Asaas: e-mail de cobrança ligado (o cliente recebe a fatura todo mês), dados da conta, taxas e o prazo de repasse.
 4. Os preços (`plano.preco_centavos`) são o que cobra: Essencial R$ 49, Profissional R$ 99, Escritório R$ 199. A promessa da landing (R$ 49
    garantido por 12 meses para fundadores) ainda não tem desconto automático: enquanto o plano for o mesmo, o valor é o da tabela.

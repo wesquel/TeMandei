@@ -14,7 +14,7 @@ Nos primeiros meses só entra quem recebe um **código de fundador**. Dois botõ
 ## Chamar uma pessoa
 1. Gere um código longo e aleatório (16 caracteres ou mais), por exemplo `node -e "console.log(require('crypto').randomBytes(12).toString('base64url').toUpperCase())"`.
 2. Acrescente à lista `TEMANDEI_BILLING_FOUNDER_CODES` (sem tirar os anteriores) e reinicie.
-3. Mande o link `https://app.temandei.com.br/cadastrar?fundador=CODIGO` (o campo já abre preenchido). Quem entra por ele ganha **30 dias de teste**
+3. Mande o link `https://temandei.com.br/cadastrar?fundador=CODIGO` (o campo já abre preenchido). Quem entra por ele ganha **30 dias de teste**
    e o selo "Fundador".
 4. Um código usado não vale de novo; deixe-o na lista (a tabela `fundador` guarda quem usou qual) ou tire quando quiser.
 

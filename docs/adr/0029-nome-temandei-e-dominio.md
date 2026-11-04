@@ -39,5 +39,6 @@ A palavra comum "coleta" (de "coleta de documentos") continua onde faz sentido n
 - E-mail: identidade do SES no domínio `temandei.com.br` (SPF, DKIM e DMARC), remetente padrão `nao-responda@temandei.com.br`; o operador
   recebe em `operador@temandei.com.br` (ou outra caixa). O `temandei.mail.from` hoje é `TeMandei <nao-responda@temandei.local>`.
 - O `og:image` da landing ainda não existe (a imagem de compartilhamento precisa ser criada); o domínio, agora, já se sabe.
-- Sugestão de subdomínios, a decidir na B1: `temandei.com.br` (landing e painel, como hoje) ou `app.temandei.com.br` para o painel; se
-  separar, os links `/entrar` da landing passam a ser absolutos.
+- Subdomínios, **decidido em 2026-11-04: tudo em `temandei.com.br`** (landing, painel e página do cliente na mesma origem, como hoje; sem
+  `app.`). O Nginx, o certificado (`temandei.com.br` e `www.`), os registros A do Terraform e a URL do webhook de e-mail já assumem isso.
+  Separar o painel em `app.` exigiria mudar o DNS, o Nginx e o certificado, e tornar absolutos os links `/entrar` da landing.
