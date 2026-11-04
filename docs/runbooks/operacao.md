@@ -21,7 +21,11 @@ expor conteúdo de cliente.
 - Local: abra o Mailpit (http://localhost:8025). Em `smtp-real`, tudo é redirecionado para a própria caixa do operador
   (`temandei.mail.redirect-to`), por segurança.
 - Bounce permanente ou reclamação de spam chega por `POST /api/webhooks/email` e marca o contato (e-mail inválido ou recusou
-  mensagens); o escritório vê o aviso na ficha do cliente. Reativar é corrigir o e-mail do contato.
+  mensagens); o escritório vê o aviso na ficha do cliente. Reativar é corrigir o e-mail do contato. Em produção quem chama é o SNS
+  (ligação em `producao.md`, seção 5b); 401 em massa = o segredo do endereço assinado no SNS não é o da variável do servidor.
+- Os lembretes e os avisos manuais levam o cabeçalho `List-Unsubscribe` (um `mailto:` para o endereço de respostas do escritório). Quando um
+  cliente final "cancela a inscrição" no programa de e-mail dele, chega um e-mail ao escritório: marque o contato como *Pediu para não
+  receber mensagens* na ficha do cliente.
 - Se cada e-mail levar ~20 s, é a consulta de DNS reverso do Jakarta Mail (veja o ADR 0024 e `mail.host`).
 - O log guarda só a **classe** do erro de envio (a mensagem do SMTP traz o endereço do destinatário).
 

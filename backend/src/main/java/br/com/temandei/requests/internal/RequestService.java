@@ -676,7 +676,8 @@ class RequestService {
                     request.contatoNome(), contact.email(), request.titulo(), request.prazo(), lines, link);
             String providerId;
             try {
-                providerId = emailSender.send(message.withSender(store.officeName(office), user.email()));
+                providerId = emailSender.send(message.withSender(store.officeName(office), user.email())
+                        .withListUnsubscribe(user.email()));
             } catch (RuntimeException e) {
                 throw ApiException.conflict("EMAIL_NAO_ENVIADO", "Não conseguimos enviar o e-mail agora. Tente de novo em "
                         + "instantes ou copie a mensagem e envie pelo WhatsApp.");

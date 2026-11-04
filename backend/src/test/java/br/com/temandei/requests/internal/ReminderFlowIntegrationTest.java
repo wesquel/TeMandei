@@ -234,6 +234,8 @@ class ReminderFlowIntegrationTest extends PostgresTestBase {
         assertThat(first.textBody()).contains("Regime", "Faturamento").contains(s.link()).contains("Prazo: 26/10/2026.");
         assertThat(first.fromName()).as("nome do remetente = o escritorio").isEqualTo(s.office().officeName());
         assertThat(first.replyTo()).as("respostas vao para quem criou").isEqualTo(s.office().email());
+        assertThat(first.headers().get("List-Unsubscribe")).as("cancelar inscricao escreve para o escritorio")
+                .startsWith("<mailto:" + s.office().email() + "?subject=").endsWith(">");
         assertThat(states(s)).startsWith("1:ENVIADO,2:PENDENTE");
 
         // rodar de novo no mesmo minuto nao repete
@@ -685,6 +687,7 @@ class ReminderFlowIntegrationTest extends PostgresTestBase {
         assertThat(sent.status()).as(sent.raw()).isEqualTo(200);
         assertThat(mailTo(s.clientEmail()).get(0).textBody()).contains(s.link());
         assertThat(mailTo(s.clientEmail()).get(0).replyTo()).isEqualTo(s.office().email());
+        assertThat(mailTo(s.clientEmail()).get(0).headers().get("List-Unsubscribe")).startsWith("<mailto:" + s.office().email() + "?subject=");
         assertThat(count("select count(*) from notificacao_envio where solicitacao_id = ? and tipo = 'AVISO_MANUAL' and status = 'ENVIADO'",
                 UUID.fromString(s.requestId()))).isEqualTo(1);
 

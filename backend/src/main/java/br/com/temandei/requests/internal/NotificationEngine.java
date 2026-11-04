@@ -228,7 +228,9 @@ class NotificationEngine {
         String officeName = requests.officeName(office);
         EmailMessage message = texts.reminder(NoticeTexts.Stage.of(first, day, request.prazo()), officeName,
                 request.clienteNome(), request.contatoNome(), contact.email(), request.titulo(), request.prazo(), lines, link);
-        message = message.withSender(senderName(office, officeName), replyTo(office, request.id()));
+        String reply = replyTo(office, request.id());
+        // quem quiser parar de receber escreve para o escritorio, que marca o contato como "recusou mensagens"
+        message = message.withSender(senderName(office, officeName), reply).withListUnsubscribe(reply);
         try {
             String providerId = sender.send(message);
             store.recordSent(office, request.id(), reminder.id(), "LEMBRETE", contact.id(), null, contact.email(), providerId, now);
