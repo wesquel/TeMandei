@@ -13,8 +13,15 @@ no console à mão não tem histórico e não se reproduz. As decisões estão n
 | `outputs.tf` | Os 4 servidores de nome e o id da zona |
 | `mail.tf` | E-mail humano na Umbler (MX, autodiscover, SPF) e o DMARC em modo de observação |
 | `ses.tf` | A identidade do domínio no SES com DKIM, o domínio de retorno `envio.<dominio>` e os registros dele |
+| `servidor.tf` | A máquina (EC2 t4g.medium ARM com Ubuntu 24.04 LTS, disco gp3 cifrado, IP fixo), o firewall (só 80 e 443), o papel dela (SSM + leitura de `/temandei/prod/env`) e os registros A do domínio |
+| `servidor-inicial.sh` | Roda uma vez quando a máquina liga pela primeira vez: instala Docker, Compose e a AWS CLI e cria `/opt/temandei` |
 
-Ainda **não** existe: máquina, rede, IAM, o envio por SMTP, o tratamento de bounces, backup, alarmes. Entram nos próximos passos (`docs/runbooks/producao.md`, seção 5).
+| `github.tf` | O acesso do workflow Deploy à AWS sem chave guardada (OIDC): o provedor do GitHub e o papel `temandei-prod-deploy`, que só o repositório e o ambiente `production` assumem |
+
+Ainda **não** existe: o envio por SMTP, o tratamento de bounces, backup, alarmes. Entram nos próximos passos (`docs/runbooks/producao.md`, seção 5).
+
+Sobre a máquina: o Terraform **ignora** mudanças em `ami` e `user_data` de propósito (senão cada AMI nova recriaria a máquina e apagaria o banco);
+o sistema se atualiza por dentro. `disable_api_termination = true` impede encerrá-la por engano; para destruir de propósito, mude para `false` e aplique antes.
 
 ## Como rodar (PowerShell)
 
