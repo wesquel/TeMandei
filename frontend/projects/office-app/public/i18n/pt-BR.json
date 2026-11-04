@@ -1351,6 +1351,340 @@
       }
     }
   },
+  "tour": {
+    "ajuda": "Ajuda: ver o passo a passo desta tela",
+    "contador": "Passo {{atual}} de {{total}}",
+    "proximo": "Próximo",
+    "voltar": "Voltar",
+    "pular": "Pular",
+    "concluir": "Entendi",
+    "ajudaPasso": {
+      "titulo": "Precisa rever?",
+      "texto": "Clique neste botão sempre que quiser ver este passo a passo de novo."
+    },
+    "clienteNovo": {
+      "nome": {
+        "titulo": "Comece pelo nome",
+        "texto": "Escreva como você chama este cliente: o nome da empresa ou da pessoa. É o único campo obrigatório."
+      },
+      "etiquetas": {
+        "titulo": "Etiquetas ajudam a organizar",
+        "texto": "É opcional. Use para agrupar clientes parecidos, como “Simples com funcionários”, e depois filtrar a lista por elas."
+      },
+      "contato": {
+        "titulo": "Quem vai receber os pedidos",
+        "texto": "Informe o e-mail ou o WhatsApp de quem envia os documentos. Sem um contato não dá para mandar solicitações, mas você pode deixar para depois."
+      },
+      "criar": {
+        "titulo": "Agora é só criar",
+        "texto": "O cliente entra na sua lista e você já pode pedir documentos para ele."
+      }
+    },
+    "clienteImportar": {
+      "arquivo": {
+        "titulo": "Escolha a planilha",
+        "texto": "Salve a sua lista como CSV (no Excel, use “Salvar como”) e escolha o arquivo aqui. Importar o mesmo arquivo de novo não duplica ninguém."
+      },
+      "colunas": {
+        "titulo": "Diga onde está cada informação",
+        "texto": "Depois de escolher o arquivo, aparecem as colunas da planilha. O sistema já sugere as ligações; é só conferir. Apenas o nome do cliente é obrigatório."
+      },
+      "importar": {
+        "titulo": "Teste antes de gravar",
+        "texto": "“Só validar” mostra os problemas da planilha sem gravar nada. Estando tudo certo, clique em “Importar clientes”."
+      }
+    },
+    "minhaConta": {
+      "perfil": {
+        "titulo": "Os seus dados",
+        "texto": "Seu nome e o e-mail de acesso. Para trocar o e-mail, o sistema manda um link de confirmação para o endereço novo."
+      },
+      "doisFatores": {
+        "titulo": "Proteja a sua conta",
+        "texto": "Com a verificação em duas etapas, mesmo que alguém descubra a sua senha, não consegue entrar sem o seu celular."
+      },
+      "avisos": {
+        "titulo": "O que chega por e-mail",
+        "texto": "Escolha o que quer receber: aviso quando um cliente termina de enviar, resumo diário e dicas de início. Este cartão tem o próprio “Salvar”."
+      },
+      "aparelhos": {
+        "titulo": "Onde a conta está aberta",
+        "texto": "Se algum aparelho não for seu, encerre-o aqui e troque a senha."
+      }
+    },
+    "config": {
+      "escritorio": {
+        "titulo": "Dados do escritório",
+        "texto": "O nome e o fuso horário, que define o dia e a hora dos lembretes e dos resumos. Cada cartão tem o próprio “Salvar”, que só liga quando algo muda. Só administradores alteram; os demais consultam."
+      },
+      "arquivos": {
+        "titulo": "Por quanto tempo guardar",
+        "texto": "Passado o prazo escolhido, os arquivos dos clientes são apagados. O protocolo e o histórico ficam."
+      },
+      "atrasos": {
+        "titulo": "Quando uma atrasada vira parada",
+        "texto": "Passados esses dias de atraso, a solicitação sai do topo do painel e do resumo diário e vai para “Paradas”, sem sumir da lista."
+      },
+      "emails": {
+        "titulo": "Lembretes e e-mails",
+        "texto": "Os lembretes só saem em dia útil, dentro do horário que você definir. Aqui também ficam o nome que aparece no e-mail ao cliente e para onde vão as respostas."
+      },
+      "logo": {
+        "titulo": "O logo do escritório",
+        "texto": "Aparece na página que o cliente abre e no protocolo em PDF. PNG ou JPG, até 512 KB."
+      }
+    },
+    "assinatura": {
+      "uso": {
+        "titulo": "Quanto do plano você já usou",
+        "texto": "Clientes ativos no mês (os que tiveram solicitação), usuários e armazenamento. A barra muda de cor ao passar de 80% do limite."
+      },
+      "situacao": {
+        "titulo": "Em que pé está a assinatura",
+        "texto": "Teste grátis, ativa, em atraso ou cancelada, com o plano atual e o próximo vencimento."
+      },
+      "pagamento": {
+        "titulo": "Pagamento",
+        "texto": "O pagamento é feito pelo Asaas: informe o CPF ou CNPJ do escritório, assine o plano e pague a fatura por Pix, boleto ou cartão."
+      },
+      "planos": {
+        "titulo": "Compare e troque de plano",
+        "texto": "Cada plano mostra os limites de clientes, usuários e armazenamento, e o plano em uso aparece marcado. Só administradores trocam de plano."
+      },
+      "historico": {
+        "titulo": "O que já aconteceu",
+        "texto": "O registro da assinatura: pagamentos, atrasos, conferências com o Asaas e mudanças."
+      }
+    },
+    "hoje": {
+      "nova": {
+        "titulo": "Peça documentos",
+        "texto": "Este botão abre uma nova solicitação: você escolhe o cliente e o modelo, e o cliente recebe um link para enviar tudo pelo celular."
+      },
+      "menu": {
+        "titulo": "O menu do painel",
+        "texto": "Em Solicitações você acompanha os pedidos; em Clientes e Modelos, cadastra quem recebe e o que pedir; Recorrências repete um pedido todo mês. Em Escritório ficam a assinatura e as configurações, e a equipe para administradores."
+      },
+      "comece": {
+        "titulo": "Os três primeiros passos",
+        "texto": "Cadastre um cliente com contato, peça os documentos e veja o cliente enviar. Cada passo tem um botão que leva direto à tela certa."
+      },
+      "checklist": {
+        "titulo": "O que falta para começar",
+        "texto": "Os primeiros passos do escritório. Quando não precisar mais deles, “Dispensar” esconde o quadro."
+      },
+      "numeros": {
+        "titulo": "Os números do dia",
+        "texto": "Quantas solicitações vencem hoje, estão atrasadas, esperam a sua revisão ou seguem em andamento. Clique em um número para abrir a lista."
+      },
+      "pendencias": {
+        "titulo": "Precisa de você",
+        "texto": "As solicitações que pedem atenção agora: itens para revisar, atrasos e prazos chegando. Clique em uma linha para abrir."
+      }
+    },
+    "recorrencias": {
+      "nova": {
+        "titulo": "Crie uma recorrência",
+        "texto": "Escolha o modelo, quem recebe (uma etiqueta ou todos os clientes ativos), o dia do mês e o prazo. O sistema cria as solicitações sozinho no dia combinado, uma por cliente em cada mês."
+      },
+      "lista": {
+        "titulo": "As suas recorrências",
+        "texto": "Cada uma mostra o dia, para quem vai e quando rodou pela última vez. Dá para pausar, editar ou excluir."
+      }
+    },
+    "equipe": {
+      "convidar": {
+        "titulo": "Convide quem trabalha com você",
+        "texto": "Informe o e-mail e o papel da pessoa, Colaborador ou Administrador. Ela recebe um link para criar o acesso. Administradores também alteram as configurações e cuidam do pagamento."
+      },
+      "pessoas": {
+        "titulo": "Quem tem acesso",
+        "texto": "Veja o papel, se a verificação em duas etapas está ativa e o último acesso de cada pessoa. “Desativar” tira o acesso na hora e libera uma vaga do plano; nada do que a pessoa fez é apagado."
+      },
+      "convites": {
+        "titulo": "Convites ainda não aceitos",
+        "texto": "Enquanto a pessoa não aceita, o convite fica aqui até a data de validade, e dá para revogá-lo."
+      }
+    },
+    "clientesLista": {
+      "novo": {
+        "titulo": "Cadastre um cliente",
+        "texto": "Abre o cadastro de um cliente, com o primeiro contato se você quiser."
+      },
+      "importar": {
+        "titulo": "Ou importe uma planilha",
+        "texto": "Traga a sua lista de clientes de uma planilha CSV de uma vez. Importar o mesmo arquivo de novo não duplica ninguém."
+      },
+      "filtros": {
+        "titulo": "Encontre um cliente",
+        "texto": "Busque por nome, e-mail ou telefone e filtre por etiqueta ou por situação: ativos, arquivados ou todos."
+      },
+      "tabela": {
+        "titulo": "Os seus clientes",
+        "texto": "Mostra as etiquetas e o contato principal de cada um. Clique no nome para editar o cliente e os contatos."
+      }
+    },
+    "clienteEditar": {
+      "dados": {
+        "titulo": "Nome e etiquetas",
+        "texto": "Mude o nome ou as etiquetas e clique em “Salvar”, que só liga quando algo muda."
+      },
+      "contatos": {
+        "titulo": "Quem recebe os pedidos",
+        "texto": "O contato principal vem escolhido por padrão ao criar uma solicitação. Edite no próprio cartão, adicione outros contatos ou remova. Sem contato não dá para enviar solicitações."
+      },
+      "solicitar": {
+        "titulo": "Peça documentos a este cliente",
+        "texto": "Abre a nova solicitação já com este cliente escolhido."
+      },
+      "arquivar": {
+        "titulo": "Arquivar em vez de apagar",
+        "texto": "O cliente sai da lista de ativos e não entra em novas solicitações. Os pedidos que já existem seguem as regras de retenção, e dá para restaurá-lo quando quiser."
+      }
+    },
+    "modeloLeitura": {
+      "usar": {
+        "titulo": "Use este modelo",
+        "texto": "Cria a sua cópia, que você pode editar. O modelo da biblioteca em si não muda."
+      },
+      "lembretes": {
+        "titulo": "O ritmo dos lembretes",
+        "texto": "É a sequência de avisos que o modelo traz. Na sua cópia você ajusta como quiser."
+      },
+      "itens": {
+        "titulo": "Os documentos pedidos",
+        "texto": "A lista que o cliente vai receber. Abra “Mais opções” em uma linha para ver a instrução que acompanha o item."
+      },
+      "previa": {
+        "titulo": "Veja como o cliente vê",
+        "texto": "Mostra a página que o cliente abre, com estes itens. Nada é enviado."
+      }
+    },
+    "solicitacoes": {
+      "nova": {
+        "titulo": "Peça documentos a um cliente",
+        "texto": "Escolha o cliente e um modelo. O cliente recebe um link, sem precisar de senha."
+      },
+      "busca": {
+        "titulo": "Encontre uma solicitação",
+        "texto": "Digite o nome do cliente ou o título do pedido."
+      },
+      "filtros": {
+        "titulo": "Filtre pela situação",
+        "texto": "Veja só as atrasadas, as que vencem hoje, as que têm itens para você revisar, as paradas ou as encerradas."
+      },
+      "tabela": {
+        "titulo": "Acompanhe cada pedido",
+        "texto": "Cada linha mostra o prazo, quantos itens obrigatórios já foram aceitos e a situação. Clique no título para abrir e revisar."
+      }
+    },
+    "solicitacaoNova": {
+      "cliente": {
+        "titulo": "Para quem é o pedido",
+        "texto": "Busque o cliente pelo nome. Depois, escolha o contato que vai receber o link."
+      },
+      "modelo": {
+        "titulo": "Escolha o modelo",
+        "texto": "O modelo traz a lista de documentos e o prazo padrão. Os itens opcionais você marca na hora, e os que não marcar ficam para pedir depois."
+      },
+      "tituloPrazo": {
+        "titulo": "Título e prazo, se quiser",
+        "texto": "Os dois são opcionais. Sem título, usamos o nome do modelo e do cliente; sem prazo, vale o prazo padrão do modelo."
+      },
+      "lembretes": {
+        "titulo": "Lembretes automáticos",
+        "texto": "Seguem a sequência do modelo e param sozinhos quando o cliente termina. Dá para pausar depois, na solicitação."
+      },
+      "resumo": {
+        "titulo": "Confira o resumo",
+        "texto": "Mostra o cliente, o contato e o modelo escolhidos antes de você criar."
+      },
+      "criar": {
+        "titulo": "Crie e mande o link",
+        "texto": "Ao criar, o link aparece para você copiar ou mandar pelo WhatsApp, se o contato tiver telefone."
+      }
+    },
+    "solicitacao": {
+      "acoes": {
+        "titulo": "Ações da solicitação",
+        "texto": "Aqui você muda o prazo, encerra sem concluir, baixa os arquivos (ZIP) e o protocolo em PDF e abre o histórico do que aconteceu."
+      },
+      "andamento": {
+        "titulo": "Quanto já foi entregue",
+        "texto": "A barra mostra quantos itens obrigatórios já foram aceitos."
+      },
+      "link": {
+        "titulo": "O link do cliente",
+        "texto": "O cliente abre este link, sem criar conta. Você pode ver e copiar o link, gerar um novo (o anterior para de valer), revogar ou avisar o cliente do que falta."
+      },
+      "lembretes": {
+        "titulo": "Lembretes programados",
+        "texto": "As datas em que o sistema avisa o cliente sozinho, só do que ainda falta. Dá para pausar e retomar."
+      },
+      "itens": {
+        "titulo": "Revise o que o cliente enviou",
+        "texto": "Abra cada item para ver o que chegou e aceite ou peça correção. Quando todos os obrigatórios estiverem aceitos, use “Concluir solicitação”."
+      }
+    },
+    "modelosLista": {
+      "novo": {
+        "titulo": "Crie o seu modelo",
+        "texto": "Um modelo é uma lista de documentos com prazo e lembretes. Monte uma vez e use em todas as solicitações parecidas."
+      },
+      "meus": {
+        "titulo": "Os seus modelos ficam aqui",
+        "texto": "Abra um para editar ou use “Duplicar” para criar uma cópia e mudar só o que for diferente."
+      },
+      "biblioteca": {
+        "titulo": "Modelos prontos para começar",
+        "texto": "A biblioteca traz IRPF, fechamento mensal, admissão e abertura de empresa. Clique em “Usar este modelo” para criar a sua cópia e ajustar."
+      }
+    },
+    "modeloNovo": {
+      "tipos": {
+        "titulo": "Escolha o tipo de pedido",
+        "texto": "Cada tipo já traz o prazo, os lembretes e uma lista de documentos sugerida. Depois você ajusta tudo."
+      },
+      "copiar": {
+        "titulo": "Ou parta de um modelo que já existe",
+        "texto": "Copie um modelo seu ou da biblioteca e mude só o que for diferente."
+      },
+      "emBranco": {
+        "titulo": "Prefere começar do zero?",
+        "texto": "Abre o modelo vazio, para você montar a lista do seu jeito. Na primeira vez, o editor mostra o próprio passo a passo."
+      }
+    },
+    "modeloEditor": {
+      "basico": {
+        "titulo": "Nome, tipo e prazo",
+        "texto": "Dê um nome que você reconheça. O prazo é quantos dias o cliente tem para enviar, contados da criação da solicitação."
+      },
+      "lembretes": {
+        "titulo": "Lembretes automáticos",
+        "texto": "O sistema avisa o cliente sozinho enquanto faltar algum documento. Escolha o ritmo ou clique em “Personalizar” para ajustar cada aviso."
+      },
+      "adicao": {
+        "titulo": "Adicione documentos digitando",
+        "texto": "Digite o nome do documento e tecle Enter. O campo sugere itens da biblioteca ou cria um item novo."
+      },
+      "biblioteca": {
+        "titulo": "Vários itens de uma vez",
+        "texto": "Escolha itens prontos na biblioteca ou cole uma lista, com um documento por linha."
+      },
+      "itens": {
+        "titulo": "Cada linha é um documento",
+        "texto": "Marque se é obrigatório. Em “Mais opções” você escreve a instrução para o cliente, por que o escritório pede e um exemplo."
+      },
+      "previa": {
+        "titulo": "Veja como o cliente vê",
+        "texto": "Mostra a página que o cliente vai abrir, com estes itens. Nada é enviado."
+      },
+      "salvar": {
+        "titulo": "Salve e já peça",
+        "texto": "“Salvar” guarda o modelo. “Salvar e pedir agora” guarda e abre uma nova solicitação com ele."
+      }
+    }
+  },
   "onboarding": {
     "titulo": "Primeiros passos",
     "progresso": "{{feitos}} de 3 feitos",
