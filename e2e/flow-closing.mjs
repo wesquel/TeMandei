@@ -13,6 +13,7 @@ import { execFileSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import './require-open-signup.mjs';
+import { semTour } from './sem-tour.mjs';
 
 const BASE = process.env.BASE ?? 'http://localhost:4200';
 const CLIENT_BASE = process.env.CLIENT_BASE ?? 'http://localhost:4201';
@@ -72,7 +73,7 @@ const watch = (page) => {
 const shot = async (page, name) => { if (SHOTS) { await page.waitForTimeout(450); await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true }); } };
 
 // ------------------------------------------------------------------ conta, cliente e uma solicitação
-const admin = await (await browser.newContext({ viewport: { width: 1200, height: 900 } })).newPage();
+const admin = await (await semTour(await browser.newContext({ viewport: { width: 1200, height: 900 } }))).newPage();
 watch(admin);
 await admin.goto(BASE + '/cadastrar');
 await admin.getByLabel('Nome do escritório').fill('Escritório Atrasos');

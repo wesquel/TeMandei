@@ -11,6 +11,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { minimalPdf, minimalPng } from './files.mjs';
 import './require-open-signup.mjs';
+import { semTour } from './sem-tour.mjs';
 
 const BASE = process.env.BASE ?? 'http://localhost:4200';
 const CLIENT_BASE = process.env.CLIENT_BASE ?? 'http://localhost:4201';
@@ -37,7 +38,7 @@ async function eventually(read, test, attempts = 40, waitMs = 250) {
 
 const browser = await chromium.launch();
 const errors = [];
-const admin = await (await browser.newContext({ viewport: { width: 1200, height: 900 } })).newPage();
+const admin = await (await semTour(await browser.newContext({ viewport: { width: 1200, height: 900 } }))).newPage();
 admin.on('pageerror', (e) => errors.push(e.message));
 admin.on('console', (m) => {
   if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) errors.push(m.text());

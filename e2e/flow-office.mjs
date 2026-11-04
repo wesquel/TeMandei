@@ -11,6 +11,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import './require-open-signup.mjs';
+import { semTour } from './sem-tour.mjs';
 
 const BASE = process.env.BASE ?? 'http://localhost:4200';
 const MAILPIT = process.env.MAILPIT ?? 'http://localhost:8025';
@@ -46,7 +47,7 @@ const watch = (page) => {
   });
 };
 
-const admin = await (await browser.newContext({ viewport: { width: 1200, height: 900 } })).newPage();
+const admin = await (await semTour(await browser.newContext({ viewport: { width: 1200, height: 900 } }))).newPage();
 watch(admin);
 const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true }); };
 
@@ -275,7 +276,7 @@ await admin.getByText('Fechamento da minha padaria').first().waitFor();
 check('a cópia aparece em "Meus modelos" com 9 itens', (await admin.locator('table tbody tr', { hasText: 'Fechamento da minha padaria' }).innerText()).includes('9'));
 
 // ------------------------------------------------------------------------- celular e hygiene
-const mobile = await (await browser.newContext({ viewport: { width: 375, height: 667 }, deviceScaleFactor: 2 })).newPage();
+const mobile = await (await semTour(await browser.newContext({ viewport: { width: 375, height: 667 }, deviceScaleFactor: 2 }))).newPage();
 await mobile.goto(BASE + '/entrar');
 await mobile.getByLabel('E-mail').fill(adminEmail);
 await mobile.getByLabel('Senha', { exact: true }).fill(password);

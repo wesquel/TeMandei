@@ -14,6 +14,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { minimalPdf } from './files.mjs';
 import './require-open-signup.mjs';
+import { semTour } from './sem-tour.mjs';
 
 const BASE = process.env.BASE ?? 'http://localhost:4200';
 const CLIENT_BASE = process.env.CLIENT_BASE ?? 'http://localhost:4201';
@@ -44,7 +45,7 @@ const watch = (page) => {
 };
 
 // ------------------------------------------------------------------ escritório: conta, cliente e modelo
-const admin = await (await browser.newContext({ viewport: { width: 1200, height: 900 } })).newPage();
+const admin = await (await semTour(await browser.newContext({ viewport: { width: 1200, height: 900 } }))).newPage();
 watch(admin);
 await admin.goto(BASE + '/cadastrar');
 await admin.getByLabel('Nome do escritório').fill('Escritório Jornada');

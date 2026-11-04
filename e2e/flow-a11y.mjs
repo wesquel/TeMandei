@@ -12,6 +12,7 @@ import { execFileSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import './require-open-signup.mjs';
+import { semTour } from './sem-tour.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 /** Comando SQL no Postgres do `make up`: a aplicação não deixa criar solicitação com prazo no passado, então o atraso é fabricado aqui. */
@@ -35,7 +36,7 @@ function check(name, ok, extra = '') {
 }
 
 const browser = await chromium.launch();
-const context = await browser.newContext({ viewport: { width: 1200, height: 900 } });
+const context = await semTour(await browser.newContext({ viewport: { width: 1200, height: 900 } }));
 const admin = await context.newPage();
 
 async function api(page, method, path, body) {

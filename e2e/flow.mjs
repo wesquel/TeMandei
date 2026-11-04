@@ -9,6 +9,7 @@
 import { chromium } from 'playwright';
 import crypto from 'node:crypto';
 import './require-open-signup.mjs';
+import { semTour } from './sem-tour.mjs';
 
 const BASE = process.env.BASE ?? 'http://localhost:4200';
 const SHOTS = process.env.SHOTS;
@@ -37,7 +38,7 @@ const results = [];
 function check(name, ok, extra = '') { results.push({ name, ok }); console.log(`${ok ? 'OK  ' : 'FALHA'}  ${name}${extra ? '  -> ' + extra : ''}`); }
 
 const browser = await chromium.launch();
-const context = await browser.newContext({ viewport: { width: 1100, height: 800 } });
+const context = await semTour(await browser.newContext({ viewport: { width: 1100, height: 800 } }));
 const page = await context.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
@@ -226,7 +227,7 @@ await page.getByRole('heading', { name: /(Bom dia|Boa tarde|Boa noite), Ana./ })
 check('depois de desativar, o login volta a ser direto', true);
 
 // 12. Layout no celular
-const mobile = await browser.newContext({ viewport: { width: 375, height: 667 }, deviceScaleFactor: 2 });
+const mobile = await semTour(await browser.newContext({ viewport: { width: 375, height: 667 }, deviceScaleFactor: 2 }));
 const m = await mobile.newPage();
 await m.goto(BASE + '/cadastrar');
 await m.getByRole('heading', { name: 'Criar conta' }).waitFor();

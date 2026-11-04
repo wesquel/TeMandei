@@ -7,6 +7,7 @@
  */
 import { chromium } from 'playwright';
 import './require-open-signup.mjs';
+import { semTour } from './sem-tour.mjs';
 
 const BASE = process.env.BASE ?? 'http://localhost:4200';
 const MAILPIT = 'http://localhost:8025/api/v1';
@@ -41,7 +42,7 @@ const linkIn = (text, path) => {
 const browser = await chromium.launch();
 const errors = [];
 const newPage = async (width = 1200) => {
-  const page = await (await browser.newContext({ viewport: { width, height: 900 } })).newPage();
+  const page = await (await semTour(await browser.newContext({ viewport: { width, height: 900 } }))).newPage();
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => {
     if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) errors.push(m.text());

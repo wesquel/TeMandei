@@ -5,6 +5,7 @@
  */
 import { chromium } from 'playwright';
 import { mkdirSync, readFileSync } from 'node:fs';
+import { semTour } from './sem-tour.mjs';
 
 const out = process.argv[2];
 const prefix = process.argv[3] ?? '';
@@ -15,7 +16,7 @@ const links = JSON.parse(readFileSync(new URL('.demo.json', import.meta.url), 'u
 const linkOf = (name) => links.find((l) => l.nome.startsWith(name)).link;
 
 const browser = await chromium.launch();
-const desktop = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
+const desktop = await (await semTour(await browser.newContext({ viewport: { width: 1280, height: 800 } }))).newPage();
 const shot = (page, name, full = true) => page.screenshot({ path: `${out}/${prefix}${name}.png`, fullPage: full });
 const settle = () => desktop.waitForTimeout(500);
 
@@ -73,7 +74,7 @@ await shot(phone, '24-cliente-folha');
 await phone.locator('.sheet .check-row', { hasText: 'Resumo do envio' }).click();
 await phone.waitForTimeout(700);
 await shot(phone, '25-cliente-resumo');
-const mobilePanel = await (await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 })).newPage();
+const mobilePanel = await (await semTour(await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 }))).newPage();
 await mobilePanel.goto(BASE + '/entrar');
 await mobilePanel.getByLabel('E-mail').fill('demo@temandei.local');
 await mobilePanel.getByLabel('Senha', { exact: true }).fill('Cafe-com-leite-2026');
