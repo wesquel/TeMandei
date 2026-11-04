@@ -142,10 +142,10 @@ class BillingStore {
     }
 
     /** Convites pendentes tambem ocupam vaga: senao um administrador convidaria acima do limite e todos aceitariam. */
-    long pendingInvites(UUID office, String exceptEmail) {
-        return jdbc.sql("select count(*) from convite where escritorio_id = :e and aceito_em is null and revogado_em is null and expira_em > now() "
+    long pendingInvites(UUID office, String exceptEmail, Instant now) {
+        return jdbc.sql("select count(*) from convite where escritorio_id = :e and aceito_em is null and revogado_em is null and expira_em > :now "
                         + "and (cast(:email as text) is null or lower(email) <> lower(cast(:email as text)))")
-                .param("e", office).param("email", exceptEmail, java.sql.Types.VARCHAR).query(Long.class).single();
+                .param("e", office).param("now", utc(now)).param("email", exceptEmail, java.sql.Types.VARCHAR).query(Long.class).single();
     }
 
     long storageBytes(UUID office) {

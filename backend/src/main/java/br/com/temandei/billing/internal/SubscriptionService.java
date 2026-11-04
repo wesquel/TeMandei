@@ -132,7 +132,7 @@ class SubscriptionService {
             YearMonth month = YearMonth.from(now.atZone(zoneOf(office)));
             Usage usage = new Usage(
                     meter(store.activeClients(office, month.toString()), plan.clientesAtivos()),
-                    meter(store.users(office) + store.pendingInvites(office, null), plan.usuarios()),
+                    meter(store.users(office) + store.pendingInvites(office, null, now), plan.usuarios()),
                     meter(store.storageBytes(office), plan.storageBytes()), month.toString());
             Long trialDays = SubscriptionRules.TRIAL.equals(sub.status()) && sub.trialAte() != null
                     ? daysLeft(now, sub.trialAte()) : null;
@@ -338,9 +338,10 @@ class SubscriptionService {
     }
 
     private void ensureFits(UUID office, BillingStore.Plan target) {
-        YearMonth month = YearMonth.from(clock.instant().atZone(zoneOf(office)));
+        Instant now = clock.instant();
+        YearMonth month = YearMonth.from(now.atZone(zoneOf(office)));
         long clients = store.activeClients(office, month.toString());
-        long users = store.users(office) + store.pendingInvites(office, null);
+        long users = store.users(office) + store.pendingInvites(office, null, now);
         long bytes = store.storageBytes(office);
         if (clients > target.clientesAtivos() || users > target.usuarios() || bytes > target.storageBytes()) {
             throw ApiException.conflict("USO_ACIMA_DO_PLANO", "O uso atual não cabe no plano " + target.nome() + " ("

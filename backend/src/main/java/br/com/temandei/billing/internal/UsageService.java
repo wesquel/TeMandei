@@ -128,7 +128,7 @@ class UsageService implements PlanGuard, InvitePolicy {
         if (plan == null) {
             return;
         }
-        long occupied = store.users(office.value()) + store.pendingInvites(office.value(), email);
+        long occupied = store.users(office.value()) + store.pendingInvites(office.value(), email, clock.instant());
         if (occupied >= hardLimit(plan.usuarios())) {
             throw ApiException.conflict("LIMITE_DE_USUARIOS", "O plano " + plan.nome() + " permite " + plan.usuarios()
                     + " usuário(s), contando os convites pendentes. Revogue um convite ou troque de plano em Assinatura.");

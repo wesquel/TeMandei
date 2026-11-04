@@ -806,6 +806,26 @@ class BillingIntegrationTest extends PostgresTestBase {
         assertThat(third.text("code")).isEqualTo("LIMITE_DE_USUARIOS");
     }
 
+    /**
+     * A validade do convite e gravada com o relogio da aplicacao, entao e o mesmo relogio que decide se ele ainda ocupa vaga (o
+     * teste de cima prova o outro lado: com o relogio do banco, ja em outro dia, os convites deixariam de contar).
+     */
+    @Test
+    void anInviteThatExpiredByTheApplicationClockNoLongerTakesASeat() {
+        ensureTestPlan();
+        Tenant t = tenant();
+        usePlan(t, TEST_PLAN); // 3 usuarios
+        for (int i = 0; i < 2; i++) {
+            assertThat(t.office().api().post("/api/usuarios/convites", Map.of("email", "venc-" + UUID.randomUUID() + "@teste.com", "papel", "COLAB")).status()).isEqualTo(201);
+        }
+        assertThat(view(t).body().path("uso").path("usuarios").path("usado").asInt()).isEqualTo(3);
+
+        clock.advance(Duration.ofDays(30)); // os convites valem por bem menos que isso
+        assertThat(view(t).body().path("uso").path("usuarios").path("usado").asInt()).isEqualTo(1);
+        ApiClient.Response again = t.office().api().post("/api/usuarios/convites", Map.of("email", "depois-" + UUID.randomUUID() + "@teste.com", "papel", "COLAB"));
+        assertThat(again.status()).as(again.raw()).isEqualTo(201);
+    }
+
     @Test
     void storageBeyondThePlanBlocksNewUploadsButNotTheClientOfALateSubscription() {
         ensureTestPlan();
