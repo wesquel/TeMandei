@@ -5,9 +5,13 @@ variable "dominio" {
 }
 
 variable "repositorio_github" {
-  description = "Repositório que pode fazer deploy, no formato dono/nome (maiúsculas importam: a regra do OIDC compara o texto exato)."
+  description = <<-EOT
+    Repositório que pode fazer deploy, EXATAMENTE como o GitHub o escreve no crachá (claim "sub") do OIDC: dono@id-do-dono/repositório@id-do-repositório.
+    Os ids são imutáveis: um repositório renomeado ou recriado com o mesmo nome não herda o acesso. Maiúsculas importam. Para conferir o que o GitHub
+    envia de verdade, veja no CloudTrail (AssumeRoleWithWebIdentity) o campo userIdentity.userName de uma tentativa.
+  EOT
   type        = string
-  default     = "wesquel/TeMandei"
+  default     = "wesquel@51407794/TeMandei@1429081753"
 }
 
 variable "ambiente_github" {
