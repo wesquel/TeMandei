@@ -20,7 +20,9 @@ no console à mão não tem histórico e não se reproduz. As decisões estão n
 
 | `ses-envio.tf` | O usuário do IAM `temandei-prod-ses-smtp`, que só pode enviar e-mail (`ses:SendRawEmail`) pelo domínio verificado. A chave dele **não** é criada aqui |
 
-Ainda **não** existe: o tratamento de bounces (SNS e *configuration set*), o tratamento de bounces, backup, alarmes. Entram nos próximos passos (`docs/runbooks/producao.md`, seção 5).
+| `ses-eventos.tf` | O *configuration set* `temandei-prod` (padrão da identidade), o tópico do SNS `temandei-prod-ses-eventos` e o destino de eventos Bounce e Complaint. A **assinatura** do tópico não fica aqui (leva o segredo) |
+
+Ainda **não** existe: o tratamento de bounces, backup, alarmes. Entram nos próximos passos (`docs/runbooks/producao.md`, seção 5).
 
 Sobre a máquina: o Terraform **ignora** mudanças em `ami` e `user_data` de propósito (senão cada AMI nova recriaria a máquina e apagaria o banco);
 o sistema se atualiza por dentro. `disable_api_termination = true` impede encerrá-la por engano; para destruir de propósito, mude para `false` e aplique antes.
@@ -58,6 +60,37 @@ Depois do `apply` que cria o usuário `temandei-prod-ses-smtp`:
 3. No GitHub (ambiente `production`, Secrets): `TEMANDEI_SMTP_USERNAME` = o **ID da chave de acesso** (começa com `AKIA`) e
    `TEMANDEI_SMTP_PASSWORD` = a senha que o script imprimiu (44 caracteres, começa com `B`). A chave secreta crua **não** vai para o GitHub.
 4. Guarde a chave secreta num gerenciador de senhas e **troque a chave a cada 6 meses** (crie a nova, refaça os passos, apague a antiga).
+
+## Ligar os avisos de bounce (assinatura do tópico)
+
+A assinatura é o único pedaço feito à mão, porque o endereço dela carrega o segredo do webhook (`https://sns:SEGREDO@dominio/...`) e o segredo
+**não pode** ir para o arquivo de estado. Ordem:
+
+1. `terraform apply` (cria o tópico, o *configuration set* e o destino de eventos).
+2. Gere o segredo (só letras e números, 24 ou mais) e guarde no gerenciador de senhas:
+   ```powershell
+   node -e "console.log(require('crypto').randomBytes(24).toString('hex'))"
+   ```
+3. GitHub, ambiente `production`, **Secret** `TEMANDEI_MAIL_WEBHOOK_SECRET` com esse valor, e rode o **Deploy** de novo (o backend precisa subir com o
+   segredo antes da assinatura: sem ele a rota fica desligada e o SNS recebe 404).
+4. Assine o tópico (a primeira linha impede o PowerShell de gravar o segredo no histórico):
+   ```powershell
+   Set-PSReadLineOption -HistorySaveStyle SaveNothing
+   $env:AWS_PROFILE = "temandei-prod"
+   $segredo = Read-Host "Segredo do webhook"
+   aws sns subscribe --region sa-east-1 --protocol https `
+     --topic-arn (terraform output -raw topico_de_eventos_do_ses) `
+     --notification-endpoint "https://sns:$segredo@temandei.com.br/api/webhooks/email"
+   Remove-Variable segredo
+   ```
+   O backend confirma a assinatura sozinho. Confira: `aws sns list-subscriptions-by-topic --region sa-east-1 --topic-arn <arn>` deve mostrar uma
+   assinatura com `SubscriptionArn` de verdade (e não `PendingConfirmation`).
+5. Teste com o simulador do SES (funciona até no sandbox) e procure no log do backend `Retorno de e-mail: BOUNCE_PERMANENT`:
+   ```powershell
+   aws sesv2 send-email --region sa-east-1 --from-email-address nao-responda@temandei.com.br `
+     --destination ToAddresses=bounce@simulator.amazonses.com `
+     --content "Simple={Subject={Data=teste},Body={Text={Data=teste}}}"
+   ```
 
 ## Depois do primeiro `apply` (DNS)
 

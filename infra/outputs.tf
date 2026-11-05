@@ -18,6 +18,11 @@ output "arn_do_papel_de_deploy" {
   value       = aws_iam_role.deploy.arn
 }
 
+output "topico_de_eventos_do_ses" {
+  description = "ARN do tópico do SNS que recebe bounces e reclamações do SES (usado ao assinar o endereço do webhook)."
+  value       = aws_sns_topic.ses_eventos.arn
+}
+
 output "zona_id" {
   description = "Identificador da zona hospedada."
   value       = aws_route53_zone.principal.zone_id

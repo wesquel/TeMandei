@@ -10,6 +10,9 @@ locals {
 resource "aws_sesv2_email_identity" "dominio" {
   email_identity = var.dominio
 
+  # Todo envio por esta identidade (inclusive o SMTP) usa este conjunto, sem a aplicação precisar pedir: é assim que os bounces chegam ao SNS.
+  configuration_set_name = aws_sesv2_configuration_set.producao.configuration_set_name
+
   # DKIM gerenciado pelo SES, com chave de 2048 bits.
   dkim_signing_attributes {
     next_signing_key_length = "RSA_2048_BIT"
