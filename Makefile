@@ -1,4 +1,4 @@
-.PHONY: prod-secrets prod-check asaas-smoke asaas-webhook help load load-reminders onboarding-preview backup backup-agendar backup-desagendar backup-teste restore-check restore-office-teste up down logs reset-db backend fronts fronts-stop fronts-status front build test front-install front-build front-test front-client landing leads check e2e measure demo secrets scan hooks
+.PHONY: prod-secrets prod-check nginx-check asaas-smoke asaas-webhook help load load-reminders onboarding-preview backup backup-agendar backup-desagendar backup-teste restore-check restore-office-teste up down logs reset-db backend fronts fronts-stop fronts-status front build test front-install front-build front-test front-client landing leads check e2e measure demo secrets scan hooks
 
 help:
 	@echo "make up        sobe Postgres, Mailpit e o gateway Nginx (requer Docker em execucao)"
@@ -11,6 +11,7 @@ help:
 	@echo "make front      sobe so o painel em primeiro plano (http://localhost:4200)"
 	@echo "make prod-secrets   gera os segredos de producao (para colar nos Secrets do GitHub)"
 	@echo "make prod-check     confere o perfil prod no seu computador (precisa de make up e do JAR)"
+	@echo "make nginx-check    confere a configuracao do Nginx de producao com nginx -t (precisa do Docker)"
 	@echo "make asaas-smoke    confere a chave do sandbox do Asaas (cria e apaga uma assinatura de teste)"
 	@echo "make asaas-webhook  cadastra/lista o webhook do Asaas (ARGS=...)"
 	@echo "make build     compila o backend"
@@ -109,6 +110,9 @@ prod-secrets:
 
 prod-check:
 	bash deploy/check-prod-profile.sh
+
+nginx-check:
+	bash deploy/check-nginx.sh
 
 # Asaas SANDBOX com a chave de verdade (backend/application-secrets-asaas.yml): cria e apaga uma assinatura de teste. Opcoes: ARGS=--receber ou ARGS=--manter
 asaas-smoke:
