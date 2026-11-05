@@ -74,6 +74,13 @@ class EmailFeedbackControllerTest {
     }
 
     @Test
+    void theRefusalChallengesWithBasicSoSnsSendsTheCredentialsFromTheAddress() {
+        assertThat(controller().receive(null, null, "SubscriptionConfirmation", confirmation(SNS_URL)).getHeaders().getFirst("WWW-Authenticate"))
+                .startsWith("Basic realm=");
+        assertThat(confirmed).isEmpty();
+    }
+
+    @Test
     void theSecretInTheHeaderStillWorks() {
         assertThat(controller().receive(SECRET, null, null, COMPLAINT).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
         assertThat(events).singleElement().isInstanceOfSatisfying(EmailFeedback.class, f -> {

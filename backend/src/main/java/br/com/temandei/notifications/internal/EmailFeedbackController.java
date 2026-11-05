@@ -67,7 +67,8 @@ class EmailFeedbackController {
             return ResponseEntity.notFound().build();
         }
         if (!authorized(provided, authorization)) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+            // O SNS so manda o usuario e a senha do endereco depois de um 401 que DESAFIA (WWW-Authenticate: Basic); sem o desafio ele insiste sem credenciais.
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).header(HttpHeaders.WWW_AUTHENTICATE, "Basic realm=\"email-feedback\"").build();
         }
         if ("SubscriptionConfirmation".equals(snsType)) {
             return confirmSubscription(payload);

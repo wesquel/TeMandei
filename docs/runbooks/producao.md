@@ -84,6 +84,8 @@ não mostra um Secret depois de salvo.
 ## 5b. E-mails devolvidos e reclamações (SES → SNS → backend)
 O SES avisa quando um e-mail volta (bounce) ou é marcado como spam, e o backend marca o contato (e-mail inválido ou "recusou mensagens").
 O SNS só chama um endereço https e **não manda cabeçalho personalizado**, então o segredo vai como usuário e senha dentro do endereço.
+Atenção: o SNS só envia essas credenciais **depois de um `401` que desafia** (`WWW-Authenticate: Basic`); o backend responde assim. Sem o desafio,
+o SNS insiste sem senha e a assinatura fica em *Pending confirmation* (no log do Nginx, a requisição do "Amazon Simple Notification Service Agent" aparece sem usuário).
 Depois que o servidor estiver no ar com `TEMANDEI_MAIL_WEBHOOK_SECRET` preenchido:
 1. Crie um tópico do SNS em `sa-east-1` e um *configuration set* do SES com um destino de eventos (Bounce e Complaint) para esse tópico.
 2. Assine o tópico com o protocolo **HTTPS** e o endereço `https://sns:<SEGREDO>@temandei.com.br/api/webhooks/email` (o usuário `sns`
