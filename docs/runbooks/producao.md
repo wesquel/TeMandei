@@ -61,7 +61,7 @@ não mostra um Secret depois de salvo.
 | `TEMANDEI_OPERATOR_EMAIL` | não | quem recebe o aviso de cada pessoa nova na lista de espera |
 | `TEMANDEI_API_MEMORY` | não | `1100m` (limite do contêiner do backend; suba com a máquina) |
 | `TEMANDEI_DB_POOL_SIZE` | não | `10` |
-| `DEPLOY_ENABLED` | não | `true` só quando o servidor existir (antes disso o Deploy só publica as imagens) |
+| `DEPLOY_ENABLED` | não | `true` só quando o servidor existir (antes disso o Deploy só publica as imagens). **Crie como Variable do REPOSITÓRIO** (Settings → Secrets and variables → Actions → Variables), **não** do ambiente: a condição do job é avaliada antes de ele entrar no ambiente `production`, e lá as variáveis do ambiente chegam vazias (o job do servidor seria pulado mesmo com `true`). |
 | `AWS_REGION`, `AWS_DEPLOY_ROLE_ARN`, `DEPLOY_INSTANCE_NAME` | só com o servidor | região, papel do GitHub na AWS e a etiqueta `Name` da máquina (padrão `temandei-prod`) |
 
 `TEMANDEI_REGISTRY` e `TEMANDEI_TAG` (a versão) o próprio workflow calcula.

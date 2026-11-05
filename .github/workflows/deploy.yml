@@ -5,6 +5,8 @@ name: Deploy
 # do GitHub (Settings > Environments > production); a lista de todos está em docs/runbooks/producao.md.
 #
 # Enquanto o servidor não existe (variável DEPLOY_ENABLED diferente de "true"), o workflow só constrói e publica as imagens.
+# ATENÇÃO: DEPLOY_ENABLED é uma Variable do REPOSITÓRIO, não do ambiente "production": o `if` do job é avaliado antes de o job entrar no
+# ambiente, e lá as variáveis do ambiente não existem (o job seria pulado mesmo com "true"). As demais variáveis são lidas nos passos, já dentro do ambiente.
 on:
   workflow_dispatch:
     inputs:
