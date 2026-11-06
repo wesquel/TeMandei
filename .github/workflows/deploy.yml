@@ -141,6 +141,8 @@ jobs:
           TEMANDEI_ASAAS_BASE_URL: ${{ vars.TEMANDEI_ASAAS_BASE_URL }}
           TEMANDEI_API_MEMORY: ${{ vars.TEMANDEI_API_MEMORY }}
           TEMANDEI_DB_POOL_SIZE: ${{ vars.TEMANDEI_DB_POOL_SIZE }}
+          TEMANDEI_STORAGE_TYPE: ${{ vars.TEMANDEI_STORAGE_TYPE }}
+          TEMANDEI_STORAGE_BUCKET: ${{ vars.TEMANDEI_STORAGE_BUCKET }}
           # calculados pelo próprio workflow
           TEMANDEI_REGISTRY: ${{ needs.imagens.outputs.registry }}
           TEMANDEI_TAG: ${{ needs.imagens.outputs.tag }}

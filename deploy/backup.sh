@@ -46,7 +46,12 @@ log "Enviando $CHAVE ($TAMANHO bytes)"
 aws s3 cp "$TMP/temandei.dump" "s3://$BUCKET/$CHAVE" --checksum-algorithm SHA256 --only-show-errors
 
 # ------------------------------------------------------------------------------------------------------- 2) os arquivos (so no diario)
-if [ "$TIPO" = "diario" ]; then
+# Com os arquivos NO S3 (TEMANDEI_STORAGE_TYPE=s3 no .env) nao ha o que espelhar: o proprio bucket de arquivos e versionado e guarda as versoes antigas por
+# alguns dias (infra/arquivos.tf). O espelho abaixo so existe enquanto os arquivos estao no volume do disco.
+ARMAZENAMENTO="$(grep -m1 '^TEMANDEI_STORAGE_TYPE=' .env 2>/dev/null | cut -d= -f2- | tr -d "'" || true)"
+if [ "$TIPO" = "diario" ] && [ "${ARMAZENAMENTO:-local}" = "s3" ]; then
+  log "Arquivos no S3 (versionado): nao ha espelho a fazer"
+elif [ "$TIPO" = "diario" ]; then
   DIR="$(docker volume inspect "$VOLUME_ARQUIVOS" --format '{{.Mountpoint}}')"
   [ -d "$DIR" ] || { echo "Nao achei a pasta dos arquivos ($VOLUME_ARQUIVOS)." >&2; exit 1; }
   LOCAIS="$(find "$DIR" -type f | wc -l)"

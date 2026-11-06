@@ -29,6 +29,24 @@ public interface FileStorageContract {
     /** Devolve a mesma URL com algo do que foi assinado alterado (por exemplo o tamanho ou a assinatura). */
     FileStorage.SignedUrl tampered(FileStorage.SignedUrl url);
 
+    // ---- pontos em que o adaptador pode, legitimamente, se comportar de outro jeito (o local e o padrao)
+
+    /** O adaptador local responde com {@code X-Content-Type-Options: nosniff}; o S3 nao consegue acrescentar esse cabecalho. */
+    default boolean addsNosniff() {
+        return true;
+    }
+
+    /** Status aceitos ao enviar de novo para uma chave que ja existe (local: 409; S3 com {@code If-None-Match: *}: 412). */
+    default List<Integer> overwriteStatuses() {
+        return List.of(409);
+    }
+
+    /** A URL de visualizacao alterada para virar um download (nenhum adaptador pode permitir que isso funcione). */
+    default FileStorage.SignedUrl viewTurnedIntoDownload(FileStorage.SignedUrl view) {
+        return new FileStorage.SignedUrl(java.net.URI.create(view.url().toString().replace("op=VIEW", "op=GET")), view.expiresAt(),
+                view.requiredHeaders());
+    }
+
     record HttpResult(int status, byte[] body, Map<String, List<String>> headers) {
 
         public String header(String name) {
@@ -64,7 +82,9 @@ public interface FileStorageContract {
         assertThat(download.body()).isEqualTo(SAMPLE);
         assertThat(download.header("Content-Disposition")).startsWith("attachment").contains("extrato");
         assertThat(download.header("Content-Type")).doesNotContain("pdf").doesNotContain("html");
-        assertThat(download.header("X-Content-Type-Options")).isEqualToIgnoringCase("nosniff");
+        if (addsNosniff()) {
+            assertThat(download.header("X-Content-Type-Options")).isEqualToIgnoringCase("nosniff");
+        }
     }
 
     @Test
@@ -78,7 +98,9 @@ public interface FileStorageContract {
         assertThat(view.body()).isEqualTo(SAMPLE);
         assertThat(view.header("Content-Disposition")).startsWith("inline").contains("extrato");
         assertThat(view.header("Content-Type")).isEqualToIgnoringCase("application/pdf");
-        assertThat(view.header("X-Content-Type-Options")).isEqualToIgnoringCase("nosniff");
+        if (addsNosniff()) {
+            assertThat(view.header("X-Content-Type-Options")).isEqualToIgnoringCase("nosniff");
+        }
     }
 
     @Test
@@ -89,8 +111,7 @@ public interface FileStorageContract {
 
         FileStorage.SignedUrl otherType = new FileStorage.SignedUrl(
                 java.net.URI.create(view.url().toString().replace("application%2Fpdf", "text%2Fhtml")), view.expiresAt(), view.requiredHeaders());
-        FileStorage.SignedUrl asDownload = new FileStorage.SignedUrl(
-                java.net.URI.create(view.url().toString().replace("op=VIEW", "op=GET")), view.expiresAt(), view.requiredHeaders());
+        FileStorage.SignedUrl asDownload = viewTurnedIntoDownload(view);
 
         assertThat(get(otherType).status()).isBetween(400, 499);
         assertThat(get(asDownload).status()).isBetween(400, 499);
@@ -151,7 +172,7 @@ public interface FileStorageContract {
 
         HttpResult second = put(uploadUrl(key, SAMPLE.length, Duration.ofMinutes(5)), SAMPLE.clone());
 
-        assertThat(second.status()).isEqualTo(409);
+        assertThat(second.status()).isIn(overwriteStatuses());
     }
 
     @Test

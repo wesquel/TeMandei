@@ -70,6 +70,8 @@ padrao TEMANDEI_FOUNDER_TRIAL_DAYS 30
 padrao TEMANDEI_ASAAS_BASE_URL "https://api.asaas.com/v3"
 padrao TEMANDEI_API_MEMORY 1100m
 padrao TEMANDEI_DB_POOL_SIZE 10
+padrao TEMANDEI_STORAGE_TYPE local              # local (volume do disco) ou s3 (bucket de arquivos dos clientes)
+padrao TEMANDEI_STORAGE_BUCKET ""               # obrigatorio com TEMANDEI_STORAGE_TYPE=s3 (temandei-arquivos-<conta>)
 padrao TEMANDEI_TAG latest
 
 # ----------------------------------------------------------------------------------------------------- conferencias de formato
@@ -88,6 +90,9 @@ if [[ -n "$webhook" && ! "$webhook" =~ ^[A-Za-z0-9]{24,}$ ]]; then erros+=("TEMA
 totp="${TEMANDEI_TOTP_ENCRYPTION_KEY:-}"
 if [[ -n "$totp" ]] && [[ "$(printf '%s' "$totp" | base64 -d 2>/dev/null | wc -c)" -ne 32 ]]; then erros+=("TEMANDEI_TOTP_ENCRYPTION_KEY: precisa ser 32 bytes em base64"); fi
 if [[ "${TEMANDEI_SIGNUP_REQUIRE_FOUNDER_CODE:-true}" != "true" && "${TEMANDEI_SIGNUP_REQUIRE_FOUNDER_CODE:-true}" != "false" ]]; then erros+=("TEMANDEI_SIGNUP_REQUIRE_FOUNDER_CODE: use true ou false"); fi
+armazenamento="${TEMANDEI_STORAGE_TYPE:-local}"
+if [[ "$armazenamento" != "local" && "$armazenamento" != "s3" ]]; then erros+=("TEMANDEI_STORAGE_TYPE: use local ou s3"); fi
+if [[ "$armazenamento" == "s3" && ! "${TEMANDEI_STORAGE_BUCKET:-}" =~ ^[a-z0-9][a-z0-9.-]{2,62}$ ]]; then erros+=("TEMANDEI_STORAGE_BUCKET: com TEMANDEI_STORAGE_TYPE=s3, informe o nome do bucket (por exemplo temandei-arquivos-079131596920)"); fi
 # senhas do banco iguais entre si seriam um erro de colagem: os papeis existem justamente para ter senhas diferentes
 if [[ -n "${TEMANDEI_DB_OWNER_PASSWORD:-}" && ( "${TEMANDEI_DB_OWNER_PASSWORD}" == "${TEMANDEI_DB_APP_PASSWORD:-}" || "${TEMANDEI_DB_APP_PASSWORD:-x}" == "${TEMANDEI_DB_SYSTEM_PASSWORD:-y}" ) ]]; then
   erros+=("as senhas do dono, da aplicacao e do sistema do banco precisam ser DIFERENTES")

@@ -36,7 +36,7 @@ class FileInspectorTest {
     @BeforeEach
     void setUp() {
         inspector = new FileInspectorImpl(storage, new StorageProperties("x".repeat(40), 25L * 1024 * 1024,
-                new StorageProperties.Local("./unused")));
+                new StorageProperties.Local("./unused"), new StorageProperties.S3("", "sa-east-1", "")));
     }
 
     private Verdict inspect(String name, byte[] content) {

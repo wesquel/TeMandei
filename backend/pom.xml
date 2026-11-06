@@ -29,6 +29,7 @@
         <bouncycastle.version>1.86</bouncycastle.version>
         <commons-csv.version>1.14.1</commons-csv.version>
         <openpdf.version>3.0.5</openpdf.version>
+        <awssdk.version>2.57.10</awssdk.version>
     </properties>
 
     <dependencies>
@@ -93,6 +94,29 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-mail</artifactId>
+        </dependency>
+
+        <!-- Armazenamento de arquivos em producao: S3 (o backend assina as URLs e le os objetos). Cliente HTTP so o da JDK (url-connection-client):
+             sem Netty nem Apache HttpClient, que so aumentariam a imagem e a superficie de CVEs. -->
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>s3</artifactId>
+            <version>${awssdk.version}</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>software.amazon.awssdk</groupId>
+                    <artifactId>netty-nio-client</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>software.amazon.awssdk</groupId>
+                    <artifactId>apache-client</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>url-connection-client</artifactId>
+            <version>${awssdk.version}</version>
         </dependency>
 
         <!-- Importacao de clientes por planilha CSV -->

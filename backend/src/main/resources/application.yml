@@ -72,11 +72,15 @@ temandei:
     weekly-limit: 5           # lembretes automaticos por contato em 7 dias, somando todas as solicitacoes
     max-attempts: 3           # tentativas de envio antes de marcar o lembrete como falho
   storage:
-    type: local               # na Fase B vira s3 (o armazenamento local e so da Fase A)
+    type: local               # local (disco: desenvolvimento e testes) ou s3 (producao: o navegador envia e baixa direto do bucket)
     max-file-bytes: 26214400  # 25 MB por arquivo
     local:
       root: ./data/files
-    # signing-key: segredo das URLs assinadas do armazenamento local (minimo 32 caracteres); vem do ambiente
+    s3:
+      region: sa-east-1
+      # bucket: nome do bucket, obrigatorio com type=s3 (producao: TEMANDEI_STORAGE_BUCKET). As credenciais vem do papel da maquina (sem chave).
+      # key-prefix: so os testes de contrato usam
+    # signing-key: segredo das URLs assinadas do armazenamento LOCAL (minimo 32 caracteres); vem do ambiente (com s3 nao e usado, mas continua exigido)
   identity:
     session-max-age: 12h
     lockout-threshold: 5

@@ -66,9 +66,12 @@ temandei:
   identity:
     totp-encryption-key: ${TEMANDEI_TOTP_ENCRYPTION_KEY}
   storage:
-    type: local
+    # local (volume do disco) ate a troca; s3 quando TEMANDEI_STORAGE_TYPE=s3 e TEMANDEI_STORAGE_BUCKET estiverem definidos (a aplicacao nao sobe sem o bucket).
+    type: ${TEMANDEI_STORAGE_TYPE:local}
     local:
       root: ${TEMANDEI_STORAGE_ROOT:/data/files}
+    s3:
+      bucket: ${TEMANDEI_STORAGE_BUCKET:}
     signing-key: ${TEMANDEI_STORAGE_SIGNING_KEY}
   operator:
     token: ${TEMANDEI_OPERATOR_TOKEN}

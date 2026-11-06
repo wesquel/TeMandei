@@ -105,16 +105,24 @@ if [ -n "$(viva 'select 1')" ]; then
   [ "$VIVAS_POL" = "$POLITICAS" ] || echo "  (a base viva tem $VIVAS_POL politicas de RLS; o dump, $POLITICAS)"
 fi
 
-# 5) cada arquivo que o banco diz ter (CONCLUIDO) esta no espelho do S3: banco e disco sao um backup so
+# 5) cada arquivo que o banco diz ter (CONCLUIDO) existe onde os arquivos estao: no bucket de arquivos (TEMANDEI_STORAGE_TYPE=s3) ou no espelho do disco
 if [ "$LOCAL" = "0" ]; then
+  ARMAZENAMENTO="$(grep -m1 '^TEMANDEI_STORAGE_TYPE=' .env 2>/dev/null | cut -d= -f2- | tr -d "'" || true)"
   q temandei_verify "select chave from arquivo where status = 'CONCLUIDO'" | sort > "$TMP/chaves.txt"
-  aws s3 ls "s3://$BUCKET/arquivos/" --recursive | awk '{ $1=$2=$3=""; sub(/^ +/, ""); print }' | sed 's#^arquivos/##' | sort > "$TMP/espelho.txt"
+  if [ "${ARMAZENAMENTO:-local}" = "s3" ]; then
+    ONDE="no bucket de arquivos"
+    BUCKET_ARQUIVOS="$(grep -m1 '^TEMANDEI_STORAGE_BUCKET=' .env | cut -d= -f2- | tr -d "'")"
+    aws s3 ls "s3://$BUCKET_ARQUIVOS/" --recursive | awk '{ $1=$2=$3=""; sub(/^ +/, ""); print }' | sort > "$TMP/espelho.txt"
+  else
+    ONDE="no espelho do S3"
+    aws s3 ls "s3://$BUCKET/arquivos/" --recursive | awk '{ $1=$2=$3=""; sub(/^ +/, ""); print }' | sed 's#^arquivos/##' | sort > "$TMP/espelho.txt"
+  fi
   TOTAL="$(wc -l < "$TMP/chaves.txt")"
   FALTAM="$(comm -23 "$TMP/chaves.txt" "$TMP/espelho.txt" | wc -l)"
   if [ "$FALTAM" -gt 0 ]; then
-    problema "$FALTAM de $TOTAL arquivos do banco nao estao no espelho do S3 (ex.: $(comm -23 "$TMP/chaves.txt" "$TMP/espelho.txt" | head -n 1))"
+    problema "$FALTAM de $TOTAL arquivos do banco nao estao $ONDE (ex.: $(comm -23 "$TMP/chaves.txt" "$TMP/espelho.txt" | head -n 1))"
   else
-    echo "Arquivos: os $TOTAL arquivos concluidos do banco estao no espelho."
+    echo "Arquivos: os $TOTAL arquivos concluidos do banco estao $ONDE."
   fi
 fi
 
