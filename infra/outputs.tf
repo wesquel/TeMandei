@@ -23,6 +23,11 @@ output "topico_de_eventos_do_ses" {
   value       = aws_sns_topic.ses_eventos.arn
 }
 
+output "bucket_de_backups" {
+  description = "Bucket do S3 com os dumps do banco (postgres/) e o espelho dos arquivos dos clientes (arquivos/)."
+  value       = aws_s3_bucket.backups.bucket
+}
+
 output "zona_id" {
   description = "Identificador da zona hospedada."
   value       = aws_route53_zone.principal.zone_id

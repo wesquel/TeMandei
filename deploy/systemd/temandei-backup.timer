@@ -1,0 +1,11 @@
+[Unit]
+Description=Agenda o backup diario do TeMandei
+
+[Timer]
+# 02:30 em Brasilia (o snapshot do disco, DLM, sai as 02:00)
+OnCalendar=*-*-* 02:30:00 America/Sao_Paulo
+# se a maquina estava desligada na hora, roda assim que ligar
+Persistent=true
+
+[Install]
+WantedBy=timers.target

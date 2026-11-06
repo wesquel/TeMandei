@@ -22,6 +22,8 @@ no console à mão não tem histórico e não se reproduz. As decisões estão n
 
 | `ses-eventos.tf` | O *configuration set* `temandei-prod` (padrão da identidade), o tópico do SNS `temandei-prod-ses-eventos` e o destino de eventos Bounce e Complaint. A **assinatura** do tópico não fica aqui (leva o segredo) |
 
+| `backup.tf` | O bucket `temandei-backups-<conta>` (privado, versionado, SSE-S3, expiração de 35 dias), as permissões da máquina nele (grava e lê, **não apaga dumps**) e a política de snapshots diários do disco (DLM, 7 dias, 02:00 em Brasília) |
+
 Ainda **não** existe: o tratamento de bounces, backup, alarmes. Entram nos próximos passos (`docs/runbooks/producao.md`, seção 5).
 
 Sobre a máquina: o Terraform **ignora** mudanças em `ami` e `user_data` de propósito (senão cada AMI nova recriaria a máquina e apagaria o banco);

@@ -166,7 +166,7 @@ jobs:
           TAG: ${{ needs.imagens.outputs.tag }}
         run: |
           # os arquivos do compose e dos scripts (nada secreto) vão no próprio comando
-          PACOTE=$(tar czf - deploy/docker-compose.prod.yml deploy/deploy.sh deploy/init-tls.sh docker/postgres/init | base64 -w0)
+          PACOTE=$(tar czf - deploy/docker-compose.prod.yml deploy/deploy.sh deploy/init-tls.sh deploy/backup.sh deploy/restore-check.sh deploy/systemd docker/postgres/init | base64 -w0)
           cat > "$RUNNER_TEMP/servidor.sh" <<SCRIPT
           set -eu
           mkdir -p /opt/temandei

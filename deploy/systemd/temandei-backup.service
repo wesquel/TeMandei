@@ -1,0 +1,10 @@
+[Unit]
+Description=Backup diario do TeMandei (dump do banco e arquivos para o S3)
+Wants=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/temandei/deploy
+ExecStart=/opt/temandei/deploy/backup.sh diario
+TimeoutStartSec=3600

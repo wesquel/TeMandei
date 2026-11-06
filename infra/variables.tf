@@ -20,6 +20,18 @@ variable "ambiente_github" {
   default     = "production"
 }
 
+variable "retencao_backups_dias" {
+  description = "Dias que os dumps do banco ficam no S3 (e as versões antigas dos arquivos). A Política de Privacidade precisa citar este prazo."
+  type        = number
+  default     = 35
+}
+
+variable "snapshots_a_manter" {
+  description = "Quantos snapshots diários do disco o DLM guarda."
+  type        = number
+  default     = 7
+}
+
 variable "tipo_instancia" {
   description = "Tipo da máquina de produção. t4g.medium = 2 vCPU ARM e 4 GB (ADR 0036); reavaliar para small só com a memória medida."
   type        = string

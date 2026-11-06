@@ -24,6 +24,20 @@ COMPOSE="docker compose -f docker-compose.prod.yml"
   : "${TEMANDEI_GHCR_USER:?TEMANDEI_GHCR_USER falta no .env}" "${TEMANDEI_GHCR_TOKEN:?TEMANDEI_GHCR_TOKEN falta no .env}"
   printf '%s' "$TEMANDEI_GHCR_TOKEN" | docker login ghcr.io -u "$TEMANDEI_GHCR_USER" --password-stdin )
 
+# Instala (ou atualiza) o timer do backup diario (02:30, horario de Brasilia). So como root, e so se a pasta systemd/ veio no pacote.
+if [ -d systemd ] && [ "$(id -u)" = "0" ]; then
+  cp systemd/temandei-backup.service systemd/temandei-backup.timer /etc/systemd/system/
+  systemctl daemon-reload
+  systemctl enable --now temandei-backup.timer >/dev/null 2>&1 || echo "AVISO: nao consegui ativar o timer do backup diario." >&2
+fi
+
+# Backup do banco ANTES de subir a versao nova (as migracoes rodam na subida). NAO bloqueia o deploy: uma correcao urgente nao pode depender
+# do S3. Se falhar, o aviso aparece no log do Deploy; no primeiro deploy o banco ainda nao existe e este passo e pulado.
+if [ -x ./backup.sh ] && $COMPOSE ps --status running --services 2>/dev/null | grep -qx db; then
+  echo "==> Backup antes do deploy"
+  ./backup.sh pre-deploy || echo "AVISO: o backup de antes do deploy FALHOU; o deploy continua. Rode ./backup.sh pre-deploy e veja o motivo." >&2
+fi
+
 ATUAL=$(grep '^TEMANDEI_TAG=' .env | cut -d= -f2- || true)
 [ -f versao.txt ] && cp versao.txt anterior.txt
 echo "${ATUAL:-latest}" > versao.txt
