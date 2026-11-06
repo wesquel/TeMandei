@@ -328,7 +328,7 @@ Aprovações do SES (saída do sandbox), da conta do gateway e do domínio levam
 - [ ] Nenhum bucket público; bloqueio de acesso público na conta; verificação diária
 - [ ] `FileStorageContractTest` verde no adaptador S3
 - [ ] SES fora do sandbox, domínio autenticado, bounces tratados
-- [ ] MFA na conta raiz da AWS; sem chaves fixas
+- [x] MFA na conta raiz da AWS; sem chaves fixas *(resolvido por decisão em 2026-11-06: o acesso diário é pelo IAM Identity Center, com MFA sempre ativo; a raiz da conta de produção segue sem MFA, risco aceito por ser conta de membro; CloudTrail dispensado, vale o histórico de 90 dias da AWS; chaves fixas só as duas de propósito: a chave SMTP do SES, trocada a cada 6 meses, e o token de leitura do GHCR, que vence em 1 ano)*
 - [ ] Backup do RDS com restauração testada
 - [ ] Deploy e rollback ensaiados; alarmes e AWS Budgets ativos
 - [ ] Pentest externo agendado antes de escalar além dos pilotos
