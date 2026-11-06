@@ -39,7 +39,8 @@ if [ -x ./backup.sh ] && $COMPOSE ps --status running --services 2>/dev/null | g
 fi
 
 ATUAL=$(grep '^TEMANDEI_TAG=' .env | cut -d= -f2- || true)
-[ -f versao.txt ] && cp versao.txt anterior.txt
+# anterior.txt so muda quando a versao MUDA: repetir o Deploy do mesmo commit (por exemplo para aplicar uma variavel nova) nao pode apagar o ponto de volta.
+if [ -f versao.txt ] && [ "$(cat versao.txt)" != "${ATUAL:-latest}" ]; then cp versao.txt anterior.txt; fi
 echo "${ATUAL:-latest}" > versao.txt
 
 echo "==> Baixando as imagens ($ATUAL)"

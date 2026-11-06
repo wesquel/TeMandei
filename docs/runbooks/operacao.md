@@ -90,6 +90,34 @@ O administrador usa **Equipe, Desativar**: as sessões caem na hora, a pessoa n�
 mas só depois de acertar a senha), deixa de receber avisos e libera a vaga do plano. Nada que ela fez é apagado. **Reativar**
 confere a vaga do plano de novo. Não dá para desativar a si mesmo nem o último administrador ativo.
 
+## Voltar para a versão anterior (rollback)
+
+Ensaiado em 2026-11-06, nos dois sentidos: **30 s por troca de versão**, com uns **15 s de resposta 502** (o alarme do site só dispara depois de 3 minutos).
+Cada troca faz antes um backup `pre-deploy` no S3. O servidor guarda a versão atual em `versao.txt` e a anterior em `anterior.txt` (ao lado do `deploy.sh`);
+o `anterior.txt` só muda quando a versão **muda**, então repetir o Deploy do mesmo commit não o apaga.
+
+**Antes de voltar, confira o banco** (o Flyway só anda para frente e **não desfaz** migrações): se a versão nova trouxe migração, o código antigo pode quebrar
+contra o banco novo. Compare a última migração aplicada (`select max(version::int) from flyway_schema_history where success`, no `db`) com as do commit antigo
+(`git ls-tree -r --name-only <commit> backend/src/main/resources/db/migration`). **Se a nova versão adicionou migrações, não volte só o código:** restaure o dump
+de `postgres/pre-deploy/` (veja `backup-e-restauracao.md`).
+
+**Voltar (rápido, ~30 s), do seu computador, pelo SSM:**
+```powershell
+aws sso login --profile temandei-prod
+$p = '{"commands":["cd /opt/temandei/deploy && cat versao.txt anterior.txt && ./deploy.sh $(cat anterior.txt)"]}'
+[IO.File]::WriteAllText("$env:TEMP\rollback.json", $p, (New-Object Text.UTF8Encoding($false)))
+aws ssm send-command --profile temandei-prod --region sa-east-1 --document-name AWS-RunShellScript --targets "Key=tag:Name,Values=temandei-prod" --parameters "file://$($env:TEMP -replace '\\','/')/rollback.json" --query Command.CommandId --output text
+```
+O último comando devolve um id; o resultado sai com
+`aws ssm get-command-invocation --profile temandei-prod --region sa-east-1 --command-id <id> --instance-id <id-da-maquina> --query StandardOutputContent --output text`
+(o id da máquina é o `id_do_servidor` do `terraform output`). Termina em "Backend saudavel." Depois confira `https://temandei.com.br/healthz`.
+
+**Alternativa (mais lenta, 3 a 5 min, sem terminal):** no GitHub, Actions, abra o último Deploy **bom** e use **Re-run all jobs**: ele refaz o deploy daquele commit
+(com as Variables e Secrets de hoje).
+
+Depois do rollback o servidor fica na versão antiga até o próximo Deploy, que o leva de volta para a `main`: **corrija a causa antes**. As imagens antigas ficam no
+servidor; se o disco passar de 70%, `docker image prune -a --filter until=720h` limpa as de mais de 30 dias.
+
 ## Alarme: site fora do ar
 
 O Route 53 consulta `http://temandei.com.br/healthz` a cada 30 s; o alarme dispara depois de ~3 minutos seguidos sem resposta (um Deploy derruba o
