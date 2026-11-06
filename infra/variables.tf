@@ -26,6 +26,12 @@ variable "retencao_backups_dias" {
   default     = 35
 }
 
+variable "retencao_versoes_arquivos_dias" {
+  description = "Dias que as versões antigas dos arquivos dos clientes ficam no bucket de arquivos (apagados ou sobrescritos). A Política de Privacidade precisa citar este prazo."
+  type        = number
+  default     = 7
+}
+
 variable "snapshots_a_manter" {
   description = "Quantos snapshots diários do disco o DLM guarda."
   type        = number

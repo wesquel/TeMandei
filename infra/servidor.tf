@@ -122,8 +122,10 @@ resource "aws_instance" "servidor" {
   disable_api_termination = true
 
   metadata_options {
-    http_tokens                 = "required" # IMDSv2
-    http_put_response_hop_limit = 1          # contêineres não alcançam as credenciais da máquina
+    http_tokens = "required" # IMDSv2 (o pedido do token é um PUT, que um SSRF comum não consegue fazer)
+    # 2: o backend roda num contêiner e precisa das credenciais do papel da máquina para assinar URLs do S3 e ler os arquivos, SEM chave fixa. Com 1, o
+    # contêiner não alcançava o serviço de metadados. O custo é que qualquer contêiner passa a alcançá-lo; por isso o papel só enxerga o que está neste arquivo.
+    http_put_response_hop_limit = 2
     http_endpoint               = "enabled"
   }
 
