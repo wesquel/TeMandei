@@ -32,6 +32,19 @@ variable "snapshots_a_manter" {
   default     = 7
 }
 
+variable "email_dos_alarmes" {
+  description = <<-EOT
+    E-mail que recebe os alarmes. Sem valor padrão de propósito (não vai para o repositório): passe por TF_VAR_email_dos_alarmes ou -var.
+    Cada tópico do SNS manda um e-mail de confirmação que a pessoa precisa clicar; sem o clique nenhum alarme chega.
+  EOT
+  type        = string
+
+  validation {
+    condition     = can(regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$", var.email_dos_alarmes))
+    error_message = "Informe um e-mail valido em email_dos_alarmes."
+  }
+}
+
 variable "tipo_instancia" {
   description = "Tipo da máquina de produção. t4g.medium = 2 vCPU ARM e 4 GB (ADR 0036); reavaliar para small só com a memória medida."
   type        = string

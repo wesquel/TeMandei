@@ -11,10 +11,19 @@ data "aws_iam_policy_document" "ses_envio" {
   statement {
     sid     = "EnviarPeloDominio"
     actions = ["ses:SendRawEmail"] # é a ação que a interface SMTP do SES usa
+    # identity/*: no SANDBOX o SES exige permissão também sobre a identidade de cada DESTINATÁRIO verificado (554 "not authorized ... on resource
+    # identity/fulano@gmail.com"). Em produção os destinatários deixam de ser identidades e só a do domínio é consultada. A conta só tem
+    # identidades nossas; quem limita o REMETENTE é a condição abaixo.
     resources = [
-      aws_sesv2_email_identity.dominio.arn, # só remetentes do domínio verificado
+      "arn:aws:ses:${data.aws_region.atual.region}:${data.aws_caller_identity.atual.account_id}:identity/*",
       "arn:aws:ses:${data.aws_region.atual.region}:${data.aws_caller_identity.atual.account_id}:configuration-set/*",
     ]
+    # Só pode enviar como alguém do nosso domínio (a chave vazada não serve para falsificar outro remetente).
+    condition {
+      test     = "StringLike"
+      variable = "ses:FromAddress"
+      values   = ["*@${var.dominio}"]
+    }
   }
 }
 

@@ -90,6 +90,42 @@ O administrador usa **Equipe, Desativar**: as sessões caem na hora, a pessoa n�
 mas só depois de acertar a senha), deixa de receber avisos e libera a vaga do plano. Nada que ela fez é apagado. **Reativar**
 confere a vaga do plano de novo. Não dá para desativar a si mesmo nem o último administrador ativo.
 
+## Alarme: site fora do ar
+
+O Route 53 consulta `http://temandei.com.br/healthz` a cada 30 s; o alarme dispara depois de ~3 minutos seguidos sem resposta (um Deploy derruba o
+backend por menos que isso). Vem por e-mail ("temandei-site-fora-do-ar").
+
+1. De fora: `curl -i https://temandei.com.br/healthz` (deve devolver `{"status":"UP"...}`). Se o HTTPS falha mas `http://` responde, o problema é o certificado.
+2. Dentro da máquina (SSM; não há porta 22): `cd /opt/temandei/deploy && docker compose -f docker-compose.prod.yml ps -a` e
+   `docker compose -f docker-compose.prod.yml logs --tail 60 api web`.
+3. Causas comuns: Deploy em andamento (espere e confira o Actions); `api` reiniciando por falta de memória (`docker inspect` mostra `OOMKilled`; suba
+   `TEMANDEI_API_MEMORY` ou a máquina); `web` caindo por certificado ou configuração (`make nginx-check` reproduz o erro de sintaxe); disco cheio
+   (`df -h /`); máquina parada ou com falha de verificação (console do EC2).
+4. Voltar à versão anterior: rode o Deploy de novo com o commit anterior (a etiqueta anterior está em `anterior.txt`, ao lado do `deploy.sh`).
+
+## Alarme: bounce ou reclamação altos (SES)
+
+Avisa a 4% de bounce e a 0,05% de reclamação, antes dos 5% e 0,1% em que a AWS coloca a conta em revisão (a 10% e 0,5% ela **pausa os envios**).
+Com poucos envios por dia, um único bounce já passa do limite: olhe o log do backend por `Retorno de e-mail` antes de se preocupar.
+
+1. Quem está devolvendo? No log, `Retorno de e-mail: BOUNCE_PERMANENT` e `COMPLAINT`; o contato fica marcado (e-mail inválido ou *recusou mensagens*) e
+   a ficha do cliente mostra o aviso ao escritório.
+2. Se vier de um escritório só (lista velha, e-mails digitados errado), pause as solicitações dele e fale com o administrador do escritório.
+3. Console do SES, região São Paulo, *Reputation metrics*, mostra a evolução. Se a conta for pausada, responda ao caso da AWS explicando a causa e o que mudou.
+
+## O que NÃO tem alarme (confira à mão)
+
+Por decisão de 2026-11-06 (decidimos ver como se comporta antes de gastar com métricas customizadas), estes três **falham em silêncio**:
+
+| O quê | Como conferir | Quando |
+|---|---|---|
+| Backup noturno | `aws s3 ls s3://temandei-backups-079131596920/postgres/diario/` (deve haver um dump por dia) ou, no servidor, `journalctl -u temandei-backup -n 30`; o backup de antes do deploy avisa no log do Deploy | toda semana |
+| Disco da máquina | no servidor, `df -h /` e `docker system df`; aja a partir de 80% (aumentar o volume é possível sem desligar) | toda semana |
+| Restauração do backup | no servidor, `cd /opt/temandei/deploy && ./restore-check.sh` (deve terminar em "Restauracao conferida") | todo mês e depois de mudar o banco |
+
+Os scripts de backup continuam publicando as métricas `TeMandei/BackupConcluido` e `TeMandei/RestauracaoConferida` no CloudWatch; quando
+decidirmos alarmar, é só criar os alarmes sobre elas.
+
 ## Rotação de segredos
 
 Veja a tabela do plano de incidente (`resposta-a-incidente.md`): cada segredo e o que quebra ao trocá-lo. Troca de rotina: a cada 6

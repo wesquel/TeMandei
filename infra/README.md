@@ -24,6 +24,8 @@ no console à mão não tem histórico e não se reproduz. As decisões estão n
 
 | `backup.tf` | O bucket `temandei-backups-<conta>` (privado, versionado, SSE-S3, expiração de 35 dias), as permissões da máquina nele (grava e lê, **não apaga dumps**) e a política de snapshots diários do disco (DLM, 7 dias, 02:00 em Brasília) |
 
+| `alarmes.tf` | Site fora do ar (health check do Route 53 em HTTP `/healthz` + alarme em us-east-1) e bounce e reclamação altos do SES, com aviso por e-mail via SNS (um tópico em sa-east-1 e outro em us-east-1). **Sem** alarmes de backup, disco e memória (de propósito) |
+
 Ainda **não** existe: o tratamento de bounces, backup, alarmes. Entram nos próximos passos (`docs/runbooks/producao.md`, seção 5).
 
 Sobre a máquina: o Terraform **ignora** mudanças em `ami` e `user_data` de propósito (senão cada AMI nova recriaria a máquina e apagaria o banco);
@@ -93,6 +95,26 @@ A assinatura é o único pedaço feito à mão, porque o endereço dela carrega 
      --destination ToAddresses=bounce@simulator.amazonses.com `
      --content "Simple={Subject={Data=teste},Body={Text={Data=teste}}}"
    ```
+
+## Alarmes
+
+O e-mail que recebe os avisos **não está no repositório**. Crie UMA vez o arquivo `infra/terraform.tfvars` (o `.gitignore` o ignora; o Terraform o lê
+sozinho em todo `plan` e `apply`, sem depender da janela do PowerShell):
+
+```powershell
+cd infra
+Set-Content terraform.tfvars 'email_dos_alarmes = "voce@exemplo.com"'
+terraform plan        # sem esse arquivo (ou com outro e-mail) o plan pergunta o valor ou TROCA as assinaturas
+terraform apply
+```
+
+Se o Terraform **perguntar** `var.email_dos_alarmes`, pare: o arquivo não está sendo lido (confira se está em `infra/` e se o nome é exatamente `terraform.tfvars`).
+Nunca responda `yes` a essa pergunta: ela quer um e-mail, não uma confirmação.
+
+Depois do `apply` chegam **dois e-mails** de confirmação da AWS (um por região, assunto "AWS Notification - Subscription Confirmation"). **Clique em
+"Confirm subscription" nos dois**: sem o clique, nenhum alarme chega. Confira com
+`aws sns list-subscriptions-by-topic --region sa-east-1 --topic-arn <arn>` (e `--region us-east-1` para o outro): o `SubscriptionArn` deve ser um ARN, não `PendingConfirmation`.
+Os alarmes nascem em `INSUFFICIENT_DATA` e passam a `OK` em alguns minutos; o do SES só tem dado quando houver envios.
 
 ## Depois do primeiro `apply` (DNS)
 

@@ -20,6 +20,22 @@ terraform {
   }
 }
 
+# Segundo provedor, só para o que a AWS obriga a ficar em us-east-1: as métricas de saúde do Route 53 (e, por isso, o alarme e o tópico dele).
+provider "aws" {
+  alias  = "us_east_1"
+  region = "us-east-1"
+
+  allowed_account_ids = ["079131596920"]
+
+  default_tags {
+    tags = {
+      projeto    = "temandei"
+      ambiente   = "producao"
+      gerenciado = "terraform"
+    }
+  }
+}
+
 provider "aws" {
   region = "sa-east-1"
 
