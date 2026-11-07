@@ -63,6 +63,9 @@ const PASSOS_TOUR: PassoDoTour[] = [
             </a>
             <button class="an-btn an-btn-md an-btn-ghost" type="button" (click)="outra()">{{ 'solicitacaoNova.criarOutra' | transloco }}</button>
           </div>
+          @if (linkWhatsapp()) {
+            <p class="text-sm text-muted" data-whatsapp-em-breve>{{ 'comum.whatsappEmBreve' | transloco }}</p>
+          }
         </div>
       } @else {
         <div class="split">

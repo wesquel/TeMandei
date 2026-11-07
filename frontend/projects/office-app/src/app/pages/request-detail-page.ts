@@ -666,6 +666,7 @@ interface Aviso {
                 <p class="text-sm text-muted aviso__dica">
                   {{ (novoLink() ? 'solicitacao.aviso.linkJaGerado' : 'solicitacao.aviso.incluirLinkDica') | transloco }}
                 </p>
+                <p class="text-sm text-muted" data-whatsapp-em-breve>{{ 'comum.whatsappEmBreve' | transloco }}</p>
                 @if (a.erro) {
                   <p class="an-alert an-alert-danger" role="alert">{{ a.erro }}</p>
                 }
