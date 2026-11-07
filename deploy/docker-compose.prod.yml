@@ -1,5 +1,6 @@
 # Producao numa maquina so: Postgres + backend + Nginx (HTTPS) + renovacao do certificado. Roda em /opt/temandei no servidor, ao lado do arquivo
-# .env que o deploy grava a partir dos Secrets/Variables do GitHub (nunca vai para o git). Nada daqui expoe o banco nem a porta 8080 do backend.
+# .env que o deploy grava a partir dos Secrets/Variables do GitHub (nunca vai para o git). Nada daqui expoe o banco nem a porta 8080 do backend
+# para fora da maquina (o banco so escuta o loopback, para o tunel do SSM).
 name: temandei
 
 services:
@@ -24,6 +25,10 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+    # Só o loopback da própria máquina: o security group continua sem a 5432 e nada de fora alcança o banco. Serve para o túnel do SSM
+    # (AWS-StartPortForwardingSession, porta 5432) usado pelo pgAdmin; ver docs/runbooks/operacao.md.
+    ports:
+      - "127.0.0.1:5432:5432"
     networks: [interna]
 
   api:

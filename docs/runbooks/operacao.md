@@ -154,6 +154,21 @@ Por decisão de 2026-11-06 (decidimos ver como se comporta antes de gastar com m
 Os scripts de backup continuam publicando as métricas `TeMandei/BackupConcluido` e `TeMandei/RestauracaoConferida` no CloudWatch; quando
 decidirmos alarmar, é só criar os alarmes sobre elas.
 
+## Olhar o banco de produção (pgAdmin ou psql)
+
+O banco **não tem endereço público**: o security group só abre 80 e 443. O compose publica a 5432 **só no loopback da máquina**
+(`127.0.0.1:5432`), e o acesso é por um túnel do SSM, sem SSH e sem abrir porta.
+
+1. No seu computador (precisa do Session Manager plugin; deixe a janela aberta):
+   ```powershell
+   aws ssm start-session --profile temandei-prod --region sa-east-1 --target i-04c0b043ec129a0ef --document-name AWS-StartPortForwardingSession --parameters "portNumber=5432,localPortNumber=15432"
+   ```
+2. No pgAdmin: host `localhost`, porta `15432`, banco `temandei`, **sem** a aba SSH Tunnel. Usuário `temandei_app` (o RLS vale: sem contexto de
+   escritório as tabelas aparecem vazias, o que é o isolamento funcionando) ou `temandei_system` (vê todos os escritórios). As senhas são as
+   `TEMANDEI_DB_*_PASSWORD` dos Secrets do GitHub. Evite o `postgres`, que ignora o RLS.
+3. **Não altere dados à mão** sem antes `cd /opt/temandei/deploy && ./backup.sh diario`.
+4. Sem pgAdmin, só o console: `docker compose -f docker-compose.prod.yml exec db psql -U postgres -d temandei` (dentro de uma sessão do SSM).
+
 ## Rotação de segredos
 
 Veja a tabela do plano de incidente (`resposta-a-incidente.md`): cada segredo e o que quebra ao trocá-lo. Troca de rotina: a cada 6
