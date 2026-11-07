@@ -53,12 +53,13 @@ if (comando === 'listar') {
   const r = await call('GET', '/webhooks');
   if (r.status !== 200) {
     console.error('Falhou:', r.status, r.text.slice(0, 300));
-    process.exit(1);
-  }
-  const itens = r.json?.data ?? [];
-  console.log(itens.length ? '' : 'Nenhum webhook cadastrado.');
-  for (const w of itens) {
-    console.log(`${w.id}  ${w.enabled ? 'ligado' : 'DESLIGADO'}${w.interrupted ? '  FILA PAUSADA' : ''}  ${w.url}  [${(w.events ?? []).join(', ')}]`);
+    process.exitCode = 1;
+  } else {
+    const itens = r.json?.data ?? [];
+    console.log(itens.length ? '' : 'Nenhum webhook cadastrado.');
+    for (const w of itens) {
+      console.log(`${w.id}  ${w.enabled ? 'ligado' : 'DESLIGADO'}${w.interrupted ? '  FILA PAUSADA' : ''}  ${w.url}  [${(w.events ?? []).join(', ')}]`);
+    }
   }
 } else if (comando === 'criar' && url?.startsWith('https://')) {
   const doArquivo = (() => {
@@ -71,10 +72,16 @@ if (comando === 'listar') {
     console.error('O token do webhook precisa ter 32 caracteres ou mais.');
     process.exit(2);
   }
+  // Em produção o Asaas exige um e-mail: é onde ele avisa que a fila do webhook pausou. No sandbox é opcional.
+  const email = (process.env.ASAAS_WEBHOOK_EMAIL || '').trim();
+  if (producao && !email) {
+    console.error("Em produção o Asaas exige um e-mail para os avisos da fila. Defina antes:\n  $env:ASAAS_WEBHOOK_EMAIL='contato@temandei.com.br'");
+    process.exit(2);
+  }
   const r = await call('POST', '/webhooks', {
     name: 'TeMandei',
     url,
-    email: process.env.ASAAS_WEBHOOK_EMAIL || undefined,
+    email: email || undefined,
     enabled: true,
     interrupted: false,
     apiVersion: 3,
@@ -86,13 +93,14 @@ if (comando === 'listar') {
   });
   if (r.status !== 200) {
     console.error('Falhou:', r.status, (r.json?.errors ?? []).map((e) => e.description).join(' | ') || r.text.slice(0, 300));
-    process.exit(1);
-  }
-  console.log(`Webhook criado (${r.json?.id}) para ${url}`);
-  if (origem) {
-    console.log(`\nO token do webhook veio ${origem}: é o mesmo que deve estar no Secret TEMANDEI_ASAAS_WEBHOOK_TOKEN do GitHub. Nada a copiar.`);
+    process.exitCode = 1; // sem process.exit(): no Windows ele derruba o Node com "Assertion failed" por causa da conexão ainda aberta
   } else {
-    console.log('\nTOKEN DO WEBHOOK (aparece só agora; guarde no Secret TEMANDEI_ASAAS_WEBHOOK_TOKEN do GitHub):\n' + token);
+    console.log(`Webhook criado (${r.json?.id}) para ${url}`);
+    if (origem) {
+      console.log(`\nO token do webhook veio ${origem}: é o mesmo que deve estar no Secret TEMANDEI_ASAAS_WEBHOOK_TOKEN do GitHub. Nada a copiar.`);
+    } else {
+      console.log('\nTOKEN DO WEBHOOK (aparece só agora; guarde no Secret TEMANDEI_ASAAS_WEBHOOK_TOKEN do GitHub):\n' + token);
+    }
   }
 } else {
   console.error('Uso: node tools/asaas-webhook.mjs listar | criar https://SEU-DOMINIO/api/webhooks/gateway [--producao]');
