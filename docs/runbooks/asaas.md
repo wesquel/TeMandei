@@ -32,12 +32,21 @@ reative no painel do Asaas; nada se perde porque a reconciliação corrige.
 
 ## 3. Produção (quando a conta do Asaas estiver aprovada)
 
-1. Chave **de produção** (`$aact_prod_...`) em `TEMANDEI_BILLING_ASAAS_API_KEY` e `TEMANDEI_BILLING_ASAAS_BASE_URL=https://api.asaas.com/v3`.
-   A aplicação **recusa subir** com chave e endereço de ambientes diferentes.
-2. Webhook de produção para `https://temandei.com.br/api/webhooks/gateway` (`--producao`), token novo e diferente do sandbox.
+1. Chave **de produção** (`$aact_prod_...`) no Secret `TEMANDEI_ASAAS_API_KEY` e a Variable `TEMANDEI_ASAAS_BASE_URL=https://api.asaas.com/v3`
+   (ambiente `production` do GitHub). A aplicação **recusa subir** (e o passo "Montar o .env" do Deploy recusa antes) com chave e endereço de ambientes diferentes.
+2. Webhook de produção, no PowerShell (aspas simples: o `$` da chave seria interpretado). **Em produção o Asaas exige um e-mail** (é onde ele avisa que a fila pausou):
+   ```powershell
+   $env:ASAAS_API_KEY='$aact_prod_...'
+   $env:ASAAS_WEBHOOK_EMAIL='contato@temandei.com.br'
+   node tools/asaas-webhook.mjs criar https://temandei.com.br/api/webhooks/gateway --producao
+   node tools/asaas-webhook.mjs listar --producao
+   ```
+   O token é o do `.run/prod-secrets.env`, o mesmo do Secret `TEMANDEI_ASAAS_WEBHOOK_TOKEN`: não crie outro.
 3. Conferir no painel do Asaas: e-mail de cobrança ligado (o cliente recebe a fatura todo mês), dados da conta, taxas e o prazo de repasse.
-4. Os preços (`plano.preco_centavos`) são o que cobra: Essencial R$ 49, Profissional R$ 99, Escritório R$ 199. A promessa da landing (R$ 49
-   garantido por 12 meses para fundadores) ainda não tem desconto automático: enquanto o plano for o mesmo, o valor é o da tabela.
+4. Os preços (`plano.preco_centavos`) são o que cobra: Essencial R$ 49, Profissional R$ 99, Escritório R$ 199 (provisórios). **Fundador paga 50%
+   a menos em qualquer plano, por 12 meses** (ADR 0038): o valor da assinatura no Asaas já é o com desconto (R$ 24,50 / 49,50 / 99,50), na criação e em
+   cada troca de plano. Os 12 meses contam da primeira cobrança (`assinatura.desconto_ate`). **Falta, antes do 10º mês do primeiro fundador:** o job que
+   avisa por e-mail e, no fim, volta o valor no Asaas para o da tabela (sem ele, o Asaas continuaria cobrando o valor com desconto).
 5. Texto jurídico: o Asaas já consta como suboperador em `/legal/suboperadores`; peça ao advogado para revisar antes de cobrar de verdade.
 
 ## 4. Quando algo dá errado

@@ -103,6 +103,20 @@ class FounderTrialIntegrationTest extends PostgresTestBase {
         assertThat(trialDays(api, email)).isEqualTo(30);
         assertThat(isFounderFlag(api)).isTrue();
         assertThat(usedBy("FUND-AAAA-1111")).isEqualTo(1);
+        // o fundador ja nasce com o desconto de 50% por 12 meses (o relogio so comeca na primeira cobranca)
+        var discount = api.get("/api/assinatura").body().path("desconto");
+        assertThat(discount.path("percentual").asInt()).isEqualTo(50);
+        assertThat(discount.path("vigente").asBoolean()).isTrue();
+        assertThat(discount.path("ate").isNull()).isTrue();
+    }
+
+    @Test
+    void cadastroComumNaoTemDesconto() {
+        ApiClient api = new ApiClient(port);
+        String email = email();
+        assertThat(register(api, email, null).status()).isEqualTo(201);
+        trialDays(api, email);
+        assertThat(api.get("/api/assinatura").body().path("desconto").isNull()).isTrue();
     }
 
     @Test

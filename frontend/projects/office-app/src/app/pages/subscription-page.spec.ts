@@ -7,17 +7,48 @@ import { testI18n } from '../../testing/i18n';
 import { SubscriptionPage } from './subscription-page';
 
 const medidor = { usado: 1, limite: 50, percentual: 2, nivel: 'OK' as const };
-const essencial = { codigo: 'ESSENCIAL', nome: 'Essencial', precoCentavos: 4900, clientesAtivos: 50, usuarios: 2, armazenamentoMb: 5120 };
+const essencial = {
+  codigo: 'ESSENCIAL', nome: 'Essencial', precoCentavos: 4900, clientesAtivos: 50, usuarios: 2, armazenamentoMb: 5120, precoComDescontoCentavos: null,
+};
+const profissional = {
+  codigo: 'PROFISSIONAL', nome: 'Profissional', precoCentavos: 9900, clientesAtivos: 150, usuarios: 5, armazenamentoMb: 20480, precoComDescontoCentavos: null,
+};
 
 function assinatura(extra: Partial<Assinatura> = {}): Assinatura {
   return {
     status: 'TRIAL', liberada: true, plano: essencial, trialAte: '2026-11-02T15:00:00Z', diasDeTrial: 14, proximoVencimento: null,
     uso: { clientes: medidor, usuarios: medidor, armazenamento: medidor, competencia: '2026-10' }, planos: [essencial],
-    eventos: [], temGateway: false, fundador: false, documentoCobranca: null, pagamentoDisponivel: true, ...extra,
+    eventos: [], temGateway: false, fundador: false, documentoCobranca: null, pagamentoDisponivel: true, desconto: null, ...extra,
   };
 }
 
+/** Um escritório fundador: 50% em qualquer plano, e a tela recebe o preço que ele paga ao lado do da tabela. */
+function fundador(extra: Partial<Assinatura> = {}): Assinatura {
+  const comDesconto = (p: typeof essencial) => ({ ...p, precoComDescontoCentavos: Math.round(p.precoCentavos / 2) });
+  return assinatura({
+    fundador: true, plano: comDesconto(essencial), planos: [comDesconto(essencial), comDesconto(profissional)],
+    desconto: { percentual: 50, meses: 12, ate: null, vigente: true }, ...extra,
+  });
+}
+
+/** Só os dígitos: o CurrencyPipe usa o formato do locale registrado, e nos testes ele não é o pt-BR do app. */
+const digitos = (e: Element) => e.textContent!.replace(/\D/g, '');
+/** Espaços normais: o Intl põe um espaço sem quebra entre "R$" e o valor. */
+const limpo = (e: Element) => e.textContent!.replace(/\s+/g, ' ').trim();
+
 describe('SubscriptionPage', () => {
+  beforeAll(() => {
+    // o jsdom não implementa o <dialog> modal; o suficiente para abrir e fechar
+    const dialogo = HTMLDialogElement.prototype;
+    dialogo.showModal ??= function (this: HTMLDialogElement) {
+      this.setAttribute('open', '');
+    };
+    dialogo.close ??= function (this: HTMLDialogElement) {
+      this.removeAttribute('open');
+      this.dispatchEvent(new Event('close'));
+    };
+  });
+
   let fixture: ComponentFixture<SubscriptionPage>;
   let atual: Assinatura;
   const chamadas: string[] = [];
@@ -56,7 +87,10 @@ describe('SubscriptionPage', () => {
               return atual;
             },
             invoiceUrl: async () => ({ url: 'https://sandbox.asaas.com/i/abc' }),
-            changePlan: async () => atual,
+            changePlan: async (plano: string) => {
+              chamadas.push('trocar:' + plano);
+              return atual;
+            },
             resubscribe: async () => atual,
           },
         },
@@ -146,5 +180,70 @@ describe('SubscriptionPage', () => {
     await abrir(assinatura({ fundador: true }));
 
     expect(q('[data-fundador]')).not.toBeNull();
+  });
+
+  it('quem não é fundador não vê aviso de desconto nem preço riscado', async () => {
+    await abrir(assinatura({ planos: [essencial, profissional] }));
+
+    expect(q('[data-desconto]')).toBeNull();
+    expect(root().querySelectorAll('[data-preco-tabela]').length).toBe(0);
+    expect(Array.from(root().querySelectorAll('[data-preco-final]')).map(digitos)).toEqual(['4900', '9900']);
+  });
+
+  it('fundador vê o aviso do desconto e, em cada plano, o preço de tabela riscado ao lado do que paga', async () => {
+    await abrir(fundador());
+
+    expect(q('[data-desconto]')!.textContent).toContain('Desconto de fundador: 50%');
+    expect(q('[data-desconto]')!.textContent).toContain('12 meses, contados a partir da primeira cobrança');
+    expect(Array.from(root().querySelectorAll('[data-preco-tabela]')).map(digitos)).toEqual(['4900', '9900']);
+    expect(Array.from(root().querySelectorAll('[data-preco-final]')).map(digitos)).toEqual(['2450', '4950']);
+  });
+
+  it('com a primeira cobrança feita, o aviso diz até quando vale o desconto', async () => {
+    await abrir(fundador({ desconto: { percentual: 50, meses: 12, ate: '2027-11-02T03:00:00Z', vigente: true } }));
+
+    expect(q('[data-desconto]')!.textContent).toContain('até 02/11/2027');
+  });
+
+  it('desconto que acabou avisa que o preço voltou ao da tabela', async () => {
+    await abrir(assinatura({ fundador: true, desconto: { percentual: 50, meses: 12, ate: '2027-11-02T03:00:00Z', vigente: false } }));
+
+    expect(q('[data-desconto]')!.textContent).toContain('O desconto acabou em 02/11/2027');
+  });
+
+  it('"Escolher" abre a confirmação com o valor e só troca depois de confirmar', async () => {
+    await abrir(fundador());
+
+    const escolher = Array.from(root().querySelectorAll<HTMLButtonElement>('.plan button')).find((b) => b.textContent!.includes('Escolher'))!;
+    escolher.click();
+    await tick();
+
+    expect(chamadas).toEqual([]); // nada trocou ainda
+    expect(limpo(q('[data-troca-texto]')!)).toContain('R$ 49,50 por mês');
+    expect(limpo(q('[data-troca-texto]')!)).toContain('nada é cobrado agora'); // ainda sem assinatura
+    expect(limpo(q('[data-troca-desconto]')!)).toContain('50%');
+    expect(limpo(q('[data-troca-desconto]')!)).toContain('R$ 99,00');
+
+    q<HTMLButtonElement>('#confirmar-troca')!.click();
+    await tick();
+
+    expect(chamadas).toEqual(['trocar:PROFISSIONAL']);
+    expect(q('#confirmar-troca')).toBeNull();
+    expect(root().textContent).toContain('Plano trocado para Profissional');
+  });
+
+  it('já com assinatura a confirmação avisa que muda a cobrança; cancelar não troca nada', async () => {
+    await abrir(fundador({ temGateway: true, documentoCobranca: '11.222.333/0001-81' }));
+
+    Array.from(root().querySelectorAll<HTMLButtonElement>('.plan button')).find((b) => b.textContent!.includes('Escolher'))!.click();
+    await tick();
+    expect(q('[data-troca-texto]')!.textContent).toContain('a partir da próxima fatura');
+
+    const cancelar = Array.from(root().querySelectorAll<HTMLButtonElement>('app-dialog button')).find((b) => b.textContent!.includes('Cancelar'))!;
+    cancelar.click();
+    await tick();
+
+    expect(chamadas).toEqual([]);
+    expect(q('#confirmar-troca')).toBeNull();
   });
 });

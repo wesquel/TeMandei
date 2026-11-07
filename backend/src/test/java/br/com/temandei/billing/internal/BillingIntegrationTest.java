@@ -305,6 +305,48 @@ class BillingIntegrationTest extends PostgresTestBase {
     }
 
     @Test
+    void aFounderDiscountIsWhatAsaasChargesAndTheTwelveMonthsStartAtTheFirstCharge() {
+        Tenant t = tenant();
+        execute("update assinatura set desconto_percentual = 50 where escritorio_id = ?", t.officeId());
+        login(t.office());
+
+        // antes de assinar: a tela mostra o preco com desconto e o relogio ainda nao comecou
+        JsonView before = view(t);
+        assertThat(before.body().path("desconto").path("percentual").asInt()).isEqualTo(50);
+        assertThat(before.body().path("desconto").path("meses").asInt()).isEqualTo(12);
+        assertThat(before.body().path("desconto").path("vigente").asBoolean()).isTrue();
+        assertThat(before.body().path("desconto").path("ate").isNull()).isTrue();
+        assertThat(before.body().path("plano").path("precoCentavos").asInt()).as("a tabela nao muda").isEqualTo(4900);
+        assertThat(before.body().path("plano").path("precoComDescontoCentavos").asInt()).isEqualTo(2450);
+
+        t.office().api().put("/api/assinatura/dados-de-cobranca", Map.of("documento", CNPJ));
+        assertThat(t.office().api().post("/api/assinatura/assinar", Map.of("plano", "ESSENCIAL")).status()).isEqualTo(200);
+        String gatewayId = gatewayIdOf(t.officeId());
+        assertThat(ASAAS.subscription(gatewayId).value).as("o Asaas cobra o valor com desconto").isEqualByComparingTo("24.50");
+        // primeiro vencimento 02/11/2026 (fim do teste de 14 dias) + 12 meses
+        JsonView after = view(t);
+        assertThat(after.body().path("desconto").path("ate").asString("")).startsWith("2027-11-02");
+
+        // trocar de plano mantem o desconto, tanto na tela quanto no valor da assinatura no Asaas
+        assertThat(t.office().api().post("/api/assinatura/plano", Map.of("plano", "PROFISSIONAL")).status()).isEqualTo(200);
+        assertThat(ASAAS.subscription(gatewayId).value).isEqualByComparingTo("49.50");
+
+        // depois da data o desconto nao vale mais: a tela volta ao preco de tabela
+        clock.set(Instant.parse("2027-11-03T12:00:00Z"));
+        JsonView expired = view(t);
+        assertThat(expired.body().path("desconto").path("vigente").asBoolean(true)).isFalse();
+        assertThat(expired.body().path("plano").path("precoComDescontoCentavos").isNull()).isTrue();
+    }
+
+    @Test
+    void anOfficeWithoutADiscountSeesNoneAndPaysTheTable() {
+        Tenant t = tenant();
+        JsonView view = view(t);
+        assertThat(view.body().path("desconto").isNull()).isTrue();
+        assertThat(view.body().path("plano").path("precoComDescontoCentavos").isNull()).isTrue();
+    }
+
+    @Test
     void subscribingToAnotherPlanChargesThatPlanAndAsaasFailuresAreReportedWithoutLeavingHalfASubscription() {
         Tenant t = tenant();
         login(t.office());

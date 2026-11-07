@@ -86,6 +86,18 @@ class BillingStore {
                 .query(Boolean.class).single();
     }
 
+    Discount discount(UUID office) {
+        return jdbc.sql("select desconto_percentual, desconto_ate from assinatura where escritorio_id = :e").param("e", office)
+                .query((rs, n) -> new Discount(rs.getInt("desconto_percentual"), instant(rs, "desconto_ate"))).optional()
+                .orElse(Discount.NONE);
+    }
+
+    /** O escritorio fundador ganha o percentual no cadastro (o relogio dos meses ainda nao comecou). */
+    void setDiscount(UUID office, int percent) {
+        jdbc.sql("update assinatura set desconto_percentual = :p, desconto_ate = null, atualizado_em = now() where escritorio_id = :e")
+                .param("p", percent).param("e", office).update();
+    }
+
     boolean founderCodeUsed(String code) {
         return jdbc.sql("select exists (select 1 from fundador where codigo = :c)").param("c", code).query(Boolean.class).single();
     }

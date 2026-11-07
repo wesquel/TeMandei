@@ -1080,6 +1080,21 @@
     "cancelarTexto": "O cancelamento é feito em Configurações e cancela também o escritório: você tem 30 dias para exportar tudo e depois os dados são apagados.",
     "irParaConfiguracoes": "Ir para Configurações",
     "fundador": "Fundador",
+    "desconto": {
+      "titulo": "Desconto de fundador: {{ percentual }}% em qualquer plano.",
+      "aindaNaoComecou": "Você paga {{ percentual }}% a menos por {{ meses }} meses, contados a partir da primeira cobrança. Depois disso o preço volta ao da tabela, e avisamos você antes.",
+      "vigenteAte": "Você paga {{ percentual }}% a menos até {{ data }}. Depois disso o preço volta ao da tabela, e avisamos você antes.",
+      "acabou": "O desconto acabou em {{ data }}: os planos agora custam o preço da tabela.",
+      "tabela": "tabela: {{ preco }}",
+      "rotuloPlano": "com o desconto de fundador"
+    },
+    "troca": {
+      "titulo": "Trocar para o plano {{ plano }}?",
+      "semAssinatura": "Você ainda não assinou, então nada é cobrado agora. O plano muda já, e a primeira cobrança será de {{ preco }} por mês.",
+      "comAssinatura": "O valor da sua assinatura passa a ser {{ preco }} por mês, a partir da próxima fatura. A fatura que já foi gerada continua no valor antigo.",
+      "comDesconto": "Já com o seu desconto de fundador de {{ percentual }}%. Preço de tabela: {{ tabela }}.",
+      "confirmar": "Trocar para {{ plano }}"
+    },
     "atrasadaSemAssinaturaTitulo": "O teste grátis terminou.",
     "atrasadaSemAssinaturaTexto": "Você ainda consulta e exporta tudo, mas não cria solicitações e os lembretes aos clientes ficam parados. Informe o CPF ou CNPJ e assine abaixo: o acesso volta assim que o pagamento for confirmado.",
     "pagamento": {

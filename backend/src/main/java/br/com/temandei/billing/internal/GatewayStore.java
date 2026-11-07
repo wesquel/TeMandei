@@ -113,6 +113,20 @@ class GatewayStore {
                 .param("g", gatewayId).param("c", customerId).param("id", subscriptionId).update();
     }
 
+    @SystemScope
+    Discount discountOf(UUID office) {
+        return db().client().sql("select desconto_percentual, desconto_ate from assinatura where escritorio_id = :e").param("e", office)
+                .query((rs, n) -> new Discount(rs.getInt("desconto_percentual"), BillingStore.instant(rs, "desconto_ate"))).optional()
+                .orElse(Discount.NONE);
+    }
+
+    /** Comeca a contar os meses de desconto (so na primeira vez: se ja tem data, ela vale; ao assinar de novo o relogio nao reinicia). */
+    @SystemScope
+    void startDiscount(UUID subscriptionId, Instant until) {
+        db().client().sql("update assinatura set desconto_ate = :u where id = :id and desconto_percentual > 0 and desconto_ate is null")
+                .param("u", utc(until)).param("id", subscriptionId).update();
+    }
+
     /** Nova assinatura depois de cancelada: volta como "aguardando pagamento" (atrasada) ate o gateway confirmar o pagamento. */
     @SystemScope
     void resubscribe(UUID subscriptionId, String planCode, String gatewayId, String customerId, Instant now) {

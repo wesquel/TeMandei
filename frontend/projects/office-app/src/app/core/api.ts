@@ -869,6 +869,16 @@ export interface Plano {
   clientesAtivos: number;
   usuarios: number;
   armazenamentoMb: number;
+  /** O que ESTE escritório paga (desconto de fundador vigente); nulo se não há desconto. `precoCentavos` é sempre o da tabela. */
+  precoComDescontoCentavos: number | null;
+}
+
+/** O desconto do escritório (hoje o de fundador). `ate` é nulo até a primeira cobrança: os meses só começam a contar nela. */
+export interface Desconto {
+  percentual: number;
+  meses: number;
+  ate: string | null;
+  vigente: boolean;
 }
 
 /** Um medidor de uso: `nivel` é OK, AVISO (80%+), NO_LIMITE (100%+) ou ACIMA (passou da tolerância de 10%). */
@@ -898,6 +908,8 @@ export interface Assinatura {
   documentoCobranca: string | null;
   /** Este ambiente tem a chave do Asaas. Sem ela só existe o teste grátis. */
   pagamentoDisponivel: boolean;
+  /** Desconto de fundador; nulo para quem não é fundador. */
+  desconto: Desconto | null;
 }
 
 @Injectable({ providedIn: 'root' })

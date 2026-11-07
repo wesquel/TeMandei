@@ -17,9 +17,9 @@ Status: aceita
   se chama `escritorio_id` de propósito, porque a regra de RLS vale para dados do escritório.
 - O escritório fundador aparece com o selo "Fundador" na tela de Assinatura.
 
-- **Vagas e preço:** são **5 vagas** de fundador (a landing não diz mais 20). O R$ 49 por mês é **garantido por 12 meses**, e não "para
-  sempre": depois disso o preço pode mudar com 60 dias de aviso, mantendo um desconto de fundador sobre a tabela. Uma promessa vitalícia
-  amarraria o preço a custos que ainda não conhecemos (nuvem, gateway, suporte).
+- **Vagas e preço:** são **5 vagas** de fundador (a landing não diz mais 20). ~~O R$ 49 por mês é garantido por 12 meses~~ **Substituído pelo
+  ADR 0038:** o fundador paga **50% a menos em qualquer plano, por 12 meses** a partir da primeira cobrança, e depois o preço volta ao da tabela
+  (com aviso no 10º mês). Uma promessa vitalícia amarraria o preço a custos que ainda não conhecemos (nuvem, gateway, suporte).
 
 ## Cadastro fechado (só com código)
 

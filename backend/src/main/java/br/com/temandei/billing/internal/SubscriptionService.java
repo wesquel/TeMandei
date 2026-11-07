@@ -43,7 +43,16 @@ class SubscriptionService {
     /** O Asaas conta o vencimento no calendario de Brasilia. */
     private static final ZoneId GATEWAY_ZONE = ZoneId.of("America/Sao_Paulo");
 
-    record PlanView(String codigo, String nome, int precoCentavos, int clientesAtivos, int usuarios, int armazenamentoMb) {
+    /** {@code precoComDescontoCentavos}: o que ESTE escritorio paga (nulo se nao ha desconto vigente); {@code precoCentavos} e sempre o da tabela. */
+    record PlanView(String codigo, String nome, int precoCentavos, int clientesAtivos, int usuarios, int armazenamentoMb,
+                    Integer precoComDescontoCentavos) {
+    }
+
+    /**
+     * O desconto do escritorio (hoje so o de fundador). {@code ate} e nulo enquanto a primeira cobranca nao aconteceu: os meses so
+     * comecam a contar nela. {@code vigente} falso = o desconto ja acabou e o preco voltou ao da tabela.
+     */
+    record DiscountView(int percentual, int meses, Instant ate, boolean vigente) {
     }
 
     /** Um medidor de uso. {@code nivel}: OK, AVISO (80%+), NO_LIMITE (100%+) ou ACIMA (passou da tolerancia). */
@@ -63,7 +72,8 @@ class SubscriptionService {
      */
     record SubscriptionView(String status, boolean liberada, PlanView plano, Instant trialAte, Long diasDeTrial,
                             Instant proximoVencimento, Usage uso, List<PlanView> planos, List<EventView> eventos,
-                            boolean temGateway, boolean fundador, String documentoCobranca, boolean pagamentoDisponivel) {
+                            boolean temGateway, boolean fundador, String documentoCobranca, boolean pagamentoDisponivel,
+                            DiscountView desconto) {
     }
 
     private final BillingStore store;
@@ -75,14 +85,20 @@ class SubscriptionService {
     private final FounderService founders;
     private final int trialDays;
     private final int founderTrialDays;
+    private final int founderDiscountPercent;
+    private final int founderDiscountMonths;
 
     SubscriptionService(BillingStore store, GatewayStore gatewayStore, GatewayProcessor processor, PaymentGateway gateway,
                         PlatformTransactionManager txManager, Clock clock, FounderService founders,
                         @Value("${temandei.billing.trial-days:14}") int trialDays,
-                        @Value("${temandei.billing.founder-trial-days:30}") int founderTrialDays) {
+                        @Value("${temandei.billing.founder-trial-days:30}") int founderTrialDays,
+                        @Value("${temandei.billing.founder-discount-percent:50}") int founderDiscountPercent,
+                        @Value("${temandei.billing.founder-discount-months:12}") int founderDiscountMonths) {
         this.founders = founders;
         this.trialDays = trialDays;
         this.founderTrialDays = founderTrialDays;
+        this.founderDiscountPercent = founderDiscountPercent;
+        this.founderDiscountMonths = founderDiscountMonths;
         this.store = store;
         this.gatewayStore = gatewayStore;
         this.processor = processor;
@@ -102,10 +118,15 @@ class SubscriptionService {
         Instant now = clock.instant();
         boolean founder = event.founderCode() != null && founders.reserve(event.founderCode(), event.officeId());
         int days = founder ? founderTrialDays : trialDays;
-        TenantContext.runAs(br.com.temandei.shared.tenant.EscritorioId.of(event.officeId()), () -> tx.executeWithoutResult(
-                status -> store.insertSubscription(UUID.randomUUID(), event.officeId(), DEFAULT_PLAN, now.plus(Duration.ofDays(days)), now)));
+        TenantContext.runAs(br.com.temandei.shared.tenant.EscritorioId.of(event.officeId()), () -> tx.executeWithoutResult(status -> {
+            store.insertSubscription(UUID.randomUUID(), event.officeId(), DEFAULT_PLAN, now.plus(Duration.ofDays(days)), now);
+            if (founder && founderDiscountPercent > 0) {
+                store.setDiscount(event.officeId(), founderDiscountPercent);
+            }
+        }));
         if (founder) {
-            LOG.info("Escritorio fundador cadastrado: teste de {} dias", days);
+            LOG.info("Escritorio fundador cadastrado: teste de {} dias, desconto de {}% por {} meses depois da primeira cobranca", days,
+                    founderDiscountPercent, founderDiscountMonths);
         }
     }
 
@@ -136,11 +157,14 @@ class SubscriptionService {
                     meter(store.storageBytes(office), plan.storageBytes()), month.toString());
             Long trialDays = SubscriptionRules.TRIAL.equals(sub.status()) && sub.trialAte() != null
                     ? daysLeft(now, sub.trialAte()) : null;
-            return new SubscriptionView(sub.status(), SubscriptionRules.writable(sub.status()), planView(plan), sub.trialAte(), trialDays,
-                    sub.proximoVencimento(), usage, store.plans().stream().map(SubscriptionService::planView).toList(),
+            Discount discount = store.discount(office);
+            DiscountView discountView = discount.percent() > 0
+                    ? new DiscountView(discount.percent(), founderDiscountMonths, discount.until(), discount.active(now)) : null;
+            return new SubscriptionView(sub.status(), SubscriptionRules.writable(sub.status()), planView(plan, discount, now), sub.trialAte(), trialDays,
+                    sub.proximoVencimento(), usage, store.plans().stream().map(p -> planView(p, discount, now)).toList(),
                     store.events(office, 15).stream().map(e -> new EventView(e.tipo(), e.ocorridoEm(), e.resultado())).toList(),
                     sub.gatewayId() != null, store.isFounder(office),
-                    store.billingDocument(office).map(TaxId::format).orElse(null), gateway.configured());
+                    store.billingDocument(office).map(TaxId::format).orElse(null), gateway.configured(), discountView);
         }));
     }
 
@@ -185,7 +209,8 @@ class SubscriptionService {
             ensureFits(office, target);
             if (sub.gatewayId() != null) {
                 try {
-                    gateway.changePlan(sub.gatewayId(), target.precoCentavos(), description(target));
+                    // o valor da assinatura no Asaas e o que o escritorio paga (com o desconto, se vigente), nao o da tabela
+                    gateway.changePlan(sub.gatewayId(), store.discount(office).apply(target.precoCentavos(), clock.instant()), description(target));
                 } catch (GatewayException e) {
                     throw translate(e);
                 }
@@ -258,15 +283,19 @@ class SubscriptionService {
             String[] customer = gatewayStore.customerOf(office).orElseThrow();
             String document = gatewayStore.documentOf(office).orElseThrow(() -> missingDocument());
             Instant now = clock.instant();
+            Discount discount = gatewayStore.discountOf(office);
+            LocalDate firstDue = firstDueDate(sub, afterCancellation, now);
             try {
                 String customerId = gateway.findOrCreateCustomer(new PaymentGateway.NewCustomer(customer[0], customer[1], document, office.toString()));
                 String subscriptionId = gateway.createSubscription(new PaymentGateway.NewSubscription(customerId, description(plan),
-                        plan.precoCentavos(), firstDueDate(sub, afterCancellation, now), office.toString()));
+                        discount.apply(plan.precoCentavos(), now), firstDue, office.toString()));
                 if (afterCancellation) {
                     gatewayStore.resubscribe(sub.id(), plan.codigo(), subscriptionId, customerId, now);
                 } else {
                     gatewayStore.setGateway(sub.id(), subscriptionId, customerId);
                 }
+                // os meses de desconto comecam na primeira cobranca (so na primeira vez: assinar de novo nao reinicia o relogio)
+                gatewayStore.startDiscount(sub.id(), firstDue.plusMonths(founderDiscountMonths).atStartOfDay(GATEWAY_ZONE).toInstant());
             } catch (GatewayException e) {
                 throw translate(e);
             }
@@ -387,8 +416,15 @@ class SubscriptionService {
         return new Meter(used, limit, percent, level);
     }
 
+    /** O plano como a tabela publica (sem desconto de ninguem). */
     static PlanView planView(BillingStore.Plan plan) {
-        return new PlanView(plan.codigo(), plan.nome(), plan.precoCentavos(), plan.clientesAtivos(), plan.usuarios(), plan.armazenamentoMb());
+        return planView(plan, Discount.NONE, Instant.EPOCH);
+    }
+
+    static PlanView planView(BillingStore.Plan plan, Discount discount, Instant now) {
+        Integer discounted = discount.active(now) ? discount.apply(plan.precoCentavos(), now) : null;
+        return new PlanView(plan.codigo(), plan.nome(), plan.precoCentavos(), plan.clientesAtivos(), plan.usuarios(), plan.armazenamentoMb(),
+                discounted);
     }
 
     private <T> T inOffice(UUID office, Supplier<T> action) {

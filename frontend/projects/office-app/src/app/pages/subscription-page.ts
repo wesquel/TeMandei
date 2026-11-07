@@ -6,6 +6,7 @@ import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { ApiError } from '../core/api-error';
 import { Assinatura, BillingApi, Medidor, Plano } from '../core/api';
 import { AuthService } from '../core/auth.service';
+import { Dialog } from '../shared/dialog';
 import { PassoDoTour } from '../shared/tour';
 import { TourAjuda } from '../shared/tour-ajuda';
 
@@ -31,7 +32,7 @@ type Recurso = 'clientes' | 'usuarios' | 'armazenamento';
  */
 @Component({
   selector: 'app-subscription-page',
-  imports: [RouterLink, ReactiveFormsModule, TranslocoPipe, DatePipe, CurrencyPipe, TourAjuda],
+  imports: [RouterLink, ReactiveFormsModule, TranslocoPipe, DatePipe, CurrencyPipe, TourAjuda, Dialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="page">
@@ -43,14 +44,30 @@ type Recurso = 'clientes' | 'usuarios' | 'armazenamento';
         <app-tour-ajuda tourId="assinatura" [passos]="passosTour()" [pronto]="a() !== null" />
       </header>
 
-      @if (erro()) {
-        <p class="an-alert an-alert-danger" role="alert">{{ erro() }}</p>
-      }
-      @if (sucesso()) {
-        <p class="an-alert an-alert-success" role="status">{{ sucesso() }}</p>
-      }
+      <div id="assinatura-mensagem" class="stack">
+        @if (erro()) {
+          <p class="an-alert an-alert-danger" role="alert">{{ erro() }}</p>
+        }
+        @if (sucesso()) {
+          <p class="an-alert an-alert-success" role="status">{{ sucesso() }}</p>
+        }
+      </div>
 
       @if (a(); as s) {
+        @if (s.desconto; as d) {
+          <div class="an-alert" [class.an-alert-info]="d.vigente" [class.an-alert-warning]="!d.vigente" role="status" data-desconto>
+            <span>
+              <strong>{{ 'assinatura.desconto.titulo' | transloco: { percentual: d.percentual } }}</strong>
+              @if (!d.vigente && d.ate) {
+                {{ 'assinatura.desconto.acabou' | transloco: { data: (d.ate | date: 'dd/MM/yyyy') } }}
+              } @else if (d.ate) {
+                {{ 'assinatura.desconto.vigenteAte' | transloco: { percentual: d.percentual, data: (d.ate | date: 'dd/MM/yyyy') } }}
+              } @else {
+                {{ 'assinatura.desconto.aindaNaoComecou' | transloco: { percentual: d.percentual, meses: d.meses } }}
+              }
+            </span>
+          </div>
+        }
         @switch (s.status) {
           @case ('TRIAL') {
             <div class="an-alert an-alert-info" role="status">
@@ -114,7 +131,10 @@ type Recurso = 'clientes' | 'usuarios' | 'armazenamento';
             </div>
             <p>
               {{ 'assinatura.planoAtual' | transloco: { plano: s.plano.nome } }}
-              · {{ s.plano.precoCentavos / 100 | currency: 'BRL' }}{{ 'assinatura.porMes' | transloco }}
+              · {{ preco(s.plano) / 100 | currency: 'BRL' }}{{ 'assinatura.porMes' | transloco }}
+              @if (s.plano.precoComDescontoCentavos !== null) {
+                <span class="text-muted text-sm">({{ 'assinatura.desconto.tabela' | transloco: { preco: moeda(s.plano.precoCentavos) } }})</span>
+              }
             </p>
             @if (s.status === 'ATIVA' && s.proximoVencimento) {
               <p class="text-muted">{{ 'assinatura.proximoVencimento' | transloco: { data: (s.proximoVencimento | date: 'dd/MM/yyyy') } }}</p>
@@ -186,7 +206,17 @@ type Recurso = 'clientes' | 'usuarios' | 'armazenamento';
             @for (p of s.planos; track p.codigo) {
               <div class="plan" [class.plan--current]="p.codigo === s.plano.codigo && s.status !== 'CANCELADA'">
                 <h3>{{ p.nome }}</h3>
-                <p class="plan__price">{{ p.precoCentavos / 100 | currency: 'BRL' }}<span class="text-muted">{{ 'assinatura.porMes' | transloco }}</span></p>
+                <p class="plan__price">
+                  @if (p.precoComDescontoCentavos !== null) {
+                    <s class="plan__old text-muted" data-preco-tabela>{{ p.precoCentavos / 100 | currency: 'BRL' }}</s>
+                    <span data-preco-final>{{ p.precoComDescontoCentavos / 100 | currency: 'BRL' }}</span>
+                  } @else {
+                    <span data-preco-final>{{ p.precoCentavos / 100 | currency: 'BRL' }}</span>
+                  }<span class="text-muted">{{ 'assinatura.porMes' | transloco }}</span>
+                </p>
+                @if (p.precoComDescontoCentavos !== null) {
+                  <p class="plan__tag text-muted">{{ 'assinatura.desconto.rotuloPlano' | transloco }}</p>
+                }
                 <ul class="plan__list">
                   <li>{{ 'assinatura.limiteClientes' | transloco: { n: p.clientesAtivos } }}</li>
                   <li>{{ 'assinatura.limiteUsuarios' | transloco: { n: p.usuarios } }}</li>
@@ -198,7 +228,7 @@ type Recurso = 'clientes' | 'usuarios' | 'armazenamento';
                   } @else if (p.codigo === s.plano.codigo) {
                     <span class="an-badge an-badge-dotted an-badge-success">{{ 'assinatura.atual' | transloco }}</span>
                   } @else {
-                    <button class="an-btn an-btn-md an-btn-secondary" type="button" [disabled]="ocupado()" (click)="trocar(p)">{{ 'assinatura.escolher' | transloco }}</button>
+                    <button class="an-btn an-btn-md an-btn-secondary" type="button" [disabled]="ocupado()" (click)="pedirTroca(p)">{{ 'assinatura.escolher' | transloco }}</button>
                   }
                 }
               </div>
@@ -208,6 +238,26 @@ type Recurso = 'clientes' | 'usuarios' | 'armazenamento';
             <p class="text-sm text-muted">{{ 'assinatura.soAdmin' | transloco }}</p>
           }
         </div>
+
+        @if (pendente(); as alvo) {
+          <app-dialog [title]="'assinatura.troca.titulo' | transloco: { plano: alvo.nome }" (closed)="pendente.set(null)">
+            <p data-troca-texto>
+              {{ (s.temGateway ? 'assinatura.troca.comAssinatura' : 'assinatura.troca.semAssinatura') | transloco: { preco: moeda(preco(alvo)) } }}
+            </p>
+            @if (alvo.precoComDescontoCentavos !== null && s.desconto) {
+              <p class="text-sm text-muted" data-troca-desconto>
+                {{ 'assinatura.troca.comDesconto' | transloco: { percentual: s.desconto.percentual, tabela: moeda(alvo.precoCentavos) } }}
+              </p>
+            }
+            <div dialogActions>
+              <button class="an-btn an-btn-md an-btn-ghost" type="button" (click)="pendente.set(null)">{{ 'comum.cancelar' | transloco }}</button>
+              <span class="dlg__spacer"></span>
+              <button class="an-btn an-btn-md an-btn-primary" type="button" id="confirmar-troca" (click)="confirmarTroca(alvo)">
+                {{ 'assinatura.troca.confirmar' | transloco: { plano: alvo.nome } }}
+              </button>
+            </div>
+          </app-dialog>
+        }
 
         <div class="an-card stack" data-tour="assinatura-historico">
           <h2>{{ 'assinatura.historico' | transloco }}</h2>
@@ -241,6 +291,8 @@ export class SubscriptionPage implements OnInit {
   protected readonly erro = signal('');
   protected readonly sucesso = signal('');
   protected readonly ocupado = signal(false);
+  /** O plano que a pessoa clicou e ainda não confirmou. */
+  protected readonly pendente = signal<Plano | null>(null);
   protected readonly documento = new FormControl('', { nonNullable: true });
   protected readonly dadosForm = new FormGroup({ documento: this.documento });
   protected readonly admin = computed(() => this.auth.usuario()?.papel === 'ADMIN');
@@ -349,11 +401,36 @@ export class SubscriptionPage implements OnInit {
     });
   }
 
+  /** O que o escritório paga por este plano: o preço com desconto de fundador, se houver, senão o da tabela. */
+  protected preco(plano: Plano): number {
+    return plano.precoComDescontoCentavos ?? plano.precoCentavos;
+  }
+
+  protected moeda(centavos: number): string {
+    return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(centavos / 100);
+  }
+
+  /** "Escolher" não troca na hora: abre a confirmação com o valor que passa a valer. */
+  protected pedirTroca(plano: Plano): void {
+    this.pendente.set(plano);
+  }
+
+  protected async confirmarTroca(plano: Plano): Promise<void> {
+    this.pendente.set(null);
+    await this.trocar(plano);
+  }
+
   protected async trocar(plano: Plano): Promise<void> {
     await this.executar(async () => {
       this.mostrar(await this.api.changePlan(plano.codigo));
       this.sucesso.set(this.i18n.translate('assinatura.planoTrocado', { plano: plano.nome }));
     });
+    this.irParaMensagem();
+  }
+
+  /** Os cartões de plano ficam no fim da página e o aviso no topo: depois de trocar, leva o aviso para a vista. */
+  private irParaMensagem(): void {
+    setTimeout(() => document.getElementById('assinatura-mensagem')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }));
   }
 
   protected async assinarDeNovo(plano: Plano): Promise<void> {
