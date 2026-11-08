@@ -45,7 +45,7 @@ const PASSOS_TOUR_EDITAR: PassoDoTour[] = [
   imports: [ReactiveFormsModule, RouterLink, TranslocoPipe, ChipsInput, BackLink, Icon, SectionCard, ContactCard, ContactFields, Dialog, TourAjuda],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="page page--narrow">
+    <section class="page">
       <header class="page-header">
         <div class="page-header__text">
           <app-back-link to="/clientes" [label]="'clientes.voltar' | transloco" />
@@ -54,18 +54,20 @@ const PASSOS_TOUR_EDITAR: PassoDoTour[] = [
             <span class="an-badge an-badge-dotted an-badge-neutral">{{ 'clientes.arquivado' | transloco }}</span>
           }
         </div>
-        @if (cliente(); as c) {
-          @if (!c.arquivado && c.contatos.length > 0) {
-            <a class="an-btn an-btn-md an-btn-primary" id="nova-solicitacao" data-tour="cliente-solicitar" routerLink="/solicitacoes/nova" [queryParams]="{ cliente: c.id }">
-              <app-icon name="add" [size]="18" />{{ 'clientes.novaSolicitacao' | transloco }}
-            </a>
+        <div class="actions">
+          @if (cliente(); as c) {
+            @if (!c.arquivado && c.contatos.length > 0) {
+              <a class="an-btn an-btn-md an-btn-primary" id="nova-solicitacao" data-tour="cliente-solicitar" routerLink="/solicitacoes/nova" [queryParams]="{ cliente: c.id }">
+                <app-icon name="add" [size]="18" />{{ 'clientes.novaSolicitacao' | transloco }}
+              </a>
+            }
           }
-        }
-        @if (novo) {
-          <app-tour-ajuda tourId="cliente-novo" [passos]="passosTour" [pronto]="!carregando()" />
-        } @else if (cliente()) {
-          <app-tour-ajuda tourId="cliente-editar" [passos]="passosEditar()" />
-        }
+          @if (novo) {
+            <app-tour-ajuda tourId="cliente-novo" [passos]="passosTour" [pronto]="!carregando()" />
+          } @else if (cliente()) {
+            <app-tour-ajuda tourId="cliente-editar" [passos]="passosEditar()" />
+          }
+        </div>
       </header>
 
       @if (carregando()) {
