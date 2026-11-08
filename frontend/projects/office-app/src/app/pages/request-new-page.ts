@@ -21,6 +21,8 @@ const PASSOS_TOUR: PassoDoTour[] = [
   { alvo: '[data-tour="ajuda"]', forma: 'circulo', titulo: 'tour.ajudaPasso.titulo', texto: 'tour.ajudaPasso.texto' },
 ];
 
+type EnvioDoLink = 'agora' | 'agendado' | 'semEmail' | 'pausado' | 'manual';
+
 /** Nova solicitação: cliente, contato, modelo e prazo. Ao criar, mostra o link para copiar ou mandar pelo WhatsApp. */
 @Component({
   selector: 'app-request-new-page',
@@ -42,7 +44,10 @@ const PASSOS_TOUR: PassoDoTour[] = [
         <div class="an-card stack narrow">
           <div class="done-banner" role="status">
             <app-icon name="check_circle" [size]="24" />
-            <div><strong>{{ 'solicitacaoNova.criada' | transloco }}</strong>{{ 'solicitacaoNova.criadaTexto' | transloco }}</div>
+            <div>
+              <strong>{{ 'solicitacaoNova.criada' | transloco }}</strong>
+              <span [attr.data-envio]="envio().tipo">{{ envio().texto }}</span>
+            </div>
           </div>
           <div class="stack-sm">
             <span class="an-field-label">{{ 'solicitacaoNova.linkDoCliente' | transloco }}</span>
@@ -56,7 +61,7 @@ const PASSOS_TOUR: PassoDoTour[] = [
           </div>
           <div class="actions">
             @if (linkWhatsapp(); as url) {
-              <a class="an-btn an-btn-md an-btn-primary" [href]="url" target="_blank" rel="noopener"><app-icon name="chat" />{{ 'solicitacaoNova.whatsapp' | transloco }}</a>
+              <a class="an-btn an-btn-md an-btn-primary" [href]="url" target="_blank" rel="noopener"><app-icon name="chat" />{{ (envio().porEmail ? 'solicitacaoNova.whatsappTambem' : 'solicitacaoNova.whatsapp') | transloco }}</a>
             }
             <a class="an-btn an-btn-md an-btn-secondary" [routerLink]="['/solicitacoes', resultado.solicitacao.id]">
               <app-icon name="visibility" />{{ 'solicitacaoNova.verSolicitacao' | transloco }}
@@ -280,6 +285,42 @@ export class RequestNewPage implements OnInit {
       link: resultado.link,
     });
     return `https://wa.me/${digitos}?text=${encodeURIComponent(texto)}`;
+  });
+  /**
+   * O que a plataforma vai fazer com o link, para a tela não mandar o contador enviar à mão o que já sai sozinho: o primeiro
+   * lembrete (INICIO + 0) leva o link por e-mail. Sai já, sai no próximo horário de envio ou não sai (sem e-mail, lembretes
+   * desligados ou modelo sem esse passo), e então o contador manda pelo WhatsApp ou copiando o link.
+   */
+  protected readonly envio = computed<{ tipo: EnvioDoLink; texto: string; porEmail: boolean }>(() => {
+    const resultado = this.criada();
+    const contato = this.cliente()?.contatos.find((c) => c.id === resultado?.solicitacao.contatoId);
+    const manual = (tipo: EnvioDoLink, chave: string) => ({ tipo, texto: this.transloco.translate(chave), porEmail: false });
+    if (!resultado || !contato) {
+      return manual('manual', 'solicitacaoNova.envio.manual');
+    }
+    if (!contato.email || contato.emailInvalido || contato.recusouMensagens) {
+      return manual('semEmail', 'solicitacaoNova.envio.semEmail');
+    }
+    if (resultado.solicitacao.lembretesPausados) {
+      return manual('pausado', 'solicitacaoNova.envio.pausado');
+    }
+    const primeiro = resultado.solicitacao.lembretes.find((l) => l.referencia === 'INICIO' && l.dias === 0 && l.status === 'PENDENTE');
+    if (!primeiro) {
+      return manual('manual', 'solicitacaoNova.envio.manual');
+    }
+    const quando = new Date(primeiro.programadoPara);
+    // compara com a hora de criação que o servidor gravou, não com o relógio do navegador (que pode estar errado)
+    if (quando.getTime() - new Date(resultado.solicitacao.criadoEm).getTime() <= 5 * 60_000) {
+      return { tipo: 'agora', porEmail: true, texto: this.transloco.translate('solicitacaoNova.envio.agora', { nome: contato.nome, email: contato.email }) };
+    }
+    return {
+      tipo: 'agendado',
+      porEmail: true,
+      texto: this.transloco.translate('solicitacaoNova.envio.agendado', {
+        nome: contato.nome,
+        quando: `${quando.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' })} às ${quando.getHours()}h`,
+      }),
+    };
   });
   private timer: ReturnType<typeof setTimeout> | undefined;
 

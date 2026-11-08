@@ -191,6 +191,7 @@ check('a opção de lembretes automáticos vem marcada ao criar', await reminder
 await reminderBox.uncheck();
 await admin.getByRole('button', { name: 'Criar solicitação' }).click();
 await admin.getByText('Solicitação criada.').waitFor();
+check('sem lembretes automáticos, a tela diz que o e-mail não sai sozinho e o WhatsApp não aparece como "também"', (await admin.locator('[data-envio="pausado"]').count()) === 1 && (await admin.getByRole('link', { name: 'Mandar também pelo WhatsApp' }).count()) === 0);
 await admin.getByRole('link', { name: 'Ver solicitação' }).click();
 await admin.locator('section.reminders').waitFor();
 check('desmarcar a opção cria a solicitação com os lembretes pausados', (await admin.locator('section.reminders .an-badge', { hasText: 'Pausados' }).count()) === 1);

@@ -590,7 +590,7 @@
     "status": {
       "ABERTA": "Aguardando",
       "PARCIAL": "Em andamento",
-      "COMPLETA": "Completa",
+      "COMPLETA": "Tudo enviado",
       "CONCLUIDA": "Concluída",
       "ATRASADA": "Atrasada",
       "PARADA": "Parada",
@@ -633,7 +633,14 @@
     "verSolicitacao": "Ver solicitação",
     "criarOutra": "Criar outra",
     "mensagemWhatsapp": "Olá, {{nome}}! Precisamos de alguns documentos ({{titulo}}). Envie por este link, é rápido e seguro: {{link}}",
-    "criadaTexto": "Agora é só enviar o link ao cliente.",
+    "whatsappTambem": "Mandar também pelo WhatsApp",
+    "envio": {
+      "agora": "Enviamos o link por e-mail para {{nome}} ({{email}}) agora.",
+      "agendado": "O link sai por e-mail para {{nome}} {{quando}}, no próximo horário de envio.",
+      "semEmail": "Este contato não tem e-mail que receba mensagens. Mande o link pelo WhatsApp ou copie abaixo.",
+      "pausado": "Os lembretes automáticos estão desligados, então o e-mail não sai sozinho. Mande o link você mesmo.",
+      "manual": "Este modelo não envia o link por e-mail sozinho. Mande o link você mesmo."
+    },
     "resumo": "Resumo",
     "itensDias": "{{itens}} itens · {{dias}} dias",
     "dicaLink": "O cliente abre o link no celular, sem criar conta nem baixar nada. Só quem tem o link acessa.",
@@ -898,7 +905,7 @@
     "abrir": "Abrir",
     "atrasada1": "Atrasada · {{dias}} dia",
     "atrasadaN": "Atrasada · {{dias}} dias",
-    "completaRevisar": "Completa · revisar",
+    "completaRevisar": "Tudo enviado · revisar",
     "venceHojeRotulo": "Vence hoje · {{feitos}} de {{total}}",
     "venceEm1": "Vence em {{dias}} dia · {{feitos}} de {{total}}",
     "venceEmN": "Vence em {{dias}} dias · {{feitos}} de {{total}}",

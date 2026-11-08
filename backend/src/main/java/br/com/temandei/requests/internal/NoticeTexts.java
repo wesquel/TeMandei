@@ -92,6 +92,7 @@ class NoticeTexts {
         body.append(text("notice.deadline", deadline.format(DATE))).append('\n');
         body.append(text("notice.ignore")).append("\n\n");
         body.append(office).append("\n\n");
+        body.append(text(stage == Stage.FIRST ? "reminder.auto.first" : "reminder.auto", office)).append('\n');
         body.append(text("reminder.stop")).append('\n');
         return new EmailMessage(to, subject, body.toString(), null, Map.of());
     }

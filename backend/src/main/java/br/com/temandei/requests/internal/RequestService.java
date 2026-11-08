@@ -141,7 +141,7 @@ class RequestService {
 
             UUID id = UUID.randomUUID();
             store.insertRequest(office, id, client.id(), contact.id(), template.id(), title, client.nome(),
-                    contact.nome(), deadline, json.writeValueAsString(template.sequenciaLembretes()), userId);
+                    contact.nome(), deadline, json.writeValueAsString(template.sequenciaLembretes()), userId, clock.instant());
             // Os obrigatorios sempre entram; dos opcionais, so os escolhidos (nulo = todos). O resto fica disponivel.
             Set<UUID> optionalIds = new HashSet<>();
             template.itens().stream().filter(i -> !i.obrigatorio()).forEach(i -> optionalIds.add(i.id()));

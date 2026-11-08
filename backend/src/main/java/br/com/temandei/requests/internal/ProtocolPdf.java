@@ -266,7 +266,7 @@ class ProtocolPdf {
         return switch (status) {
             case "ABERTA" -> "Aberta";
             case "PARCIAL" -> "Em andamento";
-            case "COMPLETA" -> "Completa, aguardando conferência";
+            case "COMPLETA" -> "Tudo enviado, aguardando conferência";
             case "CONCLUIDA" -> "Concluída";
             case "ENCERRADA" -> "Encerrada sem conclusão";
             default -> status;

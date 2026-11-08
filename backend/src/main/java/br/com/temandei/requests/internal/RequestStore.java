@@ -155,12 +155,15 @@ class RequestStore {
     // ------------------------------------------------------------------ solicitacao
 
     void insertRequest(UUID office, UUID id, UUID clientId, UUID contactId, UUID templateId, String title,
-                       String clientName, String contactName, LocalDate deadline, String sequenceJson, UUID createdBy) {
+                       String clientName, String contactName, LocalDate deadline, String sequenceJson, UUID createdBy,
+                       Instant createdAt) {
+        // criado_em vem do relogio da aplicacao (o mesmo que planeja os lembretes), nao do default do banco
         jdbc.sql("""
                         insert into solicitacao (id, escritorio_id, cliente_id, contato_id, modelo_id, titulo, cliente_nome,
-                                                 contato_nome, prazo, sequencia_lembretes, criado_por)
+                                                 contato_nome, prazo, sequencia_lembretes, criado_por, criado_em)
                         values (:id, :e, :cliente, :contato, :modelo, :titulo, :cnome, :ctnome, :prazo,
-                                cast(:seq as jsonb), :por)""")
+                                cast(:seq as jsonb), :por, :criadoEm)""")
+                .param("criadoEm", OffsetDateTime.ofInstant(createdAt, ZoneOffset.UTC))
                 .param("id", id).param("e", office).param("cliente", clientId).param("contato", contactId, Types.OTHER)
                 .param("modelo", templateId, Types.OTHER).param("titulo", title).param("cnome", clientName)
                 .param("ctnome", contactName).param("prazo", deadline).param("seq", sequenceJson)

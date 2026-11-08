@@ -94,7 +94,9 @@ Conferência rápida: `http://localhost:8080/actuator/health` deve responder `{"
 4. **Solicitações → Nova solicitação**: escolha o cliente e o modelo "IRPF 2027". A tela lista os itens do modelo: os
    obrigatórios sempre vão; marque quais **opcionais** o cliente recebe agora (os que ficarem de fora continuam na solicitação,
    para você pedir depois). Crie. A tela mostra o **link do
-   cliente** (só aparece agora) com **Copiar link** e **Enviar pelo WhatsApp** (abre o WhatsApp com a mensagem pronta).
+   cliente** (só aparece agora) com **Copiar link** e **Mandar também pelo WhatsApp** (abre o WhatsApp com a mensagem pronta). A tela
+   diz o que a plataforma já faz: o primeiro e-mail com o link sai sozinho (agora, ou no próximo dia útil às 9h) quando o contato
+   tem e-mail e os lembretes estão ligados; senão ela pede para você enviar o link.
 5. Abra o link (`http://localhost:4201/r/...`) numa **janela anônima** ou no celular da mesma rede (troque `localhost`
    pelo IP do computador): não pede login. A página é uma **fita de etapas em tela cheia**, sem rolagem: cada etapa
    desliza para o lado quando a anterior termina (e volta para o outro lado). O topo tem três blocos, **Boas-vindas ·

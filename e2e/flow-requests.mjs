@@ -115,7 +115,9 @@ await admin.getByRole('button', { name: 'Criar solicitação' }).click();
 await admin.getByText('Solicitação criada.').waitFor();
 const link = (await admin.locator('.copy-box code').innerText()).trim();
 check('o link do cliente aponta para a página do cliente final', new RegExp(`^${CLIENT_BASE}/r/[\\w-]{40,}$`).test(link), link.slice(0, 60));
-const whatsapp = await admin.getByRole('link', { name: 'Enviar pelo WhatsApp' }).getAttribute('href');
+const envioTipo = await admin.locator('[data-envio]').getAttribute('data-envio');
+check('a tela diz que o link já sai por e-mail (agora ou no próximo horário de envio) e o WhatsApp vira "também"', ['agora', 'agendado'].includes(envioTipo) && (await admin.getByRole('link', { name: 'Mandar também pelo WhatsApp' }).count()) === 1, envioTipo);
+const whatsapp = await admin.getByRole('link', { name: /WhatsApp/ }).getAttribute('href');
 check('o botão de WhatsApp leva o link ao telefone do contato', whatsapp?.startsWith('https://wa.me/5511912345678?text=') && whatsapp.includes(encodeURIComponent(link)), whatsapp?.slice(0, 50));
 await shot(admin, '21-solicitacao-criada');
 
@@ -291,7 +293,7 @@ check('o botão voltar do celular volta para o resumo', true);
 // ------------------------------------------------------------------ escritório acompanha
 await admin.getByRole('link', { name: 'Ver solicitação' }).click();
 await admin.getByRole('heading', { level: 1 }).waitFor();
-await admin.locator('.an-badge', { hasText: 'Completa' }).first().waitFor();
+await admin.locator('.an-badge', { hasText: 'Tudo enviado' }).first().waitFor();
 check('o escritório vê a solicitação completa', true);
 const detail = await admin.locator('.page').innerText();
 check('o histórico não ocupa a tela: só abre pelo botão "Histórico"', (await admin.locator('.timeline').count()) === 0 && !detail.includes('Solicitação criada'));
@@ -418,7 +420,7 @@ await phone.getByRole('heading', { name: 'Este link não funciona' }).waitFor();
 check('revogar bloqueia o acesso', true);
 await shot(phone, '25-link-invalido');
 await admin.getByRole('link', { name: 'Solicitações', exact: true }).first().click();
-await admin.locator('table tbody tr', { hasText: 'Padaria Pão Nosso' }).locator('.an-badge', { hasText: 'Completa' }).waitFor();
+await admin.locator('table tbody tr', { hasText: 'Padaria Pão Nosso' }).locator('.an-badge', { hasText: 'Tudo enviado' }).waitFor();
 check('a lista mostra a solicitação como completa', true);
 
 // ------------------------------------------------------------------ segundo pedido: valor, data e "sim" com arquivo
@@ -523,7 +525,7 @@ await waitKind('resumo');
 await shot(phone, '26-cliente-segundo-pedido');
 
 await admin.getByRole('link', { name: 'Ver solicitação' }).click();
-await admin.locator('.an-badge', { hasText: 'Completa' }).first().waitFor();
+await admin.locator('.an-badge', { hasText: 'Tudo enviado' }).first().waitFor();
 const detail2 = await admin.locator('.page').innerText();
 check('o detalhe mostra valor, data, sim/não e o motivo', detail2.includes('R$') && detail2.includes('15/01/2020') && detail2.includes('Sim') && detail2.includes('Não tenho observações'));
 
@@ -554,8 +556,8 @@ await waitKind('resumo');
 await on.getByText('Tudo o que é obrigatório foi enviado!').waitFor();
 check('corrigido, a barra volta ao normal e o aviso de correção some', (await on.locator('.progress-alert').count()) === 0 && (await on.locator('.an-progress-danger').count()) === 0);
 await admin.reload();
-await admin.locator('.an-badge', { hasText: 'Completa' }).first().waitFor();
-check('o pedido volta a "Completa" no painel depois da correção', true);
+await admin.locator('.an-badge', { hasText: 'Tudo enviado' }).first().waitFor();
+check('o pedido volta a "Tudo enviado" no painel depois da correção', true);
 
 // ------------------------------------------------------------------ aceitar tudo e concluir
 check('não dá para concluir antes de revisar', await admin.getByRole('button', { name: 'Concluir solicitação' }).isDisabled());
@@ -675,7 +677,7 @@ await admin.evaluate(async ({ requestId, token }) => {
   await fetch(`/api/public/r/${token}/itens/${regime}/resposta`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ texto: 'Comunhão parcial' }) });
 }, { requestId: requestId3, token: link3.split('/').pop() });
 await admin.reload();
-await admin.locator('header .an-badge', { hasText: 'Completa' }).waitFor();
+await admin.locator('header .an-badge', { hasText: 'Tudo enviado' }).waitFor();
 const planRow = admin.locator('.req-item', { hasText: 'Plano de saúde do ano' });
 await planRow.getByRole('button', { name: 'Tornar obrigatório' }).click();
 await admin.getByRole('dialog').waitFor();

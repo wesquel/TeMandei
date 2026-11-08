@@ -160,7 +160,7 @@ Tabelas da seção 10.2 do documento, com acréscimos marcados por (+).
 
 Convenções: datas em UTC, fuso IANA por escritório e contato; dinheiro em centavos + código ISO 4217; preço por mercado em tabela; nenhum texto de interface no código.
 
-Status: **item** Pendente → Enviado → Aceito | Correção pedida | Não se aplica. **Solicitação** Aberta → Parcial → Completa → Concluída, mais Atrasada (derivado do prazo).
+Status: **item** Pendente → Enviado → Aceito | Correção pedida | Não se aplica. **Solicitação** Aberta → Parcial → Completa ("Tudo enviado" na tela) → Concluída, mais Atrasada (derivado do prazo).
 
 ---
 

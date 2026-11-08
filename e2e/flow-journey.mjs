@@ -1,6 +1,6 @@
 /*
  * A jornada principal do produto, do começo ao fim, com celulares emulados de verdade (agente de usuário, toque, densidade de tela):
- *   o escritório cria a solicitação -> o cliente abre o link no celular -> envia o arquivo e responde -> o escritório vê "Completa"
+ *   o escritório cria a solicitação -> o cliente abre o link no celular -> envia o arquivo e responde -> o escritório vê "Tudo enviado"
  *   -> baixa o ZIP e o protocolo.
  * Roda duas vezes o lado do cliente: num iPhone 13 (WebKit-like viewport, toque) e num Pixel 7 (Android).
  * Os fluxos maiores (flow-requests, flow-lifecycle) cobrem os detalhes; este é o que tem que passar sempre, curto e legível.
@@ -166,7 +166,7 @@ for (const [deviceName, index] of phones) {
 // ------------------------------------------------------------------ 3. o escritório vê completo e exporta
 for (const r of requests) {
   await admin.goto(r.detailUrl);
-  await admin.locator('.an-badge', { hasText: 'Completa' }).first().waitFor();
+  await admin.locator('.an-badge', { hasText: 'Tudo enviado' }).first().waitFor();
   const text = await admin.locator('.page').innerText();
   check(`[${r.name}] o escritório vê a solicitação completa, com a resposta e o arquivo`, text.includes('Simples Nacional') && text.includes('extrato-'));
 
