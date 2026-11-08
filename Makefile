@@ -1,4 +1,4 @@
-.PHONY: prod-secrets prod-check nginx-check asaas-smoke asaas-webhook help load load-reminders onboarding-preview backup backup-agendar backup-desagendar backup-teste restore-check restore-office-teste up down logs reset-db backend fronts fronts-stop fronts-status front build test front-install front-build front-test front-client landing leads check e2e measure demo secrets scan hooks
+.PHONY: prod-secrets prod-check nginx-check asaas-smoke asaas-webhook help load load-reminders onboarding-preview lembrete-agora backend-dia-util backup backup-agendar backup-desagendar backup-teste restore-check restore-office-teste up down logs reset-db backend fronts fronts-stop fronts-status front build test front-install front-build front-test front-client landing leads check e2e measure demo secrets scan hooks
 
 help:
 	@echo "make up        sobe Postgres, Mailpit e o gateway Nginx (requer Docker em execucao)"
@@ -27,6 +27,8 @@ help:
 	@echo "make load      carga com k6: clientes enviando arquivos ao mesmo tempo (backend com TEMANDEI_RATE_LIMIT_ENABLED=false; veja load/README.md)"
 	@echo "make load-reminders  carga do job de lembretes (380 lembretes vencendo juntos)"
 	@echo "make onboarding-preview EMAIL=x DIA=7   ve o e-mail de onboarding do dia 0, 1, 3, 7 ou 12 no Mailpit"
+	@echo "make lembrete-agora SOLICITACAO=\"Padaria\"   antecipa o proximo lembrete automatico da solicitacao e ele chega no Mailpit (em fim de semana, suba antes com make backend-dia-util e acrescente FORCAR=1)"
+	@echo "make backend-dia-util   sobe o backend com o relogio adiantado para o proximo dia util as 10h (so dev): o e-mail do link e os lembretes saem mesmo no fim de semana"
 	@echo "make backup    copia o banco e os arquivos para backups/<data-hora>"
 	@echo "make backup-agendar   agenda o backup diario (02:00, com rotacao 7 diarios + 4 semanais); HORA=03:30 muda a hora, COPIA=D:/pasta tambem copia para fora da maquina"
 	@echo "make backup-desagendar   tira o agendamento do backup diario"
@@ -90,6 +92,13 @@ load-reminders:
 
 onboarding-preview:
 	node tools/onboarding-preview.mjs $(EMAIL) $(DIA)
+
+backend-dia-util:
+	node tools/free-port.mjs 8080
+	TEMANDEI_DEV_CLOCK_OFFSET=$$(node tools/relogio-dia-util.mjs) mvn -f backend/pom.xml spring-boot:run -Dspring-boot.run.profiles=local
+
+lembrete-agora:
+	node tools/lembrete-agora.mjs "$(SOLICITACAO)" $(if $(FORCAR),--mesmo-assim)
 
 backup:
 	node tools/db-backup.mjs backup
