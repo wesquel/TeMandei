@@ -1,0 +1,22 @@
+{
+  "_comentario": "Cores reais do design system (frontend/shared/design/anil/tokens.css, tema claro).",
+  "fundo": "#F4F5FA",
+  "cartao": "#FFFFFF",
+  "cartao2": "#EEF0F7",
+  "fundoMarca": "#E8EAFB",
+  "borda": "#E1E4EE",
+  "texto": "#1F2133",
+  "textoSuave": "#565A74",
+  "primaria": "#0013B7",
+  "primariaHover": "#1B2585",
+  "destaque": "#E6E8FB",
+  "brilho3": "#E6E8FB",
+  "sucesso": "#0B7A48",
+  "alerta": "#9A5B00",
+  "perigo": "#C42B3A",
+  "info": "#0A63B8",
+  "fonte": "Roboto, system-ui, 'Segoe UI', sans-serif",
+  "fonteMono": "'Roboto Mono', ui-monospace, monospace",
+  "marca": "TeMandei",
+  "logoSvg": "../frontend/projects/office-app/public/icon.svg"
+}

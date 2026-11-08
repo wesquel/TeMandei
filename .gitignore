@@ -42,3 +42,10 @@ landing/dist/
 
 # Servidores de desenvolvimento em segundo plano (make fronts)
 .run/
+
+e2e/video-arquivos/
+video-tutorial/
+e2e/video-estilo/.cache/
+e2e/video-estilo/demo-saida/
+# narração gerada por IA do vídeo de tutorial (18 MB): fica só na máquina, não no histórico do git
+e2e/video-estilo/audio-humanizado.wav
