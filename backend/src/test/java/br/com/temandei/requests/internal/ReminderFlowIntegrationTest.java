@@ -233,6 +233,8 @@ class ReminderFlowIntegrationTest extends PostgresTestBase {
         assertThat(first.subject()).contains("documentos para enviar até 26/10/2026");
         assertThat(first.textBody()).contains("Regime", "Faturamento").contains(s.link()).contains("Prazo: 26/10/2026.");
         assertThat(first.textBody()).as("o primeiro aviso diz que e automatico").contains("mensagem automática do escritório " + s.office().officeName());
+        assertThat(first.htmlBody()).as("o mesmo aviso tambem vai em HTML, com o botao para o mesmo link")
+                .contains(s.office().officeName(), ">Enviar meus documentos</a>", "href=\"" + s.link() + "\"");
         assertThat(first.fromName()).as("nome do remetente = o escritorio").isEqualTo(s.office().officeName());
         assertThat(first.replyTo()).as("respostas vao para quem criou").isEqualTo(s.office().email());
         assertThat(first.headers().get("List-Unsubscribe")).as("cancelar inscricao escreve para o escritorio")

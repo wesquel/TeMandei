@@ -6,7 +6,9 @@ import br.com.temandei.notifications.EmailSender;
 
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.InternetAddress;
+import jakarta.mail.internet.MimeBodyPart;
 import jakarta.mail.internet.MimeMessage;
+import jakarta.mail.internet.MimeMultipart;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.MailSendException;
@@ -39,7 +41,7 @@ class SmtpEmailSender implements EmailSender {
     public String send(EmailMessage message) {
         try {
             MimeMessage mime = mailSender.createMimeMessage();
-            MimeMessageHelper helper = new MimeMessageHelper(mime, message.htmlBody() != null, "UTF-8");
+            MimeMessageHelper helper = new MimeMessageHelper(mime, "UTF-8");
             InternetAddress sender = parseFrom(from);
             if (message.fromName() != null && !message.fromName().isBlank()) {
                 sender = new InternetAddress(sender.getAddress(), cleanName(message.fromName()), "UTF-8");
@@ -52,7 +54,16 @@ class SmtpEmailSender implements EmailSender {
                 helper.setReplyTo(message.replyTo());
             }
             if (message.htmlBody() != null) {
-                helper.setText(message.textBody(), message.htmlBody());
+                // multipart/alternative direto (sem os embrulhos mixed/related do Spring, que so servem para anexos e imagens): o texto
+                // primeiro e o HTML por ultimo, que e a parte que os programas de e-mail preferem mostrar
+                MimeMultipart alternative = new MimeMultipart("alternative");
+                MimeBodyPart plain = new MimeBodyPart();
+                plain.setText(message.textBody(), "UTF-8");
+                MimeBodyPart html = new MimeBodyPart();
+                html.setContent(message.htmlBody(), "text/html; charset=UTF-8");
+                alternative.addBodyPart(plain);
+                alternative.addBodyPart(html);
+                mime.setContent(alternative);
             } else {
                 helper.setText(message.textBody(), false);
             }
