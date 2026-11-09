@@ -7,8 +7,6 @@ import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.List;
@@ -41,9 +39,6 @@ class InviteService {
 
     private static final Logger LOG = LoggerFactory.getLogger(InviteService.class);
     private static final Duration VALIDITY = Duration.ofDays(7);
-    private static final Locale PT_BR = Locale.forLanguageTag("pt-BR");
-    private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy")
-            .withZone(ZoneId.of("America/Sao_Paulo"));
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private final InviteStore invites;
@@ -174,11 +169,7 @@ class InviteService {
     private boolean sendEmail(AuthenticatedUser admin, String to, Papel papel, String officeName, Instant expiresAt,
                               String link) {
         try {
-            String role = messages.getMessage("email.papel." + papel.name(), null, PT_BR);
-            String subject = messages.getMessage("email.convite.assunto", new Object[] {admin.nome()}, PT_BR);
-            String body = messages.getMessage("email.convite.corpo",
-                    new Object[] {admin.nome(), role, officeName, DATE.format(expiresAt), link}, PT_BR);
-            emailSender.send(new EmailSender.EmailMessage(to, subject, body, null, null));
+            emailSender.send(InviteMail.message(messages, to, admin.nome(), papel, officeName, expiresAt, link));
             return true;
         } catch (MailException e) {
             // O convite existe e o link volta na resposta; o administrador pode reenviar.

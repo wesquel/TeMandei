@@ -104,6 +104,7 @@ class AccountIntegrationTest extends PostgresTestBase {
         assertThat(mailsTo(stranger, "")).isEmpty();
         EmailMessage mail = mailsTo(office.email(), "Redefinir a sua senha").getFirst();
         assertThat(mail.textBody()).contains("60 minutos").contains("só pode ser usado uma vez").contains("/redefinir-senha/");
+        assertThat(mail.htmlBody()).as("o mesmo e-mail em HTML, com o botao").contains(">Escolher uma senha nova</a>", "/redefinir-senha/", "60 minutos");
         assertThat(anonymous().post("/api/auth/senha/esqueci", Map.of("email", "isto-nao-e-email")).status()).isEqualTo(400);
     }
 
@@ -132,6 +133,7 @@ class AccountIntegrationTest extends PostgresTestBase {
         assertThat(anonymous().get("/api/auth/senha/redefinir/" + token).status()).isEqualTo(404);
         EmailMessage warning = mailsTo(office.email(), "foi alterada").getLast();
         assertThat(warning.textBody()).contains("todos os outros aparelhos foram desconectados").contains("/esqueci-senha");
+        assertThat(warning.htmlBody()).contains(">Redefinir a senha</a>", "/esqueci-senha");
     }
 
     @Test
@@ -236,6 +238,7 @@ class AccountIntegrationTest extends PostgresTestBase {
         List<EmailMessage> sent = mailsTo(office.email(), "Confirme o seu e-mail");
         assertThat(sent).hasSize(1);
         assertThat(sent.getFirst().textBody()).contains("3 dias").contains("/verificar-email/");
+        assertThat(sent.getFirst().htmlBody()).contains(">Confirmar meu e-mail</a>", "/verificar-email/");
 
         // reenviar logo depois do cadastro: limitado a um por minuto
         ApiClient.Response tooSoon = office.api().post("/api/auth/email/reenviar", null);
@@ -371,8 +374,10 @@ class AccountIntegrationTest extends PostgresTestBase {
         assertThat(office.api().get("/api/conta/perfil").text("email")).as("nada muda antes do link").isEqualTo(office.email());
         EmailMessage toNew = mailsTo(fresh, "novo e-mail").getFirst();
         assertThat(toNew.textBody()).contains("/confirmar-novo-email/").contains("3 dias");
+        assertThat(toNew.htmlBody()).contains(">Confirmar o novo e-mail</a>", "/confirmar-novo-email/");
         EmailMessage notice = mailsTo(office.email(), "trocar o e-mail").getFirst();
         assertThat(notice.textBody()).contains("n***@teste.com").doesNotContain(fresh);
+        assertThat(notice.htmlBody()).contains("n***@teste.com", ">Redefinir a senha</a>").doesNotContain(fresh);
         assertThat(office.api().post("/api/conta/email", Map.of("novoEmail", "outro-" + UUID.randomUUID() + "@teste.com", "senha", TestOffices.PASSWORD))
                 .status()).as("um pedido por minuto").isEqualTo(429);
 

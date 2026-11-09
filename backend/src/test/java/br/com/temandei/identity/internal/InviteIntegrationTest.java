@@ -81,6 +81,8 @@ class InviteIntegrationTest extends PostgresTestBase {
         assertThat(email).isNotNull();
         assertThat(email.subject()).contains("convidou você para o TeMandei");
         assertThat(email.textBody()).contains(created.text("link")).contains("colaborador").contains("Escritório Convites");
+        assertThat(email.htmlBody()).as("o convite tambem vai em HTML, com o botao para o mesmo link")
+                .contains("href=\"" + created.text("link") + "\"", ">Criar a minha senha</a>", ">colaborador</td>", ">Escritório Convites</td>");
 
         String token = tokenOf(created);
         String stored = systemQuery("select token_hash from convite where email = ?", guestEmail);
