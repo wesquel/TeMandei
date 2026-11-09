@@ -40,6 +40,8 @@ ficam num volume local e que S3, mais de uma instância e banco gerenciado são 
   autodiscover dela dentro da zona do Route 53 (`infra/mail.tf`). O SPF da raiz fica **só com a Umbler**; o SES usa um domínio de
   retorno próprio (`envio.temandei.com.br`) com o SPF dele, e o DMARC aceita o subdomínio (alinhamento relaxado), então não é preciso
   juntar os dois num registro. Só pode existir um SPF por nome.
+- **Atualização (2026-11-09): resolvido.** A caixa `contato@temandei.com.br` na Umbler recebe e envia corretamente (confirmado pelo responsável). O DNS público
+  confere com `infra/mail.tf`: MX nos quatro servidores da Umbler, SPF `include:spf.umbler.com`, DMARC `p=none` e o MX de `envio.` apontando para o SES.
 - O DMARC começa em `p=none`, com relatórios para `dmarc@temandei.com.br`. A caixa grátis da Umbler é excluída após 30 dias sem
   atividade: entrar no webmail pelo menos uma vez por mês, ou os relatórios passam a voltar sem aviso.
 - Pelo Route 53 passam também os 3 CNAMEs do DKIM do SES (um por identidade), então a verificação do domínio no SES só fecha depois que a
