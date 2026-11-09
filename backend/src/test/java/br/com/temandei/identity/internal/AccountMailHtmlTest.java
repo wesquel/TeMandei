@@ -32,7 +32,7 @@ class AccountMailHtmlTest {
         sent.add(message);
         return "id";
     };
-    private final PublicUrls urls = new PublicUrls("https://temandei.com.br", "https://temandei.com.br");
+    private final PublicUrls urls = new PublicUrls("https://temandei.com.br", "https://temandei.com.br", "contato@temandei.com.br");
     private final AccountMailer mailer = new AccountMailer(capture, messages, urls, Runnable::run);
 
     private static ResourceBundleMessageSource messages() {
@@ -51,7 +51,7 @@ class AccountMailHtmlTest {
         mailer.sendEmailChanged("ana@ana.com.br", "Ana", "novo@ana.com.br");
         List<EmailMessage> all = new ArrayList<>(sent);
         all.add(InviteMail.message(messages, "joao@ana.com.br", "Ana Souza", Papel.COLAB, "Ana Contabilidade", EXPIRES,
-                "https://temandei.com.br/convite/" + TOKEN));
+                "https://temandei.com.br/convite/" + TOKEN, "contato@temandei.com.br"));
         return all;
     }
 
@@ -64,7 +64,8 @@ class AccountMailHtmlTest {
             assertThat(m.htmlBody()).as("html de %s", m.subject()).isNotBlank().doesNotContain("<img", "<script", "<iframe");
             assertThat(m.htmlBody().getBytes(StandardCharsets.UTF_8).length).as("tamanho de %s", m.subject()).isLessThan(30_000);
             assertThat(m.htmlBody()).contains("<title>" + m.subject());
-            assertThat(m.htmlBody()).as("rodape de %s", m.subject()).containsAnyOf("Não responda a este e-mail", "alguém convidou este endereço");
+            assertThat(m.htmlBody()).as("rodape de %s: o contato humano, clicavel", m.subject())
+                    .contains("Dúvidas? Escreva para", "href=\"mailto:contato@temandei.com.br\"").doesNotContain("Não responda");
         }
     }
 
@@ -105,7 +106,7 @@ class AccountMailHtmlTest {
     @Test
     void nomeComCaracteresEspeciaisNaoQuebraOHtml() {
         EmailMessage invite = InviteMail.message(messages, "x@y.com", "Ana <b>&</b>", Papel.ADMIN, "Escritório \"X\" <i>", EXPIRES,
-                "https://temandei.com.br/convite/" + TOKEN);
+                "https://temandei.com.br/convite/" + TOKEN, "contato@temandei.com.br");
         assertThat(invite.htmlBody()).doesNotContain("<b>&</b>", "<i>").contains("Ana &lt;b&gt;&amp;&lt;/b&gt;");
     }
 
@@ -121,9 +122,9 @@ class AccountMailHtmlTest {
         mailSender.getJavaMailProperties().put("mail.host", "temandei.local");
         mailSender.getJavaMailProperties().put("mail.smtp.localhost", "temandei.local");
         var constructor = Class.forName("br.com.temandei.notifications.internal.SmtpEmailSender")
-                .getDeclaredConstructor(org.springframework.mail.javamail.JavaMailSender.class, String.class, String.class);
+                .getDeclaredConstructor(org.springframework.mail.javamail.JavaMailSender.class, String.class, String.class, String.class);
         constructor.setAccessible(true);
-        EmailSender real = (EmailSender) constructor.newInstance(mailSender, "TeMandei <nao-responda@temandei.local>", "");
+        EmailSender real = (EmailSender) constructor.newInstance(mailSender, "TeMandei <nao-responda@temandei.local>", "", "contato@temandei.local");
         for (EmailMessage m : all()) {
             real.send(m);
         }

@@ -194,7 +194,7 @@ class UsageService implements PlanGuard, InvitePolicy {
                 String name = messages.getMessage("billing.recurso." + resource, null, PT_BR);
                 for (OfficeUsers.UserContact admin : admins) {
                     emailSender.send(BillingMail.usage(messages, admin.email(), admin.nome(), resource, name, level, planName,
-                            urls.officeUrl().replaceAll("/$", "") + "/assinatura"));
+                            urls.officeUrl().replaceAll("/$", "") + "/assinatura", urls.contactEmail()));
                 }
             }
         } catch (RuntimeException e) {

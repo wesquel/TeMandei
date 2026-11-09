@@ -26,7 +26,8 @@ final class BillingMail {
      * Mudanca na assinatura: {@code key} e {@code billing.atraso}, {@code billing.trialfim}, {@code billing.estorno},
      * {@code billing.retorno} ou {@code billing.cancelada}.
      */
-    static EmailMessage subscription(MessageSource messages, String to, String key, String adminName, String officeName, String link) {
+    static EmailMessage subscription(MessageSource messages, String to, String key, String adminName, String officeName, String link,
+                                     String contactEmail) {
         String subject = messages.getMessage(key + ".assunto", null, PT_BR);
         String body = messages.getMessage(key + ".corpo", new Object[] {adminName, officeName, link}, PT_BR);
         List<EmailHtml.Fact> facts = new ArrayList<>();
@@ -40,7 +41,7 @@ final class BillingMail {
         if (key.equals("billing.cancelada")) {
             facts.add(new EmailHtml.Fact(text(messages, "email.fact.exportPeriod"), text(messages, "billing.cancelada.prazo")));
         }
-        return build(messages, to, subject, body, adminName, facts, key, null, link);
+        return build(messages, to, subject, body, adminName, facts, key, null, link, contactEmail);
     }
 
     /**
@@ -48,7 +49,7 @@ final class BillingMail {
      * {@code USUARIOS}, {@code ARMAZENAMENTO}): o armazenamento tem texto proprio, porque nao barra o cliente final.
      */
     static EmailMessage usage(MessageSource messages, String to, String adminName, String resource, String resourceName, int level,
-                              String planName, String link) {
+                              String planName, String link, String contactEmail) {
         String subject = messages.getMessage("billing.uso.assunto", new Object[] {level, resourceName}, PT_BR);
         String bodyKey = optional(messages, "billing.uso.corpo." + resource) != null ? "billing.uso.corpo." + resource : "billing.uso.corpo";
         String body = messages.getMessage(bodyKey, new Object[] {adminName, resourceName, level, planName, link}, PT_BR);
@@ -56,13 +57,13 @@ final class BillingMail {
                 new EmailHtml.Fact(text(messages, "email.fact.resource"), resourceName),
                 new EmailHtml.Fact(text(messages, "email.fact.usage"), messages.getMessage("billing.uso.fato", new Object[] {level}, PT_BR)),
                 new EmailHtml.Fact(text(messages, "email.fact.plan"), planName));
-        return build(messages, to, subject, body, adminName, facts, "billing.uso", resource, link);
+        return build(messages, to, subject, body, adminName, facts, "billing.uso", resource, link, contactEmail);
     }
 
     /** {@code variant}: sufixo opcional dos textos (ex.: {@code ARMAZENAMENTO} usa {@code billing.uso.resumo.ARMAZENAMENTO} se existir). */
     private static EmailMessage build(MessageSource messages, String to, String subject, String body, String adminName,
-                                      List<EmailHtml.Fact> facts, String key, String variant, String link) {
-        EmailHtml.Builder html = EmailHtml.paraEscritorio(text(messages, "email.via.escritorio"))
+                                      List<EmailHtml.Fact> facts, String key, String variant, String link, String contactEmail) {
+        EmailHtml.Builder html = EmailHtml.paraEscritorio(messages.getMessage("email.via.escritorio", new Object[] {contactEmail}, PT_BR))
                 .preheader(subject)
                 .greeting(messages.getMessage("notice.greeting", new Object[] {adminName}, PT_BR))
                 .headline(subject)

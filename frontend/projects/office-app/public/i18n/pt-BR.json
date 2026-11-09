@@ -24,6 +24,9 @@
     "sairSemSalvar": "Você tem alterações que ainda não foram salvas. Sair mesmo assim?",
     "saibaMais": "Saiba mais"
   },
+  "contato": {
+    "assunto": "Ajuda com o TeMandei"
+  },
   "nav": {
     "principal": "Navegação principal",
     "inicio": "Início",
@@ -36,6 +39,7 @@
     "configuracoes": "Configurações",
     "assinatura": "Assinatura",
     "legal": "Termos e privacidade",
+    "contato": "Fale com a gente",
     "grupoEscritorio": "Escritório",
     "grupoMinhaConta": "Minha conta",
     "minhaConta": "Minha conta",
@@ -1029,6 +1033,7 @@
     "uso": "Uso do plano",
     "usoMes": "Clientes ativos em {{ mes }}",
     "usoDica": "Cliente ativo é o que teve solicitação no mês. Passando de 100% você ainda tem uma folga de 10%; depois dela, só não dá para incluir clientes novos no mês (quem já contou continua liberado). No armazenamento, seus clientes continuam enviando mesmo acima do limite; passando de 150%, só não dá para criar solicitações novas até liberar espaço (diminua os dias de retenção em Configurações) ou trocar de plano.",
+    "duvidas": "Dúvidas sobre planos ou cobrança? Escreva para",
     "recurso": {
       "clientes": "Clientes ativos no mês",
       "usuarios": "Usuários (com convites pendentes)",
@@ -1216,7 +1221,7 @@
         },
         "s9": {
           "titulo": "9. Mudanças e contato",
-          "texto": "Podemos atualizar estes termos; avisaremos por e-mail antes de mudanças relevantes. Dúvidas: [e-mail de contato]. Foro: [comarca a definir]."
+          "texto": "Podemos atualizar estes termos; avisaremos por e-mail antes de mudanças relevantes. Dúvidas: contato@temandei.com.br. Foro: [comarca a definir]."
         }
       }
     },
@@ -1254,7 +1259,7 @@
         },
         "s8": {
           "titulo": "8. Contato",
-          "texto": "Encarregado pelo tratamento de dados: [nome e e-mail a definir]."
+          "texto": "Encarregado pelo tratamento de dados: [nome a definir]. Contato: contato@temandei.com.br."
         }
       }
     },
@@ -1792,6 +1797,7 @@
   "minhaConta": {
     "titulo": "Minha conta",
     "subtitulo": "O que é seu: perfil, senha, verificação em duas etapas, aparelhos e avisos por e-mail.",
+    "ajuda": "Precisa de ajuda? Escreva para",
     "perfil": {
       "titulo": "Perfil",
       "dica": "Como você aparece para a equipe e para onde vão os avisos.",

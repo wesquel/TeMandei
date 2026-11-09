@@ -65,6 +65,15 @@ class EmailHtmlTest {
     }
 
     @Test
+    void enderecoDeEmailNoRodapeViraLinkMailtoSemOPontoFinal() {
+        String html = EmailHtml.paraEscritorio("Dúvidas? Escreva para contato@temandei.com.br.").greeting("Olá!").paragraph("texto").build("a");
+        assertThat(html).contains("href=\"mailto:contato@temandei.com.br\"", ">contato@temandei.com.br</a>.");
+        // texto com "@" que nao e endereco (nome mascarado) nao vira link
+        String masked = EmailHtml.paraEscritorio("via").paragraph("O e-mail agora é n***@ana.com.br, e todos...").build("a");
+        assertThat(masked).doesNotContain("mailto:n");
+    }
+
+    @Test
     void soOPrimeiroEnderecoViraBotao() {
         String texto = "Olá, Ana!\n\nComece:\n" + LINK + "\n\nPara parar, desligue em Minha conta:\nhttps://temandei.com.br/configuracoes\n";
         String html = EmailHtml.fromText("a", texto, "Começar agora", "Copie:", "via");

@@ -6,6 +6,7 @@ import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { ApiError } from '../core/api-error';
 import { Assinatura, BillingApi, Medidor, Plano } from '../core/api';
 import { AuthService } from '../core/auth.service';
+import { CONTATO_EMAIL, contatoLink } from '../core/contato';
 import { Dialog } from '../shared/dialog';
 import { PassoDoTour } from '../shared/tour';
 import { TourAjuda } from '../shared/tour-ajuda';
@@ -237,6 +238,7 @@ type Recurso = 'clientes' | 'usuarios' | 'armazenamento';
           @if (!admin()) {
             <p class="text-sm text-muted">{{ 'assinatura.soAdmin' | transloco }}</p>
           }
+          <p class="text-sm text-muted" data-contato>{{ 'assinatura.duvidas' | transloco }} <a [href]="contatoHref()">{{ contatoEmail }}</a>.</p>
         </div>
 
         @if (pendente(); as alvo) {
@@ -285,6 +287,11 @@ export class SubscriptionPage implements OnInit {
   private readonly api = inject(BillingApi);
   private readonly auth = inject(AuthService);
   private readonly i18n = inject(TranslocoService);
+  protected readonly contatoEmail = CONTATO_EMAIL;
+
+  protected contatoHref(): string {
+    return contatoLink(this.i18n.translate('contato.assunto'));
+  }
 
   protected readonly recursos: Recurso[] = ['clientes', 'usuarios', 'armazenamento'];
   protected readonly a = signal<Assinatura | null>(null);

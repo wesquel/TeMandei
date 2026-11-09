@@ -47,6 +47,8 @@ temandei:
     # Enderecos usados nos links enviados por e-mail e entregues aos clientes finais.
     office-url: http://localhost:4200
     client-url: http://localhost:4201
+    # Caixa de contato humana: Reply-To padrao dos e-mails da plataforma e "Duvidas? Escreva para" no rodape. Local: cai no Mailpit.
+    contact-email: contato@temandei.local
   mail:
     from: "TeMandei <nao-responda@temandei.local>"
     # redirect-to: quando preenchido, todo e-mail vai para este endereco (trava para testar com SMTP real)

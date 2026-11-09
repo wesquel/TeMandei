@@ -49,6 +49,8 @@ temandei:
     # Uma origem so (a landing, o painel, a pagina do cliente em /r/ e a API): TEMANDEI_PUBLIC_URL, por exemplo https://temandei.com.br
     office-url: ${TEMANDEI_PUBLIC_URL}
     client-url: ${TEMANDEI_PUBLIC_URL}
+    # Caixa humana (Umbler): Reply-To dos e-mails da plataforma e rodape "Duvidas? Escreva para". Opcional: o padrao e o abaixo.
+    contact-email: ${TEMANDEI_CONTACT_EMAIL:contato@temandei.com.br}
   mail:
     from: ${TEMANDEI_MAIL_FROM}
     # redirect-to NAO existe em producao: o e-mail vai para quem tem de ir.

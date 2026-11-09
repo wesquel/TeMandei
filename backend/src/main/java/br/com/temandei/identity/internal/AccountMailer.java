@@ -82,7 +82,8 @@ class AccountMailer {
         String subject = messages.getMessage(subjectKey, subjectArgs, PT_BR);
         String body = messages.getMessage(bodyKey, bodyArgs, PT_BR);
         String html = EmailHtml.fromText(subject, body, messages.getMessage(ctaKey, null, PT_BR),
-                messages.getMessage("email.cta.fallback", null, PT_BR), messages.getMessage("email.via.conta", null, PT_BR));
+                messages.getMessage("email.cta.fallback", null, PT_BR),
+                messages.getMessage("email.via.conta", new Object[] {urls.contactEmail()}, PT_BR));
         executor.execute(() -> {
             try {
                 sender.send(new EmailSender.EmailMessage(to, subject, body, html, null));

@@ -85,7 +85,7 @@ class SubscriptionEffects {
     private void mailAdmins(EscritorioId office, String key, String link) {
         String officeName = store.customerOf(office.value()).map(c -> c[0]).orElse("");
         for (OfficeUsers.UserContact admin : officeUsers.admins(office)) {
-            emailSender.send(BillingMail.subscription(messages, admin.email(), key, admin.nome(), officeName, link));
+            emailSender.send(BillingMail.subscription(messages, admin.email(), key, admin.nome(), officeName, link, urls.contactEmail()));
         }
     }
 }

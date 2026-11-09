@@ -36,7 +36,27 @@ class SmtpEmailSenderTest {
 
     SmtpEmailSenderTest() {
         mailSender.setSession(Session.getInstance(new Properties()));
-        sender = new SmtpEmailSender(mailSender, "TeMandei <nao-responda@temandei.com.br>", "");
+        sender = new SmtpEmailSender(mailSender, "TeMandei <nao-responda@temandei.com.br>", "", "contato@temandei.com.br");
+    }
+
+    @Test
+    void emailDaPlataformaSemReplyToResponderAoContatoHumano() throws Exception {
+        sender.send(new EmailMessage("ana@ana.com.br", "Confirme o seu e-mail", "texto", "<p>html</p>", null));
+        assertThat(sent.get(0).getReplyTo()).extracting(Object::toString).containsExactly("contato@temandei.com.br");
+    }
+
+    @Test
+    void emailDoClienteContinuaRespondendoAoContador() throws Exception {
+        sender.send(new EmailMessage("maria@paoquente.com.br", "Lembrete", "texto", "<p>html</p>", Map.of())
+                .withSender("Ana Contabilidade", "ana@anacontabilidade.com.br"));
+        assertThat(sent.get(0).getReplyTo()).extracting(Object::toString).containsExactly("ana@anacontabilidade.com.br");
+    }
+
+    @Test
+    void semContatoConfiguradoNaoDefineReplyTo() throws Exception {
+        SmtpEmailSender noContact = new SmtpEmailSender(mailSender, "TeMandei <nao-responda@temandei.com.br>", "", "");
+        noContact.send(new EmailMessage("ana@ana.com.br", "Assunto", "texto", null, Map.of()));
+        assertThat(sent.get(0).getReplyTo()).extracting(Object::toString).containsExactly("TeMandei <nao-responda@temandei.com.br>");
     }
 
     private static String raw(MimeMessage message) throws Exception {

@@ -28,7 +28,7 @@ class NoticeHtmlTest {
     private static final String LINK = "https://temandei.com.br/r/abc-123_XYZ";
     private static final String PANEL = "https://temandei.com.br/solicitacoes/1";
 
-    private final NoticeTexts texts = new NoticeTexts(messages());
+    private final NoticeTexts texts = new NoticeTexts(messages(), new br.com.temandei.shared.config.PublicUrls("https://temandei.com.br", "https://temandei.com.br", "contato@temandei.com.br"));
 
     private static ResourceBundleMessageSource messages() {
         ResourceBundleMessageSource source = new ResourceBundleMessageSource();
@@ -105,10 +105,10 @@ class NoticeHtmlTest {
         mailSender.getJavaMailProperties().put("mail.host", "temandei.local");
         mailSender.getJavaMailProperties().put("mail.smtp.localhost", "temandei.local");
         var constructor = Class.forName("br.com.temandei.notifications.internal.SmtpEmailSender")
-                .getDeclaredConstructor(org.springframework.mail.javamail.JavaMailSender.class, String.class, String.class);
+                .getDeclaredConstructor(org.springframework.mail.javamail.JavaMailSender.class, String.class, String.class, String.class);
         constructor.setAccessible(true);
         br.com.temandei.notifications.EmailSender sender = (br.com.temandei.notifications.EmailSender)
-                constructor.newInstance(mailSender, "TeMandei <nao-responda@temandei.local>", "");
+                constructor.newInstance(mailSender, "TeMandei <nao-responda@temandei.local>", "", "contato@temandei.local");
         for (EmailMessage m : all()) {
             // os avisos ao cliente saem "do escritorio", com as respostas para o contador e o cancelamento de inscricao (como o motor de lembretes faz)
             boolean forClient = m.to().endsWith("@paoquente.com.br");

@@ -26,6 +26,8 @@ public final class EmailHtml {
     private static final String GOOD = "#117A4C";
     private static final String FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
     private static final Pattern URL = Pattern.compile("https?://[^\\s<>\"]+");
+    /** Endereco http(s) (grupo 1) ou de e-mail (grupo 2) dentro de um texto corrido. */
+    private static final Pattern URL_OR_EMAIL = Pattern.compile("(https?://[^\\s<>\"]+)|([\\w.+-]+@[\\w-]+(?:\\.[\\w-]+)+)");
     /** Caractere de controle que nunca aparece em texto de e-mail: marca o lugar de um trecho em negrito durante a troca. */
     private static final String PLACEHOLDER = "\u0001";
 
@@ -236,7 +238,7 @@ public final class EmailHtml {
             for (String line : footer) {
                 h.append(link(line)).append("<br>");
             }
-            h.append(via == null ? "" : esc(via)).append(" ").append(wordmark ? "" : wordmarkHtml());
+            h.append(via == null ? "" : link(via)).append(" ").append(wordmark ? "" : wordmarkHtml());
             h.append("</td></tr></table></td></tr></table></body></html>");
             return h.toString();
         }
@@ -433,18 +435,19 @@ public final class EmailHtml {
             return "";
         }
         StringBuilder out = new StringBuilder();
-        Matcher m = URL.matcher(text);
+        Matcher m = URL_OR_EMAIL.matcher(text);
         int last = 0;
         while (m.find()) {
-            String url = m.group();
+            String found = m.group();
+            boolean email = m.group(2) != null; // endereco de e-mail vira mailto:
             String tail = "";
-            while (!url.isEmpty() && ".,;:!?)".indexOf(url.charAt(url.length() - 1)) >= 0) {
-                tail = url.charAt(url.length() - 1) + tail;
-                url = url.substring(0, url.length() - 1);
+            while (!found.isEmpty() && ".,;:!?)".indexOf(found.charAt(found.length() - 1)) >= 0) {
+                tail = found.charAt(found.length() - 1) + tail;
+                found = found.substring(0, found.length() - 1);
             }
             out.append(esc(text.substring(last, m.start())))
-                    .append("<a class=\"lk\" href=\"").append(esc(url)).append("\" style=\"color:").append(PRIMARY).append(";word-break:break-all\">")
-                    .append(esc(url)).append("</a>").append(esc(tail));
+                    .append("<a class=\"lk\" href=\"").append(email ? "mailto:" : "").append(esc(found)).append("\" style=\"color:").append(PRIMARY)
+                    .append(";word-break:break-all\">").append(esc(found)).append("</a>").append(esc(tail));
             last = m.end();
         }
         out.append(esc(text.substring(last)));

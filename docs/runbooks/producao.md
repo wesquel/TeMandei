@@ -49,6 +49,7 @@ não mostra um Secret depois de salvo.
 |---|---|---|
 | `TEMANDEI_DOMAIN` | sim | `temandei.com.br` (sem `https://`) |
 | `TEMANDEI_CERTBOT_EMAIL` | sim | `contato@temandei.com.br` (aviso de expiração do Let's Encrypt) |
+| `TEMANDEI_CONTACT_EMAIL` | não | Caixa humana: Reply-To dos e-mails da plataforma (conta, convite, cobrança, boas-vindas) e "Dúvidas? Escreva para" no rodapé deles. Padrão em produção: `contato@temandei.com.br` (a caixa da Umbler; entrar no webmail ao menos uma vez por mês, ADR 0036). |
 | `TEMANDEI_SMTP_HOST` | sim | `email-smtp.sa-east-1.amazonaws.com` |
 | `TEMANDEI_MAIL_FROM` | sim | `TeMandei <nao-responda@temandei.com.br>` |
 | `TEMANDEI_MAIL_DOMAIN` | sim | `temandei.com.br` (o domínio verificado para envio) |

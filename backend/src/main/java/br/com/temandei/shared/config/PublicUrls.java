@@ -9,11 +9,14 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  *
  * @param officeUrl endereco do painel do escritorio (convites)
  * @param clientUrl endereco da pagina do cliente final (links de solicitacao: {@code <clientUrl>/r/<token>})
+ * @param contactEmail caixa de contato humana ({@code contato@temandei.com.br} em producao): Reply-To padrao dos e-mails da
+ *                     plataforma e "Duvidas? Escreva para" no rodape deles
  */
 @ConfigurationProperties("temandei.public")
 public record PublicUrls(
         @DefaultValue("http://localhost:4200") String officeUrl,
-        @DefaultValue("http://localhost:4201") String clientUrl) {
+        @DefaultValue("http://localhost:4201") String clientUrl,
+        @DefaultValue("contato@temandei.local") String contactEmail) {
 
     public String inviteLink(String token) {
         return trim(officeUrl) + "/convite/" + token;

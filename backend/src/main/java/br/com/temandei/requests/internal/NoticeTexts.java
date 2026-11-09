@@ -10,6 +10,7 @@ import java.util.Map;
 
 import br.com.temandei.notifications.EmailHtml;
 import br.com.temandei.notifications.EmailSender.EmailMessage;
+import br.com.temandei.shared.config.PublicUrls;
 
 import org.springframework.context.MessageSource;
 import org.springframework.stereotype.Component;
@@ -51,9 +52,11 @@ class NoticeTexts {
     }
 
     private final MessageSource messages;
+    private final PublicUrls urls;
 
-    NoticeTexts(MessageSource messages) {
+    NoticeTexts(MessageSource messages, PublicUrls urls) {
         this.messages = messages;
+        this.urls = urls;
     }
 
     /** Aviso que o contador manda pela tela: sem tom de lembrete, so "o que falta". */
@@ -218,7 +221,7 @@ class NoticeTexts {
 
     /** E-mail ao escritorio: o texto puro de sempre mais o HTML da marca, gerado a partir dele (a redacao nao se repete). */
     private EmailMessage office(String to, String subject, String body, String ctaKey) {
-        String html = EmailHtml.fromText(subject, body, text(ctaKey), text("email.cta.fallback"), text("email.via.escritorio"));
+        String html = EmailHtml.fromText(subject, body, text(ctaKey), text("email.cta.fallback"), text("email.via.escritorio", urls.contactEmail()));
         return new EmailMessage(to, subject, body, html, Map.of());
     }
 
@@ -243,7 +246,7 @@ class NoticeTexts {
      */
     private String officeHtml(String subject, String userName, String headline, List<EmailHtml.Fact> facts, String lead, String ctaLabel,
                               String link, String note) {
-        EmailHtml.Builder html = EmailHtml.paraEscritorio(text("email.via.escritorio"))
+        EmailHtml.Builder html = EmailHtml.paraEscritorio(text("email.via.escritorio", urls.contactEmail()))
                 .preheader(headline)
                 .greeting(text("notice.greeting", userName))
                 .headline(headline)

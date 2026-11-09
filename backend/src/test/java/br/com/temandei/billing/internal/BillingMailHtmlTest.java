@@ -20,6 +20,7 @@ import org.springframework.context.support.ResourceBundleMessageSource;
 class BillingMailHtmlTest {
 
     private static final String LINK = "https://temandei.com.br/assinatura";
+    private static final String CONTACT = "contato@temandei.com.br";
 
     private final ResourceBundleMessageSource messages = messages();
 
@@ -32,12 +33,12 @@ class BillingMailHtmlTest {
 
     private List<EmailMessage> all() {
         return List.of(
-                BillingMail.usage(messages, "ana@ana.com.br", "Ana", "CLIENTES", "clientes ativos no mês", 80, "Essencial", LINK),
-                BillingMail.subscription(messages, "ana@ana.com.br", "billing.atraso", "Ana", "Ana Contabilidade", LINK),
-                BillingMail.subscription(messages, "ana@ana.com.br", "billing.trialfim", "Ana", "Ana Contabilidade", LINK),
-                BillingMail.subscription(messages, "ana@ana.com.br", "billing.estorno", "Ana", "Ana Contabilidade", LINK),
-                BillingMail.subscription(messages, "ana@ana.com.br", "billing.retorno", "Ana", "Ana Contabilidade", LINK),
-                BillingMail.subscription(messages, "ana@ana.com.br", "billing.cancelada", "Ana", "Ana Contabilidade", LINK));
+                BillingMail.usage(messages, "ana@ana.com.br", "Ana", "CLIENTES", "clientes ativos no mês", 80, "Essencial", LINK, CONTACT),
+                BillingMail.subscription(messages, "ana@ana.com.br", "billing.atraso", "Ana", "Ana Contabilidade", LINK, CONTACT),
+                BillingMail.subscription(messages, "ana@ana.com.br", "billing.trialfim", "Ana", "Ana Contabilidade", LINK, CONTACT),
+                BillingMail.subscription(messages, "ana@ana.com.br", "billing.estorno", "Ana", "Ana Contabilidade", LINK, CONTACT),
+                BillingMail.subscription(messages, "ana@ana.com.br", "billing.retorno", "Ana", "Ana Contabilidade", LINK, CONTACT),
+                BillingMail.subscription(messages, "ana@ana.com.br", "billing.cancelada", "Ana", "Ana Contabilidade", LINK, CONTACT));
     }
 
     @Test
@@ -82,12 +83,12 @@ class BillingMailHtmlTest {
 
     @Test
     void oAvisoDeArmazenamentoDizQueOsClientesContinuamEnviando() {
-        EmailMessage m = BillingMail.usage(messages, "ana@ana.com.br", "Ana", "ARMAZENAMENTO", "armazenamento", 100, "Essencial", LINK);
+        EmailMessage m = BillingMail.usage(messages, "ana@ana.com.br", "Ana", "ARMAZENAMENTO", "armazenamento", 100, "Essencial", LINK, CONTACT);
         assertThat(m.htmlBody()).contains("Você chegou a 100% do limite de armazenamento", "Seus clientes continuam enviando arquivos normalmente",
                 "Diminua os dias de retenção em Configurações", ">Ver o uso e trocar de plano</a>").doesNotContain("não dá para incluir mais");
         assertThat(m.textBody()).contains("Seus clientes continuam enviando arquivos normalmente", "150%").doesNotContain("não dá para incluir mais");
         // os outros recursos mantem o texto de sempre
-        EmailMessage clients = BillingMail.usage(messages, "ana@ana.com.br", "Ana", "CLIENTES", "clientes ativos no mês", 100, "Essencial", LINK);
+        EmailMessage clients = BillingMail.usage(messages, "ana@ana.com.br", "Ana", "CLIENTES", "clientes ativos no mês", 100, "Essencial", LINK, CONTACT);
         assertThat(clients.htmlBody()).contains("Passando de 10% acima do limite, não dá para incluir mais.");
     }
 
@@ -98,7 +99,7 @@ class BillingMailHtmlTest {
 
     @Test
     void nomeDoEscritorioNaoQuebraOHtml() {
-        EmailMessage m = BillingMail.subscription(messages, "a@b.com", "billing.atraso", "Ana <b>", "Escritório \"X\" & <i>Filhos</i>", LINK);
+        EmailMessage m = BillingMail.subscription(messages, "a@b.com", "billing.atraso", "Ana <b>", "Escritório \"X\" & <i>Filhos</i>", LINK, CONTACT);
         assertThat(m.htmlBody()).doesNotContain("<i>Filhos</i>", "Ana <b>").contains("Escritório &quot;X&quot; &amp; &lt;i&gt;Filhos&lt;/i&gt;");
     }
 
@@ -114,9 +115,9 @@ class BillingMailHtmlTest {
         mailSender.getJavaMailProperties().put("mail.host", "temandei.local");
         mailSender.getJavaMailProperties().put("mail.smtp.localhost", "temandei.local");
         var constructor = Class.forName("br.com.temandei.notifications.internal.SmtpEmailSender")
-                .getDeclaredConstructor(org.springframework.mail.javamail.JavaMailSender.class, String.class, String.class);
+                .getDeclaredConstructor(org.springframework.mail.javamail.JavaMailSender.class, String.class, String.class, String.class);
         constructor.setAccessible(true);
-        EmailSender real = (EmailSender) constructor.newInstance(mailSender, "TeMandei <nao-responda@temandei.local>", "");
+        EmailSender real = (EmailSender) constructor.newInstance(mailSender, "TeMandei <nao-responda@temandei.local>", "", "contato@temandei.local");
         for (EmailMessage m : all()) {
             real.send(m);
         }

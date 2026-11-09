@@ -2,8 +2,9 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, injec
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Icon } from '@design/icon';
 import { ThemeService } from '@design/theme';
-import { TranslocoPipe } from '@jsverse/transloco';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { AuthService } from '../core/auth.service';
+import { contatoLink } from '../core/contato';
 import { iniciais } from '../shared/formato';
 
 /** Largura até a qual o menu vira gaveta (o mesmo ponto de quebra do CSS do painel). */
@@ -63,6 +64,8 @@ const CELULAR = '(max-width: 860px)';
             <app-icon name="account_circle" [fill]="ativo_conta.isActive" /><span>{{ 'nav.minhaConta' | transloco }}</span></a>
           <a class="an-nav" routerLink="/legal/termos" target="_blank" rel="noopener">
             <app-icon name="gavel" /><span>{{ 'nav.legal' | transloco }}</span></a>
+          <a class="an-nav" [href]="contatoHref()" data-contato>
+            <app-icon name="mail" /><span>{{ 'nav.contato' | transloco }}</span></a>
         </nav>
         <div class="user-card">
           <span class="avatar avatar--sm" aria-hidden="true">{{ iniciais(auth.usuario()?.nome) }}</span>
@@ -105,6 +108,7 @@ const CELULAR = '(max-width: 860px)';
 export class Shell {
   protected readonly auth = inject(AuthService);
   protected readonly theme = inject(ThemeService);
+  private readonly i18n = inject(TranslocoService);
   private readonly router = inject(Router);
   protected readonly admin = computed(() => this.auth.usuario()?.papel === 'ADMIN');
   protected readonly semEmailConfirmado = computed(() => this.auth.usuario()?.emailVerificado === false);
@@ -168,6 +172,11 @@ export class Shell {
     } finally {
       this.reenviando.set(false);
     }
+  }
+
+  /** "Fale com a gente": abre o e-mail para a caixa de contato, com o assunto já escrito. */
+  protected contatoHref(): string {
+    return contatoLink(this.i18n.translate('contato.assunto'));
   }
 
   protected iniciais(nome: string | undefined): string {

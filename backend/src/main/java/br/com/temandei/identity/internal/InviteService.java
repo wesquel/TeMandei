@@ -169,7 +169,7 @@ class InviteService {
     private boolean sendEmail(AuthenticatedUser admin, String to, Papel papel, String officeName, Instant expiresAt,
                               String link) {
         try {
-            emailSender.send(InviteMail.message(messages, to, admin.nome(), papel, officeName, expiresAt, link));
+            emailSender.send(InviteMail.message(messages, to, admin.nome(), papel, officeName, expiresAt, link, urls.contactEmail()));
             return true;
         } catch (MailException e) {
             // O convite existe e o link volta na resposta; o administrador pode reenviar.

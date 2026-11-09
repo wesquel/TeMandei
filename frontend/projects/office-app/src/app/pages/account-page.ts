@@ -6,6 +6,7 @@ import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { ApiError } from '../core/api-error';
 import { NoticePreferencesApi, PreferenciasAvisos, SessaoAtiva, SessionsApi } from '../core/api';
 import { AuthService, Perfil, TwoFactorStatus } from '../core/auth.service';
+import { CONTATO_EMAIL, contatoLink } from '../core/contato';
 import { TemAlteracoes } from '../core/unsaved.guard';
 import { Dialog } from '../shared/dialog';
 import { ipAmigavel, tempoRelativo } from '../shared/formato';
@@ -250,6 +251,8 @@ const PASSOS_TOUR: PassoDoTour[] = [
           </form>
         </app-dialog>
       }
+
+      <p class="text-sm text-muted" data-contato>{{ 'minhaConta.ajuda' | transloco }} <a [href]="contatoHref()">{{ contatoEmail }}</a>.</p>
     </section>
   `,
 })
@@ -257,6 +260,11 @@ export class AccountPage implements OnInit, TemAlteracoes {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly i18n = inject(TranslocoService);
+  protected readonly contatoEmail = CONTATO_EMAIL;
+
+  protected contatoHref(): string {
+    return contatoLink(this.i18n.translate('contato.assunto'));
+  }
   private readonly noticesApi = inject(NoticePreferencesApi);
   private readonly sessionsApi = inject(SessionsApi);
   private readonly fb = inject(NonNullableFormBuilder);

@@ -25,12 +25,12 @@ final class InviteMail {
     }
 
     static EmailMessage message(MessageSource messages, String to, String inviterName, Papel papel, String officeName, Instant expiresAt,
-                                String link) {
+                                String link, String contactEmail) {
         String role = text(messages, "email.papel." + papel.name());
         String subject = messages.getMessage("email.convite.assunto", new Object[] {inviterName}, PT_BR);
         String body = messages.getMessage("email.convite.corpo", new Object[] {inviterName, role, officeName, DATE.format(expiresAt), link}, PT_BR);
         String lead = messages.getMessage("email.convite.lead", new Object[] {inviterName, officeName}, PT_BR);
-        String html = EmailHtml.paraEscritorio(text(messages, "email.via.convite"))
+        String html = EmailHtml.paraEscritorio(messages.getMessage("email.via.convite", new Object[] {contactEmail}, PT_BR))
                 .preheader(lead)
                 .greeting(text(messages, "email.convite.saudacao"))
                 .paragraph(lead, inviterName, officeName)

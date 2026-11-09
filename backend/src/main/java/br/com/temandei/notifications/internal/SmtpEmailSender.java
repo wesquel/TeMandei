@@ -29,12 +29,16 @@ class SmtpEmailSender implements EmailSender {
     private final JavaMailSender mailSender;
     private final String from;
     private final String redirectTo;
+    private final String contactEmail;
 
+    /** {@code contactEmail}: Reply-To padrao dos e-mails que nao trazem o seu (os da plataforma); os do cliente final respondem ao contador. */
     SmtpEmailSender(JavaMailSender mailSender, @Value("${temandei.mail.from}") String from,
-                    @Value("${temandei.mail.redirect-to:}") String redirectTo) {
+                    @Value("${temandei.mail.redirect-to:}") String redirectTo,
+                    @Value("${temandei.public.contact-email:}") String contactEmail) {
         this.mailSender = mailSender;
         this.from = from;
         this.redirectTo = redirectTo == null ? "" : redirectTo.trim();
+        this.contactEmail = contactEmail == null ? "" : contactEmail.trim();
     }
 
     @Override
@@ -52,6 +56,8 @@ class SmtpEmailSender implements EmailSender {
             helper.setSubject(redirected ? "[para " + message.to() + "] " + message.subject() : message.subject());
             if (message.replyTo() != null && !message.replyTo().isBlank()) {
                 helper.setReplyTo(message.replyTo());
+            } else if (!contactEmail.isEmpty()) {
+                helper.setReplyTo(contactEmail); // e-mail da plataforma (conta, cobranca, boas-vindas): quem responder fala com uma pessoa
             }
             if (message.htmlBody() != null) {
                 // multipart/alternative direto (sem os embrulhos mixed/related do Spring, que so servem para anexos e imagens): o texto
