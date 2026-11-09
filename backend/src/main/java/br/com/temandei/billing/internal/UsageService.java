@@ -26,7 +26,9 @@ import org.springframework.stereotype.Service;
  *   <li>assinatura atrasada ou cancelada: so ler e exportar;</li>
  *   <li>aviso por e-mail aos administradores ao chegar a 80% e a 100% de cada recurso, uma vez por mes;</li>
  *   <li>tolerancia de 10% acima do limite; passada ela, so se bloqueia o que e NOVO: cliente que ainda nao teve solicitacao no
- *       mes, mais um usuario, mais armazenamento. Quem ja esta dentro nunca e bloqueado.</li>
+ *       mes, mais um usuario. Quem ja esta dentro nunca e bloqueado;</li>
+ *   <li>armazenamento (ADR 0039) e um limite "mole": o cliente final nunca e barrado ao enviar arquivos; acima de 150% do plano
+ *       o escritorio so nao cria solicitacao nova ate liberar espaco.</li>
  * </ul>
  * Roda no contexto do escritorio da transacao (RLS). Falha ao avisar por e-mail nunca derruba a operacao.
  */
@@ -34,6 +36,8 @@ import org.springframework.stereotype.Service;
 class UsageService implements PlanGuard, InvitePolicy {
 
     static final double TOLERANCE = 1.10;
+    /** Armazenamento: acima de 150% do plano o escritorio nao cria solicitacao nova (o cliente final nunca e barrado; ADR 0039). */
+    static final double STORAGE_CEILING = 1.50;
     private static final Logger LOG = LoggerFactory.getLogger(UsageService.class);
     private static final java.util.Locale PT_BR = Locale.forLanguageTag("pt-BR");
 
@@ -93,6 +97,7 @@ class UsageService implements PlanGuard, InvitePolicy {
         if (plan == null) {
             return;
         }
+        requireStorageBelowCeiling(office, plan);
         String competence = month.toString();
         long used = store.activeClients(office.value(), competence);
         if (store.isActiveClient(office.value(), competence, clientId)) {
@@ -137,19 +142,30 @@ class UsageService implements PlanGuard, InvitePolicy {
 
     // ----------------------------------------------------------------------------------- armazenamento
 
+    /** Limite "mole" (ADR 0039): so avisa os administradores; quem esta enviando arquivos nunca e barrado. */
     @Override
-    public void checkCanStore(EscritorioId office, long additionalBytes) {
+    public void registerStorage(EscritorioId office, long additionalBytes) {
         BillingStore.Plan plan = planOf(office);
         if (plan == null) {
             return;
         }
         long used = store.storageBytes(office.value());
-        if (used + additionalBytes > (long) (plan.storageBytes() * TOLERANCE)) {
-            throw ApiException.conflict("LIMITE_DE_ARMAZENAMENTO", "O escritório atingiu o limite de armazenamento do plano. "
-                    + "Avise o escritório para ele liberar espaço ou trocar de plano.");
-        }
         warn(office, YearMonth.now(clock.withZone(ZoneId.of("America/Sao_Paulo"))), "ARMAZENAMENTO", used + additionalBytes,
                 plan.storageBytes(), plan.nome());
+    }
+
+    /** Acima do teto, o escritorio nao cria solicitacao nova ate liberar espaco; o cliente que ja esta enviando continua. */
+    private void requireStorageBelowCeiling(EscritorioId office, BillingStore.Plan plan) {
+        long used = store.storageBytes(office.value());
+        if (used > storageCeiling(plan.storageBytes())) {
+            throw ApiException.conflict("LIMITE_DE_ARMAZENAMENTO", "O armazenamento do escritório passou muito do limite do plano "
+                    + plan.nome() + ". Os clientes continuam enviando, mas não dá para criar novas solicitações até liberar espaço "
+                    + "(diminua os dias de retenção em Configurações) ou trocar de plano em Assinatura.");
+        }
+    }
+
+    static long storageCeiling(long planBytes) {
+        return (long) Math.floor(planBytes * STORAGE_CEILING);
     }
 
     // ------------------------------------------------------------------------------------------ apoio
@@ -177,7 +193,7 @@ class UsageService implements PlanGuard, InvitePolicy {
                 List<OfficeUsers.UserContact> admins = officeUsers.admins(office);
                 String name = messages.getMessage("billing.recurso." + resource, null, PT_BR);
                 for (OfficeUsers.UserContact admin : admins) {
-                    emailSender.send(BillingMail.usage(messages, admin.email(), admin.nome(), name, level, planName,
+                    emailSender.send(BillingMail.usage(messages, admin.email(), admin.nome(), resource, name, level, planName,
                             urls.officeUrl().replaceAll("/$", "") + "/assinatura"));
                 }
             }

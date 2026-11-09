@@ -1,7 +1,7 @@
 # 0024. Cobrança simulada, limites por plano e painel do operador (semana 7)
 
 Status: aceita; **a parte do gateway simulado foi substituída pelo ADR 0031** (Asaas). Planos, limites, painel do operador e páginas
-legais continuam valendo como escrito aqui.
+legais continuam valendo como escrito aqui, **exceto o armazenamento**: ele virou um limite "mole" que nunca barra o cliente final (ADR 0039).
 
 ## Planos e assinatura
 

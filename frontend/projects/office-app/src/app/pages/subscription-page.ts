@@ -110,7 +110,7 @@ type Recurso = 'clientes' | 'usuarios' | 'armazenamento';
                   <div class="an-progress-fill" [style.width.%]="min100(medidor(r).percentual)"></div>
                 </div>
                 @if (medidor(r).nivel !== 'OK') {
-                  <span class="text-sm usage__note">{{ 'assinatura.nivel.' + medidor(r).nivel | transloco }}</span>
+                  <span class="text-sm usage__note">{{ (r === 'armazenamento' ? 'assinatura.nivelArmazenamento.' : 'assinatura.nivel.') + medidor(r).nivel | transloco }}</span>
                 }
               </div>
             }

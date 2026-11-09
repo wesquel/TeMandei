@@ -1028,7 +1028,7 @@
     "proximoVencimento": "Próximo vencimento: {{ data }}.",
     "uso": "Uso do plano",
     "usoMes": "Clientes ativos em {{ mes }}",
-    "usoDica": "Cliente ativo é o que teve solicitação no mês. Passando de 100% você ainda tem uma folga de 10%; depois dela, só não dá para incluir clientes novos no mês (quem já contou continua liberado).",
+    "usoDica": "Cliente ativo é o que teve solicitação no mês. Passando de 100% você ainda tem uma folga de 10%; depois dela, só não dá para incluir clientes novos no mês (quem já contou continua liberado). No armazenamento, seus clientes continuam enviando mesmo acima do limite; passando de 150%, só não dá para criar solicitações novas até liberar espaço (diminua os dias de retenção em Configurações) ou trocar de plano.",
     "recurso": {
       "clientes": "Clientes ativos no mês",
       "usuarios": "Usuários (com convites pendentes)",
@@ -1040,6 +1040,11 @@
       "AVISO": "Passou de 80% do limite.",
       "NO_LIMITE": "Chegou ao limite do plano.",
       "ACIMA": "Passou da folga de 10%: não dá para incluir mais."
+    },
+    "nivelArmazenamento": {
+      "AVISO": "Passou de 80% do espaço do plano.",
+      "NO_LIMITE": "Passou do espaço do plano. Seus clientes continuam enviando.",
+      "ACIMA": "Passou muito do espaço (150%): não dá para criar novas solicitações até liberar espaço. Seus clientes continuam enviando."
     },
     "planos": "Planos",
     "assinarDeNovo": "Assine de novo",

@@ -56,7 +56,7 @@ O pool do banco é de **20** conexões por instância (`TEMANDEI_DB_POOL_SIZE`),
 - Tamanho: `du -sh backend/data/files` (local). Por escritório: `select escritorio_id, pg_size_pretty(sum(tamanho)) from arquivo where status = 'CONCLUIDO' and apagado_em is null group by 1 order by sum(tamanho) desc;`
 - A retenção apaga sozinha os arquivos (a partir de `apagar_em`) e avisa os administradores 7 dias antes; o protocolo permanece.
 - Envios abandonados (iniciados e nunca concluídos) são limpos pelo mesmo job.
-- Plano e cota: o escritório é barrado ao passar de 110% do armazenamento do plano (só barra arquivos novos).
+- Plano e cota (ADR 0039): o armazenamento é um limite "mole". O cliente final nunca é barrado; os administradores recebem aviso a 80% e a 100%, e passando de **150%** do plano o escritório não cria solicitações novas (erro `LIMITE_DE_ARMAZENAMENTO`) até liberar espaço (diminuir os dias de retenção em Configurações) ou trocar de plano. Use a consulta acima para achar quem está acima.
 
 ## Migração falhou na subida
 

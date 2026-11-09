@@ -32,7 +32,7 @@ class BillingMailHtmlTest {
 
     private List<EmailMessage> all() {
         return List.of(
-                BillingMail.usage(messages, "ana@ana.com.br", "Ana", "clientes ativos no mês", 80, "Essencial", LINK),
+                BillingMail.usage(messages, "ana@ana.com.br", "Ana", "CLIENTES", "clientes ativos no mês", 80, "Essencial", LINK),
                 BillingMail.subscription(messages, "ana@ana.com.br", "billing.atraso", "Ana", "Ana Contabilidade", LINK),
                 BillingMail.subscription(messages, "ana@ana.com.br", "billing.trialfim", "Ana", "Ana Contabilidade", LINK),
                 BillingMail.subscription(messages, "ana@ana.com.br", "billing.estorno", "Ana", "Ana Contabilidade", LINK),
@@ -78,6 +78,17 @@ class BillingMailHtmlTest {
         assertThat(all.get(4).htmlBody()).contains("Pagamento confirmado", ">Ana Contabilidade</td>").doesNotContain(">Situação</td>");
         assertThat(all.get(5).htmlBody()).contains("Assinatura cancelada", ">Prazo para exportar</td>", ">30 dias</td>", ">Assinar de novo</a>")
                 .doesNotContain(">Situação</td>");
+    }
+
+    @Test
+    void oAvisoDeArmazenamentoDizQueOsClientesContinuamEnviando() {
+        EmailMessage m = BillingMail.usage(messages, "ana@ana.com.br", "Ana", "ARMAZENAMENTO", "armazenamento", 100, "Essencial", LINK);
+        assertThat(m.htmlBody()).contains("Você chegou a 100% do limite de armazenamento", "Seus clientes continuam enviando arquivos normalmente",
+                "Diminua os dias de retenção em Configurações", ">Ver o uso e trocar de plano</a>").doesNotContain("não dá para incluir mais");
+        assertThat(m.textBody()).contains("Seus clientes continuam enviando arquivos normalmente", "150%").doesNotContain("não dá para incluir mais");
+        // os outros recursos mantem o texto de sempre
+        EmailMessage clients = BillingMail.usage(messages, "ana@ana.com.br", "Ana", "CLIENTES", "clientes ativos no mês", 100, "Essencial", LINK);
+        assertThat(clients.htmlBody()).contains("Passando de 10% acima do limite, não dá para incluir mais.");
     }
 
     @Test

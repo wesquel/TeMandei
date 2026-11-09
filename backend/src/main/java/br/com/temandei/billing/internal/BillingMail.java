@@ -40,30 +40,35 @@ final class BillingMail {
         if (key.equals("billing.cancelada")) {
             facts.add(new EmailHtml.Fact(text(messages, "email.fact.exportPeriod"), text(messages, "billing.cancelada.prazo")));
         }
-        return build(messages, to, subject, body, adminName, facts, key, link);
+        return build(messages, to, subject, body, adminName, facts, key, null, link);
     }
 
-    /** Aviso de uso: {@code level} e 80 ou 100 (% do limite do plano). */
-    static EmailMessage usage(MessageSource messages, String to, String adminName, String resourceName, int level, String planName,
-                              String link) {
+    /**
+     * Aviso de uso: {@code level} e 80 ou 100 (% do limite do plano). {@code resource} e o codigo do recurso ({@code CLIENTES},
+     * {@code USUARIOS}, {@code ARMAZENAMENTO}): o armazenamento tem texto proprio, porque nao barra o cliente final.
+     */
+    static EmailMessage usage(MessageSource messages, String to, String adminName, String resource, String resourceName, int level,
+                              String planName, String link) {
         String subject = messages.getMessage("billing.uso.assunto", new Object[] {level, resourceName}, PT_BR);
-        String body = messages.getMessage("billing.uso.corpo", new Object[] {adminName, resourceName, level, planName, link}, PT_BR);
+        String bodyKey = optional(messages, "billing.uso.corpo." + resource) != null ? "billing.uso.corpo." + resource : "billing.uso.corpo";
+        String body = messages.getMessage(bodyKey, new Object[] {adminName, resourceName, level, planName, link}, PT_BR);
         List<EmailHtml.Fact> facts = List.of(
                 new EmailHtml.Fact(text(messages, "email.fact.resource"), resourceName),
                 new EmailHtml.Fact(text(messages, "email.fact.usage"), messages.getMessage("billing.uso.fato", new Object[] {level}, PT_BR)),
                 new EmailHtml.Fact(text(messages, "email.fact.plan"), planName));
-        return build(messages, to, subject, body, adminName, facts, "billing.uso", link);
+        return build(messages, to, subject, body, adminName, facts, "billing.uso", resource, link);
     }
 
+    /** {@code variant}: sufixo opcional dos textos (ex.: {@code ARMAZENAMENTO} usa {@code billing.uso.resumo.ARMAZENAMENTO} se existir). */
     private static EmailMessage build(MessageSource messages, String to, String subject, String body, String adminName,
-                                      List<EmailHtml.Fact> facts, String key, String link) {
+                                      List<EmailHtml.Fact> facts, String key, String variant, String link) {
         EmailHtml.Builder html = EmailHtml.paraEscritorio(text(messages, "email.via.escritorio"))
                 .preheader(subject)
                 .greeting(messages.getMessage("notice.greeting", new Object[] {adminName}, PT_BR))
                 .headline(subject)
                 .facts(facts)
-                .paragraph(text(messages, key + ".resumo"));
-        String resolve = optional(messages, key + ".resolver");
+                .paragraph(variantText(messages, key + ".resumo", variant));
+        String resolve = variantText(messages, key + ".resolver", variant);
         if (resolve != null) {
             html.paragraph(resolve);
         }
@@ -72,6 +77,12 @@ final class BillingMail {
             html.button(cta, link, text(messages, "email.cta.fallback"));
         }
         return new EmailMessage(to, subject, body, html.build(subject), Map.of());
+    }
+
+    /** O texto da variante ({@code key.VARIANTE}) quando existe; senao o texto comum ({@code key}), que tambem pode nao existir. */
+    private static String variantText(MessageSource messages, String key, String variant) {
+        String specific = variant == null ? null : optional(messages, key + "." + variant);
+        return specific != null ? specific : optional(messages, key);
     }
 
     private static String text(MessageSource messages, String key) {

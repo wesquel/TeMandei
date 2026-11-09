@@ -875,7 +875,7 @@ class BillingIntegrationTest extends PostgresTestBase {
     }
 
     @Test
-    void storageBeyondThePlanBlocksNewUploadsButNotTheClientOfALateSubscription() {
+    void storageIsASoftLimitTheClientIsNeverBlockedAndTheOfficeCannotCreateNewRequestsFarAboveIt() {
         ensureTestPlan();
         Tenant t = subscribed();
         usePlan(t, TEST_PLAN); // 1 MB (limite duro de ~1,1 MB)
@@ -893,10 +893,20 @@ class BillingIntegrationTest extends PostgresTestBase {
         ApiClient.Response small = publicClient.post("/api/public/r/" + token + "/itens/" + itemId + "/envios", Map.of("nome", "a.pdf", "tamanho", 1000));
         assertThat(small.status()).as(small.raw()).isEqualTo(201);
 
-        // maior do que o espaco do plano: recusado
+        // maior do que o espaco do plano (limite "mole", ADR 0039): o cliente final NUNCA e barrado
         ApiClient.Response big = publicClient.post("/api/public/r/" + token + "/itens/" + itemId + "/envios", Map.of("nome", "b.pdf", "tamanho", 2 * 1024 * 1024));
-        assertThat(big.status()).isEqualTo(409);
-        assertThat(big.text("code")).isEqualTo("LIMITE_DE_ARMAZENAMENTO");
+        assertThat(big.status()).as(big.raw()).isEqualTo(201);
+        // e a assinatura em dia de novo: quem trava, passando de 150% do plano, e a criacao de solicitacao nova pelo escritorio
+        emit(t, EventTypes.PAYMENT_CONFIRMED);
+        assertThat(status(t)).isEqualTo("ATIVA");
+        ApiClient.Response blocked = t.office().api().post("/api/solicitacoes",
+                Map.of("clienteId", clientId, "modeloId", template.text("id"), "lembretesAutomaticos", false));
+        assertThat(blocked.status()).isEqualTo(409);
+        assertThat(blocked.text("code")).isEqualTo("LIMITE_DE_ARMAZENAMENTO");
+        assertThat(blocked.text("detail")).contains("Os clientes continuam enviando");
+        // o cliente que ja estava enviando continua podendo enviar
+        ApiClient.Response again = publicClient.post("/api/public/r/" + token + "/itens/" + itemId + "/envios", Map.of("nome", "c.pdf", "tamanho", 3000));
+        assertThat(again.status()).as(again.raw()).isEqualTo(201);
     }
 
     @Test

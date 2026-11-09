@@ -154,7 +154,7 @@ class SubscriptionService {
             Usage usage = new Usage(
                     meter(store.activeClients(office, month.toString()), plan.clientesAtivos()),
                     meter(store.users(office) + store.pendingInvites(office, null, now), plan.usuarios()),
-                    meter(store.storageBytes(office), plan.storageBytes()), month.toString());
+                    meterStorage(store.storageBytes(office), plan.storageBytes()), month.toString());
             Long trialDays = SubscriptionRules.TRIAL.equals(sub.status()) && sub.trialAte() != null
                     ? daysLeft(now, sub.trialAte()) : null;
             Discount discount = store.discount(office);
@@ -412,6 +412,14 @@ class SubscriptionService {
     static Meter meter(long used, long limit) {
         int percent = limit <= 0 ? 0 : (int) Math.min(999, used * 100 / limit);
         String level = used > Math.floor(limit * UsageService.TOLERANCE) ? "ACIMA"
+                : percent >= 100 ? "NO_LIMITE" : percent >= 80 ? "AVISO" : "OK";
+        return new Meter(used, limit, percent, level);
+    }
+
+    /** Armazenamento e "mole" (ADR 0039): so e "ACIMA" passando de 150% do plano, quando o escritorio nao cria solicitacao nova. */
+    static Meter meterStorage(long used, long limit) {
+        int percent = limit <= 0 ? 0 : (int) Math.min(999, used * 100 / limit);
+        String level = used > UsageService.storageCeiling(limit) ? "ACIMA"
                 : percent >= 100 ? "NO_LIMITE" : percent >= 80 ? "AVISO" : "OK";
         return new Meter(used, limit, percent, level);
     }

@@ -116,8 +116,8 @@ class PublicRequestService {
                 throw ApiException.payloadTooLarge("LIMITE_DA_SOLICITACAO",
                         "Você atingiu o limite de tamanho total desta solicitação.");
             }
-            // cota de armazenamento do plano (o cliente final nao e punido por assinatura atrasada: so pelo espaco)
-            planGuard.checkCanStore(br.com.temandei.shared.tenant.EscritorioId.of(r.office()), input.tamanho());
+            // armazenamento do plano (ADR 0039): o cliente final nunca e barrado por plano ou assinatura; so se avisa o escritorio
+            planGuard.registerStorage(br.com.temandei.shared.tenant.EscritorioId.of(r.office()), input.tamanho());
             UUID fileId = UUID.randomUUID();
             String key = StorageKeys.newKey();
             store.insertFile(r.office(), r.requestId(), itemId, fileId, key, name, contentType, input.tamanho());
