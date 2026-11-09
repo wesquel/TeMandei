@@ -437,6 +437,8 @@ class BillingIntegrationTest extends PostgresTestBase {
         emit(t, EventTypes.PAYMENT_OVERDUE);
         assertThat(status(t)).isEqualTo("ATRASADA");
         assertThat(mailTo(t.office().email()).stream().filter(m -> m.subject().contains("em atraso"))).hasSize(1);
+        assertThat(mailTo(t.office().email()).stream().filter(m -> m.subject().contains("em atraso")).findFirst().orElseThrow().htmlBody())
+                .as("o aviso de atraso tambem vai em HTML, com o botao para a assinatura").contains(">Ver a assinatura</a>", "/assinatura", ">Só consulta e exportação</td>");
         login(t.office());
         ApiClient.Response blocked = request(t.office(), clientId, template);
         assertThat(blocked.status()).isEqualTo(409);
@@ -464,6 +466,8 @@ class BillingIntegrationTest extends PostgresTestBase {
         assertThat(count("select count(*) from escritorio where id = ? and cancelado_em is not null and exclusao_em > cancelado_em + interval '29 days'", t.officeId()))
                 .as("o cancelamento do escritorio comeca junto").isEqualTo(1);
         assertThat(mailTo(t.office().email()).stream().filter(m -> m.subject().equals("Assinatura cancelada"))).hasSize(1);
+        assertThat(mailTo(t.office().email()).stream().filter(m -> m.subject().equals("Assinatura cancelada")).findFirst().orElseThrow().htmlBody())
+                .contains(">Assinar de novo</a>", ">30 dias</td>");
         assertThat(mailTo(t.office().email()).stream().filter(m -> m.subject().startsWith("Cancelamento do escritório"))).isEmpty(); // so depois do job
 
         // um pagamento "atrasado" nao reabre
@@ -816,6 +820,8 @@ class BillingIntegrationTest extends PostgresTestBase {
         assertThat(mailTo(t.office().email()).stream().filter(m -> m.subject().startsWith("Você chegou a 80%"))).isEmpty();
         assertThat(request(t.office(), clients.get(7), template).status()).isEqualTo(201); // 8o cliente: 80%
         assertThat(mailTo(t.office().email()).stream().filter(m -> m.subject().startsWith("Você chegou a 80%"))).hasSize(1);
+        assertThat(mailTo(t.office().email()).stream().filter(m -> m.subject().startsWith("Você chegou a 80%")).findFirst().orElseThrow().htmlBody())
+                .contains(">Ver o uso e trocar de plano</a>", "80% do limite do plano");
         assertThat(request(t.office(), clients.get(8), template).status()).isEqualTo(201);
         assertThat(request(t.office(), clients.get(9), template).status()).isEqualTo(201); // 10o: 100%
         assertThat(mailTo(t.office().email()).stream().filter(m -> m.subject().startsWith("Você chegou a 100%"))).hasSize(1);

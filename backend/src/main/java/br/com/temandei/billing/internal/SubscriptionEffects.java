@@ -3,13 +3,10 @@ package br.com.temandei.billing.internal;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Locale;
-import java.util.Map;
 
 import br.com.temandei.identity.OfficeEvents;
 import br.com.temandei.identity.OfficeUsers;
 import br.com.temandei.notifications.EmailSender;
-import br.com.temandei.notifications.EmailSender.EmailMessage;
 import br.com.temandei.shared.config.PublicUrls;
 import br.com.temandei.shared.tenant.EscritorioId;
 import br.com.temandei.shared.tenant.TenantContext;
@@ -30,7 +27,6 @@ class SubscriptionEffects {
 
     static final Duration CANCELLATION_GRACE = Duration.ofDays(30);
     private static final Logger LOG = LoggerFactory.getLogger(SubscriptionEffects.class);
-    private static final Locale PT_BR = Locale.forLanguageTag("pt-BR");
 
     private final GatewayStore store;
     private final OfficeUsers officeUsers;
@@ -89,8 +85,7 @@ class SubscriptionEffects {
     private void mailAdmins(EscritorioId office, String key, String link) {
         String officeName = store.customerOf(office.value()).map(c -> c[0]).orElse("");
         for (OfficeUsers.UserContact admin : officeUsers.admins(office)) {
-            emailSender.send(new EmailMessage(admin.email(), messages.getMessage(key + ".assunto", null, PT_BR),
-                    messages.getMessage(key + ".corpo", new Object[] {admin.nome(), officeName, link}, PT_BR), null, Map.of()));
+            emailSender.send(BillingMail.subscription(messages, admin.email(), key, admin.nome(), officeName, link));
         }
     }
 }

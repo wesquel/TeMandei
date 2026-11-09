@@ -11,7 +11,6 @@ import br.com.temandei.billing.PlanGuard;
 import br.com.temandei.identity.InvitePolicy;
 import br.com.temandei.identity.OfficeUsers;
 import br.com.temandei.notifications.EmailSender;
-import br.com.temandei.notifications.EmailSender.EmailMessage;
 import br.com.temandei.shared.config.PublicUrls;
 import br.com.temandei.shared.tenant.EscritorioId;
 import br.com.temandei.shared.web.ApiException;
@@ -178,10 +177,8 @@ class UsageService implements PlanGuard, InvitePolicy {
                 List<OfficeUsers.UserContact> admins = officeUsers.admins(office);
                 String name = messages.getMessage("billing.recurso." + resource, null, PT_BR);
                 for (OfficeUsers.UserContact admin : admins) {
-                    emailSender.send(new EmailMessage(admin.email(),
-                            messages.getMessage("billing.uso.assunto", new Object[] {level, name}, PT_BR),
-                            messages.getMessage("billing.uso.corpo", new Object[] {admin.nome(), name, level, planName,
-                                    urls.officeUrl().replaceAll("/$", "") + "/assinatura"}, PT_BR), null, java.util.Map.of()));
+                    emailSender.send(BillingMail.usage(messages, admin.email(), admin.nome(), name, level, planName,
+                            urls.officeUrl().replaceAll("/$", "") + "/assinatura"));
                 }
             }
         } catch (RuntimeException e) {
