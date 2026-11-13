@@ -1,0 +1,7 @@
+{
+  "enabledPlugins": {
+    "frontend-design@anthropic-plugin-directory": true,
+    "marketing@anthropic-plugin-directory": true,
+    "superdesign@anthropic-plugin-directory": true
+  }
+}
