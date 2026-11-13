@@ -76,7 +76,7 @@ class TemplatesIntegrationTest extends PostgresTestBase {
             JsonNode entry = libraryEntry(o, name);
             assertThat(entry.path("totalItens").asInt()).as(name).isEqualTo(count);
             assertThat(entry.path("somenteLeitura").asBoolean()).isTrue();
-            assertThat(entry.path("revisadoPorContador").asBoolean()).as("a revisar por contador").isFalse();
+            assertThat(entry.path("revisadoPorContador").asBoolean()).as("a biblioteca ja foi revisada por contador (V25)").isTrue();
         });
         assertThat(o.api().get("/api/modelos").body().size()).as("o escritorio novo nao tem modelos proprios").isZero();
     }

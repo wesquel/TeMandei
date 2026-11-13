@@ -221,8 +221,8 @@ await shot(admin, '14-clientes');
 await admin.getByRole('link', { name: 'Modelos', exact: true }).click();
 await admin.getByRole('heading', { name: 'Biblioteca de modelos' }).waitFor();
 await admin.waitForFunction(() => document.querySelectorAll('article').length === 4);
-check('a biblioteca mostra os 4 modelos prontos, a revisar por contador',
-  (await admin.locator('article').count()) === 4 && (await admin.getByText('A revisar por contador').count()) === 4);
+check('a biblioteca mostra os 4 modelos prontos, sem o selo "a revisar por contador"',
+  (await admin.locator('article').count()) === 4 && (await admin.getByText('A revisar por contador').count()) === 0);
 await shot(admin, '15-modelos');
 await admin.locator('article', { hasText: 'Admissão de funcionário' }).getByRole('link', { name: 'Ver modelo' }).click();
 await admin.getByRole('button', { name: 'Usar este modelo' }).first().waitFor();

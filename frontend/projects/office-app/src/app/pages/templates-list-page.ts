@@ -92,9 +92,6 @@ const PASSOS_TOUR: PassoDoTour[] = [
           <article class="an-card stack-sm">
             <div class="card-title">
               <h3>{{ modelo.nome }}</h3>
-              @if (!modelo.revisadoPorContador) {
-                <span class="an-badge an-badge-dotted an-badge-warning">{{ 'modelos.revisarContador' | transloco }}</span>
-              }
             </div>
             <p class="text-muted text-sm">{{ modelo.descricao }}</p>
             <p class="text-sm">
