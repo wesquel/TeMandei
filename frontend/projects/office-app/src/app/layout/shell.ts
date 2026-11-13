@@ -62,6 +62,8 @@ const CELULAR = '(max-width: 860px)';
           <span class="an-sidebar-group">{{ 'nav.grupoMinhaConta' | transloco }}</span>
           <a class="an-nav" routerLink="/minha-conta" routerLinkActive ariaCurrentWhenActive="page" #ativo_conta="routerLinkActive">
             <app-icon name="account_circle" [fill]="ativo_conta.isActive" /><span>{{ 'nav.minhaConta' | transloco }}</span></a>
+          <a class="an-nav" routerLink="/tutoriais" routerLinkActive ariaCurrentWhenActive="page" #ativo_tutoriais="routerLinkActive">
+            <app-icon name="play_circle" [fill]="ativo_tutoriais.isActive" /><span>{{ 'nav.tutoriais' | transloco }}</span></a>
           <a class="an-nav" routerLink="/legal/termos" target="_blank" rel="noopener">
             <app-icon name="gavel" /><span>{{ 'nav.legal' | transloco }}</span></a>
           <a class="an-nav" [href]="contatoHref()" data-contato>

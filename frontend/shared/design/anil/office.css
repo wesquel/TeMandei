@@ -669,3 +669,15 @@ app-item-row:last-child .item-row { border-bottom: 0; }
 .req-group-head__hint { flex: 1 1 100%; }
 @media (min-width: 701px) { .req-group-head__hint { flex: 1 1 auto; text-align: right; } }
 @media (max-width: 700px) { .req-group-head { padding-inline: var(--space-4); } }
+
+/* ---- vídeo de tutorial: a capa é nossa, com botão de tocar; o player do YouTube só entra na página depois do clique ---- */
+.video-embed { position: relative; aspect-ratio: 16 / 9; width: 100%; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-md); background: #000; }
+.video-embed img, .video-embed iframe { position: absolute; inset: 0; display: block; width: 100%; height: 100%; border: 0; object-fit: cover; }
+.video-embed__play { position: absolute; inset: 0; display: grid; place-items: center; width: 100%; padding: 0; border: 0; background: transparent; color: #fff; cursor: pointer; }
+.video-embed__play::before { content: ""; position: absolute; inset: 0; background: rgba(0, 0, 0, 0.3); transition: background 0.15s ease; }
+.video-embed__play:hover::before { background: rgba(0, 0, 0, 0.42); }
+.video-embed__play:focus-visible { outline: 3px solid var(--primary); outline-offset: -3px; }
+.video-embed__play .icon { position: relative; filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.5)); }
+.tutorial-capitulos { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.tutorial-capitulos .mono { color: var(--text-muted); }
+@media (prefers-reduced-motion: reduce) { .video-embed__play::before { transition: none; } }

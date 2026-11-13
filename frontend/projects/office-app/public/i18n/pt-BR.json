@@ -43,6 +43,7 @@
     "grupoEscritorio": "Escritório",
     "grupoMinhaConta": "Minha conta",
     "minhaConta": "Minha conta",
+    "tutoriais": "Tutoriais",
     "abrirMenu": "Abrir menu",
     "fecharMenu": "Fechar menu"
   },
@@ -73,7 +74,8 @@
     "redefinirSenha": "Nova senha",
     "verificarEmail": "Confirmar e-mail",
     "minhaConta": "Minha conta",
-    "confirmarNovoEmail": "Confirmar novo e-mail"
+    "confirmarNovoEmail": "Confirmar novo e-mail",
+    "tutoriais": "Tutoriais · TeMandei"
   },
   "auth": {
     "login": {
@@ -533,6 +535,32 @@
           "um": "dia depois do prazo",
           "mais": "dias depois do prazo"
         }
+      }
+    }
+  },
+  "tutoriais": {
+    "titulo": "Tutoriais",
+    "subtitulo": "Vídeos curtos para você começar rápido e tirar o máximo do TeMandei.",
+    "minutos": "{{ minutos }} min",
+    "assistir": "Assistir ao vídeo",
+    "capa": "Assistir: {{ titulo }}",
+    "avisoYoutube": "O vídeo vem do YouTube e só é carregado depois que você tocar em assistir.",
+    "abrirYoutube": "Abrir no YouTube",
+    "capitulos": "Ir direto para",
+    "passoAPasso": {
+      "titulo": "Passo a passo do escritório",
+      "descricao": "Do cadastro do cliente ao ZIP com tudo organizado: pedir os documentos por um link, acompanhar o envio, receber o lembrete automático e conferir.",
+      "capitulos": {
+        "abertura": "Abertura",
+        "cliente": "Cadastrar o cliente",
+        "pedido": "Da lista ao pedido",
+        "link": "Criar o pedido e enviar o link",
+        "envio": "O cliente envia os documentos",
+        "acompanhar": "Você acompanha o andamento",
+        "lembrete": "O lembrete automático",
+        "conclui": "O cliente conclui",
+        "zip": "Conferir, concluir e baixar o ZIP",
+        "fechamento": "Fechamento"
       }
     }
   },

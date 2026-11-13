@@ -19,7 +19,7 @@ const names = [
   'chevron_left', 'flag', 'waving_hand', 'keyboard_arrow_down', 'fact_check', 'visibility_off', 'history', 'open_in_new',
   'pause', 'play_arrow', 'event_repeat', 'credit_card', 'science', 'admin_panel_settings', 'gavel',
   'account_circle', 'devices', 'drag_indicator', 'more_vert', 'library_add', 'playlist_add', 'content_paste', 'keyboard_arrow_up',
-  'tune', 'add_circle', 'bolt', 'content_copy', 'bookmark_add', 'menu', 'arrow_upward', 'arrow_downward',
+  'play_circle', 'tune', 'add_circle', 'bolt', 'content_copy', 'bookmark_add', 'menu', 'arrow_upward', 'arrow_downward',
 ];
 
 const dir = join(root, 'node_modules/@material-symbols/svg-400/outlined');

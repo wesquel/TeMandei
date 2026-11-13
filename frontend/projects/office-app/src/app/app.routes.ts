@@ -152,6 +152,11 @@ export const routes: Routes = [
         title: 'titulos.equipe',
       },
       {
+        path: 'tutoriais',
+        loadComponent: () => import('./pages/tutorials-page').then((m) => m.TutorialsPage),
+        title: 'titulos.tutoriais',
+      },
+      {
         path: 'minha-conta',
         loadComponent: () => import('./pages/account-page').then((m) => m.AccountPage),
         canDeactivate: [semAlteracoesPerdidas],
