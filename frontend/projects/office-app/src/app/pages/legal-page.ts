@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { Icon } from '@design/icon';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { map } from 'rxjs';
 
@@ -15,13 +14,13 @@ interface Secao {
 }
 
 /**
- * Páginas legais do app (Termos, Privacidade, DPA, suboperadores, retenção e segurança). São RASCUNHOS até o advogado revisar, e
- * dizem isso no topo de cada uma. Públicas (sem login), porque o contrato começa antes do cadastro. O texto descreve o que o
- * sistema realmente faz e não promete o que ele não faz (por exemplo, não há antivírus).
+ * Páginas legais do app (Termos, Privacidade, DPA, suboperadores, retenção e segurança), já revisadas por advogado. Públicas (sem
+ * login), porque o contrato começa antes do cadastro. O texto descreve o que o sistema realmente faz e não promete o que ele não faz
+ * (por exemplo, não há antivírus).
  */
 @Component({
   selector: 'app-legal-page',
-  imports: [RouterLink, TranslocoPipe, Icon],
+  imports: [RouterLink, TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="legal">
@@ -35,7 +34,6 @@ interface Secao {
       </header>
 
       <main class="legal__body">
-        <p class="an-alert an-alert-warning" role="note"><app-icon name="gavel" [size]="18" />{{ 'legal.rascunho' | transloco }}</p>
         <h1>{{ 'legal.' + doc() + '.titulo' | transloco }}</h1>
         <p class="text-muted">{{ 'legal.' + doc() + '.resumo' | transloco }}</p>
         @for (s of secoes(); track $index) {

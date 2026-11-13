@@ -1179,7 +1179,6 @@
     }
   },
   "legal": {
-    "rascunho": "RASCUNHO: este texto ainda não foi revisado por advogado e não vale como contrato até ser revisado. Os trechos entre colchetes serão preenchidos.",
     "indice": "Documentos legais",
     "atualizado": "Rascunho de outubro de 2026.",
     "termos": {
@@ -1216,11 +1215,11 @@
         },
         "s8": {
           "titulo": "8. Disponibilidade",
-          "texto": "Trabalhamos para manter o serviço no ar, mas não prometemos disponibilidade ininterrupta nem damos garantia de nível de serviço nesta fase. [Detalhar após a validação com os primeiros escritórios.]"
+          "texto": "O TeMandei emprega esforços comercialmente razoáveis para manter a plataforma disponível, estável e acessível aos usuários, buscando minimizar interrupções e indisponibilidades.\n\nA disponibilidade do serviço poderá ser afetada por manutenções programadas, atualizações, correções técnicas, falhas de infraestrutura, indisponibilidade de fornecedores terceirizados, problemas de conectividade ou eventos fora do controle do TeMandei.\n\nSempre que possível, manutenções programadas que possam causar indisponibilidade serão comunicadas previamente aos escritórios cadastrados.\n\nNesta fase de operação, o TeMandei não estabelece percentual mínimo de disponibilidade (SLA), nem garante funcionamento ininterrupto da plataforma. Eventuais compromissos específicos de disponibilidade poderão ser definidos futuramente em condições comerciais ou contratuais próprias."
         },
         "s9": {
           "titulo": "9. Mudanças e contato",
-          "texto": "Podemos atualizar estes termos; avisaremos por e-mail antes de mudanças relevantes. Dúvidas: contato@temandei.com.br. Foro: [comarca a definir]."
+          "texto": "Podemos atualizar estes termos; avisaremos por e-mail antes de mudanças relevantes. Dúvidas: contato@temandei.com.br. Foro: Comarca de Campina Grande/PB."
         }
       }
     },
@@ -1254,11 +1253,11 @@
         },
         "s7": {
           "titulo": "7. Segurança",
-          "texto": "Veja a página de segurança. Se houver um incidente que afete dados pessoais, avisaremos o escritório sem demora injustificada. [Prazo a definir com o advogado.]"
+          "texto": "Adotamos medidas técnicas e administrativas para proteger os dados pessoais contra acessos não autorizados, perda, alteração, divulgação ou qualquer forma de tratamento inadequado. Se houver um incidente de segurança que possa acarretar risco ou dano relevante aos titulares, realizaremos as comunicações necessárias à ANPD e aos titulares afetados, conforme os prazos e procedimentos previstos na legislação aplicável."
         },
         "s8": {
           "titulo": "8. Contato",
-          "texto": "Encarregado pelo tratamento de dados: [nome a definir]. Contato: contato@temandei.com.br."
+          "texto": "Para assuntos relacionados à privacidade e à proteção de dados pessoais, entre em contato pelo endereço contato@temandei.com.br."
         }
       }
     },
@@ -1288,7 +1287,7 @@
         },
         "s6": {
           "titulo": "6. Direitos dos titulares e incidentes",
-          "texto": "O TeMandei ajuda o escritório a responder a pedidos dos titulares (por exemplo, exportando ou apagando dados). Em caso de incidente de segurança com dados pessoais, o TeMandei avisa o escritório sem demora injustificada. [Prazo a definir.]"
+          "texto": "O TeMandei auxilia o escritório no atendimento às solicitações dos titulares de dados pessoais, incluindo pedidos de acesso, correção, exportação e exclusão de dados, observadas as limitações legais e contratuais aplicáveis. Em caso de incidente de segurança envolvendo dados pessoais, o TeMandei comunicará o escritório responsável em até 48 horas após tomar conhecimento do ocorrido, fornecendo as informações disponíveis para permitir a avaliação do incidente e a adoção das medidas necessárias."
         },
         "s7": {
           "titulo": "7. Devolução e eliminação",
@@ -1296,7 +1295,7 @@
         },
         "s8": {
           "titulo": "8. Auditoria",
-          "texto": "O escritório pode pedir informações para verificar o cumprimento deste acordo. [Formato e frequência a definir.]"
+          "texto": "O escritório poderá solicitar, mediante comunicação prévia, informações e documentos razoavelmente necessários para verificar o cumprimento das obrigações previstas neste acordo, especialmente aquelas relacionadas à segurança da informação e à proteção de dados pessoais.\n\nAs solicitações deverão ser realizadas por escrito, com antecedência mínima de 10 dias úteis, limitadas a uma solicitação por período de 12 meses, salvo em situações de incidentes de segurança ou suspeitas fundamentadas de descumprimento contratual.\n\nAs auditorias serão realizadas preferencialmente por meio de documentação, relatórios e esclarecimentos fornecidos pelo TeMandei, sem comprometer a segurança, a confidencialidade ou a operação da plataforma."
         }
       }
     },
@@ -1306,11 +1305,11 @@
       "secoes": {
         "s1": {
           "titulo": "Hospedagem e armazenamento",
-          "texto": "Servidores, banco de dados e armazenamento de arquivos: [provedor de nuvem e região a definir; no desenvolvimento tudo roda localmente]."
+          "texto": "Servidores, banco de dados e armazenamento de arquivos: Amazon Web Services (AWS), região América do Sul (São Paulo – sa-east-1). No ambiente de desenvolvimento, os serviços podem ser executados localmente."
         },
         "s2": {
           "titulo": "Envio de e-mail",
-          "texto": "Lembretes aos clientes, avisos ao escritório e convites: [provedor de envio de e-mail a definir]. Recebe o endereço de destino, o assunto e o texto das mensagens."
+          "texto": "Lembretes aos clientes, avisos ao escritório e convites: Amazon Simple Email Service (Amazon SES), serviço de envio de e-mails da AWS. O serviço recebe os endereços de destino, assuntos e conteúdos das mensagens necessários para realizar os disparos."
         },
         "s3": {
           "titulo": "Pagamentos",
@@ -1378,7 +1377,7 @@
         },
         "s6": {
           "titulo": "Cópias de segurança e incidentes",
-          "texto": "[Política de cópias de segurança, plano de resposta a incidentes e canal para relatar vulnerabilidades: a definir.]"
+          "texto": "O TeMandei adota medidas de segurança para preservar a disponibilidade, a integridade e a confidencialidade dos dados armazenados.\n\nTodos os dias, o TeMandei faz uma cópia de segurança do banco de dados e dos arquivos enviados, guardada em armazenamento privado da AWS, na mesma região (São Paulo), com criptografia, bloqueio de acesso público e acesso restrito. As cópias do banco de dados são mantidas por 35 dias e, depois disso, apagadas automaticamente. O disco do servidor também tem cópias diárias, mantidas por 7 dias. Os procedimentos de recuperação são usados para restaurar os dados em caso de falha, perda ou incidente.\n\nEm caso de incidente de segurança, o TeMandei inicia um processo de identificação, avaliação, contenção e correção, e comunica o escritório afetado em até 48 horas depois de tomar conhecimento, conforme o Acordo de Tratamento de Dados (DPA).\n\nVulnerabilidades ou suspeitas de falha de segurança podem ser comunicadas pelo endereço contato@temandei.com.br."
         }
       }
     }
