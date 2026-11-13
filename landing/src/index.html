@@ -18,7 +18,7 @@
     <meta name="theme-color" content="#12131c" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'self'; frame-ancestors 'none'"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; media-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'self'; frame-ancestors 'none'"
     />
     <link rel="icon" type="image/svg+xml" href="icon.svg" />
     <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png" />
@@ -116,6 +116,32 @@
                 <span><b>2</b>para revisar</span>
               </span>
             </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====================================================== VÍDEO
+           Arquivo hospedado aqui (assets/video/): nada de fora é carregado e o vídeo só baixa quando a pessoa toca em reproduzir (preload="none").
+           O passo a passo completo mora no YouTube; aqui só há um link comum, que não carrega nada. -->
+      <section class="section" id="video" aria-labelledby="video-titulo">
+        <div class="container video-sec">
+          <div class="video-sec__text">
+            <p class="eyebrow">Em 45 segundos</p>
+            <h2 id="video-titulo">Veja como funciona, da cobrança ao ZIP.</h2>
+            <p class="section__lead">
+              A Ana pede os documentos por um link, a Marta envia pelo celular, o lembrete sai sozinho e tudo chega organizado.
+              Trazer os clientes e sair do produto também são simples.
+            </p>
+            <a class="an-btn an-btn-md an-btn-secondary" href="https://www.youtube.com/watch?v=yuId45dIIuI" target="_blank" rel="noopener"
+              ><i data-icon="open_in_new" data-size="18"></i>Ver o passo a passo completo (4 min)</a
+            >
+          </div>
+          <div class="video-sec__player">
+            <video controls preload="none" playsinline poster="assets/video/teaser-capa.jpg" width="720" height="1280"
+              aria-label="Vídeo de 45 segundos mostrando como o TeMandei funciona">
+              <source src="assets/video/teaser.mp4" type="video/mp4" />
+              Seu navegador não reproduz este vídeo. <a href="assets/video/teaser.mp4">Baixe o vídeo</a>.
+            </video>
           </div>
         </div>
       </section>

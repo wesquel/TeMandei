@@ -229,3 +229,11 @@ html { scroll-behavior: smooth; scroll-padding-top: 88px; }
 @media (max-width: 520px) { .hero__icon { width: 64px; height: 64px; border-radius: 15px; right: 2%; top: -14px; } }
 .lgpd-note { margin: 0; font: 400 13px/20px var(--font-sans); color: var(--text-muted); }
 .lgpd-note a { color: var(--primary-text); }
+
+/* ------------------------------------------------------------------ vídeo (teaser hospedado aqui) */
+.video-sec { display: grid; grid-template-columns: minmax(0, 540px) 320px; justify-content: center; gap: 96px; align-items: center; }
+.video-sec__text { max-width: 540px; }
+.video-sec__text .an-btn { margin-top: var(--space-6); }
+.video-sec__player { width: 100%; border-radius: 36px; padding: 10px; background: var(--surface); border: 1px solid var(--border-strong); box-shadow: var(--shadow-lg); }
+.video-sec__player video { display: block; width: 100%; height: auto; aspect-ratio: 9 / 16; border-radius: 28px; background: #000; }
+@media (max-width: 960px) { .video-sec { grid-template-columns: minmax(0, 1fr); justify-items: start; gap: var(--space-8); } .video-sec__text { max-width: none; } .video-sec__player { justify-self: center; max-width: 320px; } }

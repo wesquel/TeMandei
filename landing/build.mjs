@@ -72,6 +72,11 @@ writeFileSync(join(dist, 'index.html'), html);
 for (const file of ['landing.css', 'landing.js']) {
   cpSync(join(src, file), join(dist, file));
 }
+// vídeo e capa ficam em assets/video: o Nginx só serve da landing o que está em /assets/ (o resto cai no painel)
+mkdirSync(join(dist, 'assets', 'video'), { recursive: true });
+for (const file of ['teaser.mp4', 'teaser-capa.jpg']) {
+  cpSync(join(src, 'media', file), join(dist, 'assets', 'video', file));
+}
 for (const icon of ['favicon.ico', 'icon.svg', 'favicon-32.png', 'apple-touch-icon.png']) {
   cpSync(join(root, 'frontend', 'projects', 'client-page', 'public', icon), join(dist, icon));
 }

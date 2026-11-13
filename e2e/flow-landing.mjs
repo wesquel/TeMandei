@@ -53,7 +53,15 @@ check(`a ação principal segue o servidor (${abertoNoServidor ? 'cadastro' : 'l
     abertoNoServidor ? !/fundador/i.test(corpo) && !corpo.includes('Entrar na lista') : corpo.includes('Quero ser fundador') && corpo.includes('Entrar na lista'));
 }
 const headings = await desktop.getByRole('heading', { level: 2 }).allInnerTexts();
-check('as seções contam a história (problema, passos, o que muda, conta, segurança, preço, perguntas, lista)', headings.length === 8, `${headings.length} títulos`);
+check('as seções contam a história (vídeo, problema, passos, o que muda, conta, segurança, preço, perguntas, lista)', headings.length === 9, `${headings.length} títulos`);
+{
+  // o vídeo é um arquivo do próprio site, só baixa quando a pessoa toca em reproduzir e a capa também é nossa
+  const video = desktop.locator('#video video');
+  check('a seção de vídeo tem o teaser hospedado aqui, sem baixar antes do toque (preload=none) e com capa própria',
+    (await video.getAttribute('preload')) === 'none' && (await video.getAttribute('poster')) === 'assets/video/teaser-capa.jpg' && (await video.locator('source').getAttribute('src')) === 'assets/video/teaser.mp4');
+  check('o link do passo a passo completo vai ao YouTube em outra aba, sem carregar nada de lá',
+    (await desktop.getByRole('link', { name: /passo a passo completo/ }).getAttribute('href')) === 'https://www.youtube.com/watch?v=yuId45dIIuI' && external.length === 0, external.join(','));
+}
 await shot(desktop, '40-landing');
 check('os cards de funcionalidades dizem a verdade: tudo "Disponível" e nada "Chegando"',
   (await desktop.locator('#o-que-muda .an-badge', { hasText: 'Disponível' }).count()) === 6 && (await desktop.getByText('Chegando').count()) === 0);

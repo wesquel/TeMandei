@@ -21,6 +21,9 @@ const TYPES = {
   '.woff': 'font/woff',
   '.ico': 'image/x-icon',
   '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.mp4': 'video/mp4',
 };
 
 createServer((req, res) => {
@@ -42,7 +45,23 @@ createServer((req, res) => {
   }
   const file = normalize(join(root, url.pathname === '/' ? 'index.html' : url.pathname));
   if (file.startsWith(root) && existsSync(file) && statSync(file).isFile()) {
-    res.writeHead(200, { 'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream' });
+    const tipo = TYPES[extname(file)] ?? 'application/octet-stream';
+    const tamanho = statSync(file).size;
+    // o navegador pede o vídeo por faixas (Range) para tocar e pular; o Nginx faz isso sozinho, aqui só o mínimo
+    const faixa = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range ?? '');
+    if (faixa && (faixa[1] !== '' || faixa[2] !== '')) {
+      const ini = faixa[1] === '' ? Math.max(0, tamanho - Number(faixa[2])) : Number(faixa[1]);
+      const fim = faixa[1] === '' || faixa[2] === '' ? tamanho - 1 : Math.min(Number(faixa[2]), tamanho - 1);
+      if (ini > fim || ini >= tamanho) {
+        res.writeHead(416, { 'Content-Range': `bytes */${tamanho}` });
+        res.end();
+        return;
+      }
+      res.writeHead(206, { 'Content-Type': tipo, 'Accept-Ranges': 'bytes', 'Content-Range': `bytes ${ini}-${fim}/${tamanho}`, 'Content-Length': fim - ini + 1 });
+      createReadStream(file, { start: ini, end: fim }).pipe(res);
+      return;
+    }
+    res.writeHead(200, { 'Content-Type': tipo, 'Accept-Ranges': 'bytes', 'Content-Length': tamanho });
     createReadStream(file).pipe(res);
     return;
   }
