@@ -20,6 +20,8 @@ const LEG = [
   [T.c4[0], T.c4[1], '2', 'Ele envia cada documento e vê o que falta'],
   [T.c5[0], T.c5[1], '', 'Quem esquece recebe um lembrete por e-mail'],
   [T.c6[0], T.c6[1], '3', 'Você recebe tudo organizado em um ZIP'],
+  [T.c7[0], T.c7[1], '', 'Trazer os clientes é só importar a planilha'],
+  [T.c8[0], T.c8[1], '', 'Não é para você? Cancele e leve os seus arquivos'],
 ];
 let legAtual = -1;
 function legenda(t) {
@@ -62,7 +64,7 @@ const vibra = (t, instantes) => {
 };
 
 function cenaEscritorio(t) {
-  const vis = Math.max(jan(t, -1, T.c2[1] + 0.4, 0.4), jan(t, T.c6[0] - 0.4, T.c6[1] + 0.4, 0.4));
+  const vis = Math.max(jan(t, -1, T.c2[1] + 0.4, 0.4), jan(t, T.c6[0] - 0.4, T.c8[1] + 0.4, 0.4));
   op($('esc'), vis);
   if (vis <= 0) return;
   const p = eio(pr(t, T.desloca1, T.desloca1 + 0.7));
@@ -79,7 +81,7 @@ function cenaEscritorio(t) {
   wrap.setAttribute('transform', `translate(190 540) scale(1.7) translate(200 520) rotate(${balanco}) translate(-200 -520)`);
   // braço levantado (cena 6)
   const pb = eo(pr(t, T.anaBraco, T.anaBraco + 0.6));
-  mostra($('ana-braco'), pb > 0 && t > T.c6[0] - 0.5);
+  mostra($('ana-braco'), pb > 0 && t > T.c6[0] - 0.5 && t < T.c6[1] + 0.1);
   if (pb > 0) {
     const acena = pb >= 1 ? Math.sin((t - T.anaBraco - 0.6) * 9) * 14 : 0;
     const hx = lerp(330, 352, pb) + acena, hy = lerp(420, 140, pb);
@@ -234,7 +236,7 @@ function cenaSalao(t) {
 }
 
 function cenaFecho(t) {
-  const vis = jan(t, T.fecho[0] - 0.2, 40, 0.5);
+  const vis = jan(t, T.fecho[0] - 0.2, T.total + 1, 0.5);
   op($('fin'), vis);
   if (vis <= 0) return;
   const it = (id, a, y0 = 30) => { const q = eo(pr(t, a, a + 0.5)); const el = $(id); op(el, q); tf(el, 0, (1 - q) * y0); };
@@ -292,13 +294,74 @@ function cenaSeis(t) {
   }
 }
 
+/** cena 7: a planilha cai na área de importação, os clientes aparecem e o botão confirma */
+function cenaSete(t) {
+  const c = $('card7');
+  const ent = eo(pr(t, T.card7, T.card7 + 0.5));
+  const sai = pr(t, T.c7[1] - 0.2, T.c7[1] + 0.3);
+  op(c, ent * (1 - sai));
+  if (ent <= 0 || sai >= 1) return;
+  tf(c, 530 + (1 - ent) * 90, 600);
+  // a planilha vem de cima, à direita, e pousa na área de soltar
+  const u = eo(pr(t, T.arq[0], T.arq[1]));
+  const arq = $('c7-arq');
+  mostra(arq, t >= T.arq[0]);
+  tf(arq, lerp(330, 125, u), lerp(-60, 167, u), lerp(8, 0, u), 1);
+  mostra($('c7-solte'), t < T.arq[0]);
+  T.linhas7.forEach((a, k) => {
+    const q = eo(pr(t, a, a + 0.3));
+    const el = $('c7-r' + k); op(el, q); tf(el, 0, (1 - q) * 16);
+  });
+  const pulso = Math.max(0, 1 - Math.abs(t - T.clique7) / 0.14);
+  tf($('c7-botao'), 240, 541, 0, 1 - 0.05 * pulso, 240, 541);
+  const ok = pr(t, T.importados, T.importados + 0.25);
+  op($('c7-ok'), ok);
+  tf($('c7-ok-c'), 240, 230, 0, Math.max(0.01, eb(pr(t, T.importados + 0.05, T.importados + 0.5))));
+}
+
+/** cena 8: cancelar é um clique e o ZIP com tudo sai voando para a mão da Ana */
+function cenaOito(t) {
+  const c = $('card8');
+  const ent = eo(pr(t, T.card8, T.card8 + 0.5));
+  const sai = pr(t, T.c8[1] - 0.3, T.c8[1] + 0.2);
+  op(c, ent * (1 - sai));
+  const z = $('zip8');
+  const voo = pr(t, T.zip8[0], T.zip8[1]);
+  mostra(z, t >= T.zip8[0] && t < T.pega8 + 0.35);
+  if (ent > 0 && sai < 1) {
+    tf(c, 530 + (1 - ent) * 90, 600);
+    const pulso = Math.max(0, 1 - Math.abs(t - T.clique8) / 0.14);
+    tf($('c8-botao'), 240, 541, 0, 1 - 0.05 * pulso, 240, 541);
+    const ok = pr(t, T.cancelada, T.cancelada + 0.25);
+    op($('c8-ok'), ok);
+    tf($('c8-ok-c'), 240, 220, 0, Math.max(0.01, eb(pr(t, T.cancelada + 0.05, T.cancelada + 0.5))));
+  }
+  if (t >= T.zip8[0] && t < T.pega8 + 0.35) {
+    const p0 = [770, 960], p1 = [560, 760], p2 = [300, 1090];
+    const [x, y] = bez(p0, p1, p2, eio(voo));
+    const sumir = pr(t, T.pega8, T.pega8 + 0.35);
+    tf(z, x, y, lerp(-8, 6, voo), lerp(0.55, 0.62, voo) * (1 - 0.4 * sumir));
+    z.style.opacity = 1 - sumir;
+  }
+  for (let k = 0; k < 8; k++) {
+    const f = $('fb' + k), u = pr(t, T.pega8, T.pega8 + 0.8);
+    mostra(f, u > 0 && u < 1);
+    if (u > 0 && u < 1) {
+      const ang = (k / 8) * Math.PI * 2 + 0.3, d = eo(u) * 150;
+      f.setAttribute('cx', 300 + Math.cos(ang) * d); f.setAttribute('cy', 1090 + Math.sin(ang) * d); f.setAttribute('r', 10 * (1 - u)); f.setAttribute('opacity', 1 - u);
+    }
+  }
+}
+
 function quadro(t) {
   legenda(t);
-  op($('painel'), 1 - pr(t, T.c6[1] - 0.3, T.c6[1] + 0.3));
+  op($('painel'), 1 - pr(t, T.c8[1] - 0.3, T.c8[1] + 0.3));
   // elementos que só vivem em certas cenas começam ocultos e cada função liga o que precisa
   cenaEscritorio(t);
   cenaSalao(t);
   cenaSeis(t);
+  cenaSete(t);
+  cenaOito(t);
   cenaFecho(t);
 }
 window.quadro = quadro;

@@ -57,6 +57,11 @@ const papel = (id, rotulo) => `<g id="${id}" style="display:none"><rect x="-45" 
   <path d="M15 -56 l30 30 h-30z" fill="${COR.suave2}"/><rect x="-28" y="-6" width="56" height="8" rx="4" fill="${COR.suave2}"/><rect x="-28" y="12" width="40" height="8" rx="4" fill="${COR.suave2}"/>
   ${txt(0, 46, rotulo, { tam: 14, peso: 700, cor: COR.primaria, ancora: 'middle' })}</g>`;
 
+/** O pacote ZIP (usado na cena 6 e na cena 8): centrado em (0,0) */
+const zipg = (id) => `<g id="${id}" style="display:none"><rect x="-62" y="-78" width="124" height="156" rx="18" fill="${COR.primaria}" filter="url(#sombra)"/>
+  <rect x="-8" y="-78" width="16" height="104" fill="#fff" opacity=".9"/>${[...Array(5)].map((_, k) => `<rect x="${k % 2 ? 0 : -14}" y="${-72 + k * 20}" width="14" height="10" rx="3" fill="${COR.primaria}"/>`).join('')}
+  ${txt(0, 60, 'ZIP', { tam: 30, peso: 800, cor: '#fff', ancora: 'middle' })}</g>`;
+
 const casca = (id, w, h) => `<g id="${id}" style="display:none"><rect width="${w}" height="${h}" rx="38" fill="#fff" filter="url(#sombra)"/>`;
 const linha = (x, y, w, h = 56) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="16" fill="${COR.fundo}" stroke="${COR.suave2}" stroke-width="2"/>`;
 const marca = (id, y, linhaTxt) => `<g id="${id}">
@@ -145,10 +150,37 @@ ${casca('card6', 480, 620)}
   <g id="c6-aceitar"><rect x="28" y="470" width="204" height="70" rx="35" fill="#fff" stroke="${COR.primaria}" stroke-width="3"/>${txt(130, 516, 'Aceitar todos', { tam: 24, peso: 500, cor: COR.primaria, ancora: 'middle' })}</g>
   <g id="c6-zipb"><rect x="248" y="470" width="204" height="70" rx="35" fill="${COR.primaria}"/>${txt(350, 516, 'Baixar ZIP', { tam: 26, peso: 500, cor: '#fff', ancora: 'middle' })}</g></g>
 
-<g id="zip" style="display:none"><rect x="-62" y="-78" width="124" height="156" rx="18" fill="${COR.primaria}" filter="url(#sombra)"/>
-  <rect x="-8" y="-78" width="16" height="104" fill="#fff" opacity=".9"/>${[...Array(5)].map((_, k) => `<rect x="${k % 2 ? 0 : -14}" y="${-72 + k * 20}" width="14" height="10" rx="3" fill="${COR.primaria}"/>`).join('')}
-  ${txt(0, 60, 'ZIP', { tam: 30, peso: 800, cor: '#fff', ancora: 'middle' })}</g>
+${zipg('zip')}
 <g id="faiscas">${[...Array(8)].map((_, k) => `<circle id="fa${k}" r="9" fill="${k % 2 ? '#8A94E8' : COR.primaria}" style="display:none"/>`).join('')}</g>
+
+<!-- ================= cena 7: importar a planilha de clientes ================= -->
+${casca('card7', 480, 620)}
+  <g transform="translate(28 26)">${logo(56)}</g>${txt(100, 66, 'Importar clientes', { tam: 31, peso: 700 })}
+  ${txt(28, 128, 'Planilha de clientes', { tam: 22, cor: COR.muted })}
+  <rect x="28" y="144" width="424" height="110" rx="22" fill="${COR.fundo}" stroke="${COR.suave2}" stroke-width="3" stroke-dasharray="12 10"/>
+  ${txt(240, 206, 'Solte a planilha aqui', { tam: 26, cor: COR.muted, ancora: 'middle', id: 'c7-solte' })}
+  <g id="c7-arq" style="display:none"><rect width="230" height="64" rx="16" fill="#fff" stroke="${COR.primaria}" stroke-width="3" filter="url(#sombra)"/>
+    <rect x="14" y="14" width="36" height="36" rx="8" fill="${COR.ok}"/>${txt(32, 39, 'CSV', { tam: 14, peso: 800, cor: '#fff', ancora: 'middle' })}${txt(62, 41, 'clientes.csv', { tam: 24, peso: 500 })}</g>
+  ${['Marta · Salão Bela Vista', 'Carlos · Padaria Central', 'Beatriz · Clínica Vida'].map((n, k) => `<g id="c7-r${k}" style="display:none"><g transform="translate(0 ${280 + k * 68})">${linha(28, 0, 424, 56)}${txt(46, 36, n, { tam: 23, peso: 500 })}
+    <circle cx="418" cy="28" r="15" fill="${COR.ok}"/><path d="M411 28 l5 5 l10 -11" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g></g>`).join('')}
+  <g id="c7-botao"><rect x="28" y="506" width="424" height="70" rx="35" fill="${COR.primaria}"/>${txt(240, 552, 'Importar clientes', { tam: 28, peso: 500, cor: '#fff', ancora: 'middle' })}</g>
+  <g id="c7-ok" style="display:none"><rect x="0" y="100" width="480" height="520" rx="38" fill="#fff"/>
+    <g id="c7-ok-c" transform="translate(240 230)"><circle r="62" fill="#DDF5E8"/><path d="M-26 2 l18 18 l36 -40" stroke="${COR.ok}" stroke-width="12" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+    ${txt(240, 350, '42 clientes importados', { tam: 32, peso: 700, ancora: 'middle' })}${txt(240, 398, 'Prontos para receber pedidos', { tam: 24, cor: COR.muted, ancora: 'middle' })}</g></g>
+
+<!-- ================= cena 8: sair é fácil, cancelar e levar os arquivos ================= -->
+${casca('card8', 480, 620)}
+  <g transform="translate(28 26)">${logo(56)}</g>${txt(100, 66, 'Assinatura', { tam: 31, peso: 700 })}
+  ${linha(28, 130, 424, 80)}${txt(52, 180, 'Plano do escritório', { tam: 26, peso: 500 })}
+  <rect x="332" y="154" width="96" height="34" rx="17" fill="#DDF5E8"/>${txt(380, 178, 'Ativa', { tam: 21, peso: 500, cor: COR.ok, ancora: 'middle' })}
+  ${txt(28, 262, 'Sem fidelidade. Cancele quando quiser.', { tam: 23, cor: COR.muted })}
+  <g id="c8-botao"><rect x="28" y="506" width="424" height="70" rx="35" fill="#fff" stroke="${COR.muted}" stroke-width="3"/>${txt(240, 552, 'Cancelar assinatura', { tam: 28, peso: 500, cor: COR.texto, ancora: 'middle' })}</g>
+  <g id="c8-ok" style="display:none"><rect x="0" y="100" width="480" height="520" rx="38" fill="#fff"/>
+    <g id="c8-ok-c" transform="translate(240 220)"><circle r="62" fill="${COR.suave}"/><path d="M-30 -8 h60 v44 h-60z M-30 -8 l30 -26 l30 26" stroke="${COR.primaria}" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+    ${txt(240, 340, 'Assinatura cancelada', { tam: 32, peso: 700, ancora: 'middle' })}${txt(240, 388, 'Você tem 30 dias para levar tudo', { tam: 24, cor: COR.muted, ancora: 'middle' })}
+    <rect x="28" y="470" width="424" height="70" rx="35" fill="${COR.primaria}"/>${txt(240, 516, 'Baixar tudo em ZIP', { tam: 28, peso: 500, cor: '#fff', ancora: 'middle' })}</g></g>
+${zipg('zip8')}
+<g id="faiscas8">${[...Array(8)].map((_, k) => `<circle id="fb${k}" r="9" fill="${k % 2 ? '#8A94E8' : COR.primaria}" style="display:none"/>`).join('')}</g>
 
 ${papel('doc0', 'Extrato')}${papel('doc1', 'Notas')}${papel('doc2', 'Folha')}
 
@@ -158,8 +190,8 @@ ${papel('doc0', 'Extrato')}${papel('doc1', 'Notas')}${papel('doc2', 'Folha')}
 <!-- ================= fecho (cena 7) ================= -->
 <g id="fin">
   <g id="fin-logo" transform="translate(540 440)"><g transform="translate(-300 -50)">${logo(100)}</g>${txt(-180, 28, '<tspan fill="' + COR.primaria + '">Te</tspan>Mandei', { tam: 100, peso: 800 })}</g>
-  <g id="fin-t1">${txt(540, 700, '30 dias grátis', { tam: 118, peso: 500, ancora: 'middle' })}</g>
-  <g id="fin-t2">${txt(540, 800, '5 vagas de escritório fundador', { tam: 50, cor: COR.muted, ancora: 'middle' })}${txt(540, 868, '50% de desconto por 12 meses', { tam: 50, cor: COR.muted, ancora: 'middle' })}</g>
+  <g id="fin-t1">${txt(540, 700, '14 dias grátis', { tam: 118, peso: 500, ancora: 'middle' })}</g>
+  <g id="fin-t2">${txt(540, 820, 'sem cartão de crédito', { tam: 56, cor: COR.muted, ancora: 'middle' })}</g>
   <g id="fin-url"><rect x="250" y="930" width="580" height="104" rx="52" fill="${COR.texto}"/>${txt(540, 1000, 'temandei.com.br', { tam: 56, peso: 500, cor: '#fff', ancora: 'middle' })}</g>
   <g clip-path="url(#cl-fin)">
     <g id="fin-ana"><g transform="translate(110 1260) scale(.85)">${ana('feliz')}</g></g>
