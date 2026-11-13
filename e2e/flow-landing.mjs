@@ -53,18 +53,18 @@ check(`a ação principal segue o servidor (${abertoNoServidor ? 'cadastro' : 'l
     abertoNoServidor ? !/fundador/i.test(corpo) && !corpo.includes('Entrar na lista') : corpo.includes('Quero ser fundador') && corpo.includes('Entrar na lista'));
 }
 const headings = await desktop.getByRole('heading', { level: 2 }).allInnerTexts();
-check('as seções contam a história (vídeo, problema, passos, o que muda, conta, segurança, preço, perguntas, lista)', headings.length === 9, `${headings.length} títulos`);
+check('a página tem 6 blocos com título (passos, o que muda, conta, preço, perguntas, contato) e o início com o vídeo', headings.length === 6, `${headings.length} títulos`);
 {
   // o vídeo é um arquivo do próprio site, só baixa quando a pessoa toca em reproduzir e a capa também é nossa
-  const video = desktop.locator('#video video');
-  check('a seção de vídeo tem o teaser hospedado aqui, sem baixar antes do toque (preload=none) e com capa própria',
+  const video = desktop.locator('.hero__player video');
+  check('o início tem o teaser hospedado aqui, sem baixar antes do toque (preload=none) e com capa própria',
     (await video.getAttribute('preload')) === 'none' && (await video.getAttribute('poster')) === 'assets/video/teaser-capa.jpg' && (await video.locator('source').getAttribute('src')) === 'assets/video/teaser.mp4');
   check('o link do passo a passo completo vai ao YouTube em outra aba, sem carregar nada de lá',
     (await desktop.getByRole('link', { name: /passo a passo completo/ }).getAttribute('href')) === 'https://www.youtube.com/watch?v=yuId45dIIuI' && external.length === 0, external.join(','));
 }
 await shot(desktop, '40-landing');
-check('os cards de funcionalidades dizem a verdade: tudo "Disponível" e nada "Chegando"',
-  (await desktop.locator('#o-que-muda .an-badge', { hasText: 'Disponível' }).count()) === 6 && (await desktop.getByText('Chegando').count()) === 0);
+check('os 6 cards de funcionalidades só falam do que existe (sem selos "Disponível" repetidos e nada "Chegando")',
+  (await desktop.locator('#o-que-muda article').count()) === 6 && (await desktop.locator('#o-que-muda .an-badge', { hasText: 'Disponível' }).count()) === 0 && (await desktop.getByText('Chegando').count()) === 0);
 check('nenhum texto da página promete "a caminho" para o que já existe', !(await desktop.locator('body').innerText()).includes('estão a caminho'));
 const scrollY = () => desktop.evaluate(() => Math.round(window.scrollY));
 const untilTop = async () => { for (let i = 0; i < 40; i++) { if ((await scrollY()) === 0) return true; await desktop.waitForTimeout(100); } return false; };
@@ -79,10 +79,10 @@ await desktop.waitForTimeout(300);
 await desktop.getByRole('link', { name: 'TeMandei, voltar ao topo' }).click();
 check('a marca no cabeçalho também volta ao topo de verdade', await untilTop(), `scrollY=${await scrollY()}`);
 
-// calculadora: 80 x (3 x 5 + 10) / 60 = 33 h; 200 clientes = 83 h
+// calculadora compacta: 80 clientes x 25 min / 60 = 33 h; 200 clientes = 83 h
 check('a calculadora parte do exemplo de 33 horas por mês', (await desktop.locator('#calc-horas').innerText()).startsWith('33'));
 check('os controles da calculadora são sliders, com o valor e a unidade ao lado do título',
-  (await desktop.locator('#calc input[type=range]').count()) === 5 && (await desktop.locator('#calc input[type=number]').count()) === 0
+  (await desktop.locator('#calc input[type=range]').count()) === 3 && (await desktop.locator('#calc input[type=number]').count()) === 0
   && (await desktop.locator('#calc-clientes-valor').innerText()) === '80 clientes' && (await desktop.locator('#calc-hora-valor').innerText()).includes('60'));
 await desktop.locator('#calc-clientes').fill('200');
 check('a calculadora recalcula ao mexer no slider (e o valor ao lado acompanha)',
@@ -95,13 +95,11 @@ check('as setas do teclado movem o slider um passo', (await desktop.locator('#ca
 await desktop.keyboard.press('Home');
 check('Home leva ao mínimo e o leitor de tela ouve a unidade', (await desktop.locator('#calc-clientes').inputValue()) === '5'
   && (await desktop.locator('#calc-clientes').getAttribute('aria-valuetext')) === '5 clientes');
-await desktop.locator('#calc-cobrancas').fill('0');
-await desktop.locator('#calc-organizar').fill('0');
+await desktop.locator('#calc-minutos').fill('0');
 check('a calculadora chega a zero horas sem quebrar', (await desktop.locator('#calc-horas').innerText()).startsWith('0')
-  && (await desktop.locator('#calc-cobrancas-valor').innerText()) === 'nenhuma');
+  && (await desktop.locator('#calc-minutos-valor').innerText()) === '0 min');
 await desktop.locator('#calc-clientes').fill('80');
-await desktop.locator('#calc-cobrancas').fill('3');
-await desktop.locator('#calc-organizar').fill('10');
+await desktop.locator('#calc-minutos').fill('25');
 
 // perguntas: abrir e fechar
 const first = desktop.locator('.faq details').first();
@@ -117,12 +115,7 @@ await desktop.locator('#w-email').fill('isto-nao-e-email');
 await send.click();
 check('e-mail inválido é recusado antes de enviar', (await desktop.locator('#waitlist-erro').innerText()).includes('e-mail válido'));
 await desktop.locator('#w-email').fill(email);
-await send.click();
-check('sem a equipe, pede a equipe', (await desktop.locator('#waitlist-erro').innerText()).includes('equipe'));
-await desktop.locator('#w-equipe').selectOption('DE_2_A_5');
-await desktop.locator('#w-clientes').selectOption('DE_51_A_150');
-await desktop.getByLabel('WhatsApp', { exact: true }).check();
-await desktop.getByLabel('Planilha de controle').check();
+await desktop.locator('#w-whatsapp').fill('(11) 90000-0000');
 await send.click();
 check('sem aceitar o uso dos dados, não envia', (await desktop.locator('#waitlist-erro').innerText()).includes('aceite que usemos'));
 
@@ -135,9 +128,9 @@ check('o formulário some depois de enviar', await desktop.locator('#waitlist').
 await shot(desktop, '41-landing-lista-ok');
 
 const row = execFileSync('docker', ['compose', 'exec', '-T', 'postgres', 'psql', '-U', 'postgres', '-d', 'temandei', '-At', '-c',
-  `select tamanho_equipe || '|' || faixa_clientes || '|' || array_to_string(como_cobra, ',') || '|' || coalesce(origem, '') from lista_espera where email = '${email}'`],
+  `select coalesce(tamanho_equipe, '-') || '|' || coalesce(faixa_clientes, '-') || '|' || coalesce(whatsapp, '') || '|' || coalesce(origem, '') from lista_espera where email = '${email}'`],
   { encoding: 'utf8' }).trim();
-check('a inscrição ficou gravada com as respostas e a origem', row === 'DE_2_A_5|DE_51_A_150|WHATSAPP,PLANILHA|teste-e2e', row);
+check('o contato curto ficou gravado: WhatsApp e origem preenchidos, equipe e clientes vazios', row === '-|-|(11) 90000-0000|teste-e2e', row);
 check('a página não chamou nenhum domínio externo', external.length === 0, external.join(','));
 
 // ------------------------------------------------------------- preço: oferta de fundador ou planos

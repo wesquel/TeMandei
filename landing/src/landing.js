@@ -12,25 +12,6 @@
   window.addEventListener('scroll', onScroll, { passive: true });
   onScroll();
 
-  // ------------------------------------------------------------------------- tema
-  // Escuro é o padrão do Anil; o claro existe para ambientes claros. O theme-init.js já aplicou o tema guardado.
-  var toggle = document.getElementById('theme-toggle');
-  function syncToggle() {
-    var dark = document.documentElement.getAttribute('data-theme') !== 'light';
-    toggle.setAttribute('aria-label', dark ? 'Usar tema claro' : 'Usar tema escuro');
-  }
-  toggle.addEventListener('click', function () {
-    var next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
-    document.documentElement.setAttribute('data-theme', next);
-    try {
-      localStorage.setItem('temandei-tema', next);
-    } catch (e) {
-      // sem armazenamento: vale só nesta visita
-    }
-    syncToggle();
-  });
-  syncToggle();
-
   // --------------------------------------------------------------- entrada suave
   var revealed = document.querySelectorAll('.reveal');
   if ('IntersectionObserver' in window) {
@@ -195,9 +176,7 @@
   // o valor com a unidade ("80 clientes"), não só o número.
   var formatters = {
     'calc-clientes': function (n) { return n + (n === 1 ? ' cliente' : ' clientes'); },
-    'calc-cobrancas': function (n) { return n === 0 ? 'nenhuma' : n + (n === 1 ? ' vez' : ' vezes'); },
     'calc-minutos': function (n) { return n + ' min'; },
-    'calc-organizar': function (n) { return n + ' min'; },
     'calc-hora': function (n) { return currency.format(n); }
   };
 
@@ -219,11 +198,9 @@
   function recalc() {
     calc.querySelectorAll('input[type=range]').forEach(paint);
     var clients = value('calc-clientes');
-    var requests = value('calc-cobrancas');
     var minutes = value('calc-minutos');
-    var organize = value('calc-organizar');
     var rate = value('calc-hora');
-    var monthly = (clients * (requests * minutes + organize)) / 60;
+    var monthly = (clients * minutes) / 60;
     var rounded = Math.round(monthly);
     hours.textContent = number.format(rounded) + (rounded === 1 ? ' hora por mês' : ' horas por mês');
     money.textContent = currency.format(Math.round(monthly * rate * 12));
@@ -274,18 +251,12 @@
       nome: String(data.get('nome') || '').trim(),
       email: String(data.get('email') || '').trim(),
       whatsapp: String(data.get('whatsapp') || '').trim(),
-      equipe: String(data.get('equipe') || ''),
-      clientes: String(data.get('clientes') || ''),
-      comoCobra: data.getAll('comoCobra'),
-      ferramenta: String(data.get('ferramenta') || '').trim(),
       origem: source(),
       website: String(data.get('website') || ''),
       consentimento: data.get('consentimento') === 'on',
     };
     if (!payload.nome) return showError('Informe o seu nome.');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.email)) return showError('Informe um e-mail válido.');
-    if (!payload.equipe) return showError('Conte o tamanho da sua equipe.');
-    if (!payload.clientes) return showError('Conte quantos clientes você atende.');
     if (!payload.consentimento) return showError('Para enviar, aceite que usemos seus dados para falar com você.');
 
     submit.disabled = true;
@@ -318,4 +289,28 @@
         submit.disabled = false;
       });
   });
+
+  // ------------------------------------------------------------ botão fixo do celular
+  // Só aparece (e só existe no celular, pelo CSS) depois que o botão principal do início saiu da tela, e some perto do formulário final.
+  var fixo = document.getElementById('cta-fixo');
+  var botaoInicio = document.querySelector('.hero__cta .an-btn-primary');
+  var secaoFinal = document.getElementById('lista');
+  if (fixo && botaoInicio && secaoFinal && 'IntersectionObserver' in window) {
+    var inicioVisivel = true;
+    var finalVisivel = false;
+    var atualizarFixo = function () {
+      fixo.classList.toggle('is-visible', !inicioVisivel && !finalVisivel);
+    };
+    new IntersectionObserver(function (entradas) {
+      inicioVisivel = entradas[0].isIntersecting;
+      atualizarFixo();
+    }).observe(botaoInicio);
+    new IntersectionObserver(
+      function (entradas) {
+        finalVisivel = entradas[0].isIntersecting;
+        atualizarFixo();
+      },
+      { threshold: 0.15 }
+    ).observe(secaoFinal);
+  }
 })();

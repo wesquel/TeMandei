@@ -46,7 +46,7 @@ css += readFileSync(join(design, 'anil', 'brand.css'), 'utf8') + '\n';
 // a landing usa partes do que antes era um arquivo só (alertas, marca, etiquetas): carrega o do painel também
 css += readFileSync(join(design, 'anil', 'office.css'), 'utf8');
 writeFileSync(join(dist, 'assets', 'design.css'), css);
-cpSync(join(design, 'anil', 'theme-init.js'), join(dist, 'theme-init.js'));
+cpSync(join(src, 'tema.js'), join(dist, 'tema.js')); // tema do aparelho (a landing não usa o theme-init.js do painel)
 
 // ------------------------------------------------------------------------- ícones e HTML
 const icons = {};

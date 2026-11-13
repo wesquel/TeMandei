@@ -15,7 +15,9 @@
     <meta property="og:locale" content="pt_BR" />
     <meta property="og:url" content="https://temandei.com.br/" />
     <link rel="canonical" href="https://temandei.com.br/" />
-    <meta name="theme-color" content="#12131c" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#12131c" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f4f5fa" media="(prefers-color-scheme: light)" />
     <meta
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; media-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'self'; frame-ancestors 'none'"
@@ -24,7 +26,7 @@
     <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png" />
     <link rel="icon" type="image/x-icon" href="favicon.ico" sizes="any" />
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
-    <script src="theme-init.js"></script>
+    <script src="tema.js"></script>
     <link rel="stylesheet" href="assets/design.css" />
     <link rel="stylesheet" href="landing.css" />
     <script src="landing.js" defer></script>
@@ -40,13 +42,10 @@
         <a class="brand" href="#topo" aria-label="TeMandei, voltar ao topo"><span class="logo"><span class="logo__mark" aria-hidden="true"></span><span class="logo__name"><span class="logo__te">Te</span>Mandei</span></span></a>
         <nav class="site-nav" aria-label="Seções da página">
           <a href="#como-funciona">Como funciona</a>
-          <a href="#o-que-muda">O que muda</a>
-          <a href="#calculadora">Quanto tempo você perde</a>
           <a href="#preco">Preço</a>
           <a href="#perguntas">Perguntas</a>
         </nav>
         <div class="site-header__actions">
-          <button class="icon-btn" type="button" id="theme-toggle" aria-label="Usar tema claro"><span class="when-dark"><i data-icon="light_mode" data-size="20"></i></span><span class="when-light"><i data-icon="dark_mode" data-size="20"></i></span></button>
           <a class="link-quiet" href="/entrar">Entrar</a>
           <a class="an-btn an-btn-sm an-btn-primary" href="/cadastrar" data-href-fundador="#lista"><span data-so="aberto">Começar teste grátis</span><span data-so="fundador" hidden>Entrar na lista</span></a>
         </div>
@@ -54,7 +53,9 @@
     </header>
 
     <main id="conteudo">
-      <!-- ============================================================== HERO -->
+      <!-- ============================================================== INÍCIO (texto + vídeo)
+           O vídeo é um arquivo hospedado aqui (assets/video/): nada de fora é carregado e ele só baixa quando a pessoa toca em reproduzir
+           (preload="none"). O passo a passo completo mora no YouTube; aqui só há um link comum, que não carrega nada. -->
       <section class="hero-section" aria-labelledby="hero-titulo">
         <div class="container hero__grid">
           <div class="hero__text">
@@ -62,7 +63,7 @@
             <h1 id="hero-titulo">Pare de cobrar documento de cliente <em>no WhatsApp</em>.</h1>
             <p class="lead">
               O TeMandei pede os documentos por um link, confere o que chegou e mostra só o que falta. O seu cliente abre no
-              celular, sem criar conta, e envia cada item no lugar certo.
+              celular, sem criar conta.
             </p>
             <div class="hero__cta">
               <a class="an-btn an-btn-lg an-btn-primary" href="/cadastrar" data-href-fundador="#lista"><i data-icon="send" data-size="20"></i><span data-so="aberto">Começar teste grátis</span><span data-so="fundador" hidden>Quero entrar na lista</span></a>
@@ -75,214 +76,103 @@
             </ul>
           </div>
 
-          <div class="hero__visual" aria-hidden="true">
-            <img class="hero__icon" src="icon.svg" alt="" width="88" height="88" />
-            <div class="phone">
-              <div class="phone__screen">
-                <div class="m-topbar">
-                  <span class="avatar avatar--sm">AC</span>
-                  <span class="m-topbar__text">
-                    <strong>Ana Contabilidade</strong>
-                    <small><i data-icon="lock" data-size="12"></i>Link seguro para envio</small>
-                  </span>
-                </div>
-                <div class="m-card m-summary">
-                  <small>Olá, João!</small>
-                  <strong class="m-summary__title">Fechamento de setembro</strong>
-                  <span class="m-summary__line"><b>2 de 4</b> enviados <em>Prazo: 5/10</em></span>
-                  <span class="an-progress"><span class="an-progress-track"><span class="an-progress-fill m-fill"></span></span></span>
-                </div>
-                <div class="m-card">
-                  <span class="m-card__bar"><strong>Extrato do Banco X</strong><span class="an-badge an-badge-dotted an-badge-warning">Pendente</span></span>
-                  <small>PDF de 01/09 a 30/09, de todas as contas.</small>
-                  <span class="an-btn an-btn-sm an-btn-primary m-btn"><i data-icon="upload_file" data-size="15"></i>Enviar arquivo</span>
-                </div>
-                <div class="m-card">
-                  <span class="m-card__bar"><strong>Comprovante do aluguel</strong><span class="an-badge an-badge-dotted an-badge-info">Enviado</span></span>
-                  <span class="m-file"><i data-icon="description" data-size="16"></i>aluguel-set.jpg<small>1,2 MB</small></span>
-                </div>
-              </div>
+          <div class="hero__player">
+            <div class="player">
+              <video controls preload="none" playsinline poster="assets/video/teaser-capa.jpg" width="720" height="1280"
+                aria-label="Vídeo de 45 segundos mostrando como o TeMandei funciona">
+                <source src="assets/video/teaser.mp4" type="video/mp4" />
+                Seu navegador não reproduz este vídeo. <a href="assets/video/teaser.mp4">Baixe o vídeo</a>.
+              </video>
             </div>
-
-            <div class="float-card float-card--event">
-              <span class="float-card__icon"><i data-icon="check_circle" data-size="20"></i></span>
-              <span><strong>João enviou o extrato</strong><small>Conferido e guardado no item certo</small></span>
-            </div>
-            <div class="float-card float-card--stat">
-              <small>Hoje, no seu painel</small>
-              <span class="float-card__numbers">
-                <span><b>3</b>vencem hoje</span>
-                <span class="is-alert"><b>1</b>atrasada</span>
-                <span><b>2</b>para revisar</span>
-              </span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ====================================================== VÍDEO
-           Arquivo hospedado aqui (assets/video/): nada de fora é carregado e o vídeo só baixa quando a pessoa toca em reproduzir (preload="none").
-           O passo a passo completo mora no YouTube; aqui só há um link comum, que não carrega nada. -->
-      <section class="section" id="video" aria-labelledby="video-titulo">
-        <div class="container video-sec">
-          <div class="video-sec__text">
-            <p class="eyebrow">Em 45 segundos</p>
-            <h2 id="video-titulo">Veja como funciona, da cobrança ao ZIP.</h2>
-            <p class="section__lead">
-              A Ana pede os documentos por um link, a Marta envia pelo celular, o lembrete sai sozinho e tudo chega organizado.
-              Trazer os clientes e sair do produto também são simples.
+            <p class="player__legenda">
+              Veja em 45 segundos ·
+              <a href="https://www.youtube.com/watch?v=yuId45dIIuI" target="_blank" rel="noopener">passo a passo completo (4 min)</a>
             </p>
-            <a class="an-btn an-btn-md an-btn-secondary" href="https://www.youtube.com/watch?v=yuId45dIIuI" target="_blank" rel="noopener"
-              ><i data-icon="open_in_new" data-size="18"></i>Ver o passo a passo completo (4 min)</a
-            >
-          </div>
-          <div class="video-sec__player">
-            <video controls preload="none" playsinline poster="assets/video/teaser-capa.jpg" width="720" height="1280"
-              aria-label="Vídeo de 45 segundos mostrando como o TeMandei funciona">
-              <source src="assets/video/teaser.mp4" type="video/mp4" />
-              Seu navegador não reproduz este vídeo. <a href="assets/video/teaser.mp4">Baixe o vídeo</a>.
-            </video>
-          </div>
-        </div>
-      </section>
-
-      <!-- ====================================================== O PROBLEMA -->
-      <section class="section section--sunken" aria-labelledby="problema-titulo">
-        <div class="container">
-          <header class="section__head">
-            <h2 id="problema-titulo">Todo mês é a mesma conversa.</h2>
-            <p class="section__lead">
-              Pedir, lembrar, conferir, renomear, guardar. O trabalho de receber documento consome o tempo que deveria ir
-              para a contabilidade.
-            </p>
-          </header>
-          <div class="grid grid--3 reveal-group">
-            <article class="an-card card--feature reveal">
-              <span class="icon-badge icon-badge--alert"><i data-icon="warning" data-size="22"></i></span>
-              <h3>O documento vem errado</h3>
-              <p>Foto torta, extrato do mês passado, PDF protegido por senha. Você descobre só na hora de usar.</p>
-            </article>
-            <article class="an-card card--feature reveal">
-              <span class="icon-badge icon-badge--pending"><i data-icon="inbox" data-size="22"></i></span>
-              <h3>Ninguém sabe quem já mandou</h3>
-              <p>Mensagens soltas no WhatsApp, anexos no e-mail e uma planilha que nunca está atualizada.</p>
-            </article>
-            <article class="an-card card--feature reveal">
-              <span class="icon-badge icon-badge--sent"><i data-icon="schedule" data-size="22"></i></span>
-              <h3>Cobrar toma o seu dia</h3>
-              <p>Lembrar, reenviar, perguntar de novo. Tempo que não vira honorário e que ninguém agradece.</p>
-            </article>
           </div>
         </div>
       </section>
 
       <!-- ====================================================== COMO FUNCIONA -->
-      <section class="section" id="como-funciona" aria-labelledby="como-titulo">
+      <section class="section section--sunken" id="como-funciona" aria-labelledby="como-titulo">
         <div class="container">
           <header class="section__head">
             <p class="eyebrow">Como funciona</p>
             <h2 id="como-titulo">Três passos. O seu cliente faz um.</h2>
           </header>
-          <ol class="steps-list reveal-group">
-            <li class="step reveal">
+          <ol class="steps-grid grid grid--3 reveal-group">
+            <li class="an-card card--feature reveal">
               <span class="step__number">1</span>
-              <div class="step__text">
-                <h3>Escolha um modelo</h3>
-                <p>
-                  IRPF, fechamento mensal, admissão ou abertura de empresa. Cada modelo é uma lista do que pedir, com a
-                  instrução de onde achar cada documento. Edite do seu jeito.
-                </p>
-              </div>
-              <div class="step__demo" aria-hidden="true">
-                <span class="an-badge an-badge-neutral an-badge-brand">Fechamento mensal</span><span class="an-badge an-badge-neutral">IRPF 2027</span><span class="an-badge an-badge-neutral">Admissão</span
-                ><span class="an-badge an-badge-neutral">Abertura de empresa</span>
-              </div>
+              <h3>Escolha um modelo</h3>
+              <p>IRPF, fechamento mensal, admissão ou abertura de empresa: uma lista do que pedir, com a instrução de onde achar cada documento. Edite do seu jeito.</p>
             </li>
-            <li class="step reveal">
+            <li class="an-card card--feature reveal">
               <span class="step__number">2</span>
-              <div class="step__text">
-                <h3>Mande o link</h3>
-                <p>
-                  Copie o link ou abra o WhatsApp com a mensagem pronta, em um clique. O cliente não precisa de senha,
-                  cadastro nem aplicativo.
-                </p>
-              </div>
-              <div class="step__demo" aria-hidden="true">
-                <span class="copy-box"><code>temandei.com.br/r/k7Qm2…</code><span class="an-btn an-btn-sm an-btn-secondary"><i data-icon="content_copy" data-size="15"></i>Copiar</span></span>
-                <span class="an-btn an-btn-sm an-btn-primary"><i data-icon="chat" data-size="15"></i>Enviar pelo WhatsApp</span>
-              </div>
+              <h3>Mande o link</h3>
+              <p>Copie o link ou abra o WhatsApp com a mensagem pronta, em um clique. O cliente não precisa de senha, cadastro nem aplicativo.</p>
             </li>
-            <li class="step reveal">
+            <li class="an-card card--feature reveal">
               <span class="step__number">3</span>
-              <div class="step__text">
-                <h3>Receba organizado</h3>
-                <p>
-                  Cada arquivo cai no item certo, já conferido. Você aceita ou pede correção com um motivo, e vê de relance o
-                  que falta.
-                </p>
-              </div>
-              <div class="step__demo" aria-hidden="true">
-                <span class="an-badge an-badge-dotted an-badge-success">Aceito</span><span class="an-badge an-badge-dotted an-badge-info">Enviado</span
-                ><span class="an-badge an-badge-dotted an-badge-danger">Precisa corrigir</span><span class="an-badge an-badge-dotted an-badge-warning">Pendente</span>
-              </div>
+              <h3>Receba organizado</h3>
+              <p>Cada arquivo cai no item certo, já conferido. Você aceita ou pede correção com um motivo e vê de relance o que falta.</p>
             </li>
           </ol>
         </div>
       </section>
 
-      <!-- ====================================================== O QUE MUDA -->
-      <section class="section section--sunken" id="o-que-muda" aria-labelledby="muda-titulo">
+      <!-- ====================================================== O QUE MUDA (benefícios + confiança) -->
+      <section class="section" id="o-que-muda" aria-labelledby="muda-titulo">
         <div class="container">
           <header class="section__head">
             <p class="eyebrow">O que muda no seu dia</p>
             <h2 id="muda-titulo">Menos conversa, mais certeza do que chegou.</h2>
-            <p class="section__lead">Tudo isto já funciona hoje. O que vem depois, como o envio automático pelo WhatsApp, entra na ordem em que os <span data-so="aberto">escritórios</span><span data-so="fundador" hidden>fundadores</span> pedirem.</p>
+            <p class="section__lead">Tudo isto já funciona hoje. O envio automático pelo WhatsApp entra na ordem em que os <span data-so="aberto">escritórios</span><span data-so="fundador" hidden>fundadores</span> pedirem.</p>
           </header>
           <div class="grid grid--3 reveal-group">
             <article class="an-card card--feature reveal">
-              <span class="an-badge an-badge-success">Disponível</span>
               <h3><i data-icon="link" data-size="20"></i>Link sem login</h3>
-              <p>O cliente vê o que falta, envia pela câmera ou por arquivo, e refaz sozinho se errar. Leve, para celular simples e internet fraca.</p>
+              <p>O cliente vê o que falta, envia pela câmera ou por arquivo e refaz se errar. Leve, para celular simples e internet fraca.</p>
             </article>
             <article class="an-card card--feature reveal">
-              <span class="an-badge an-badge-success">Disponível</span>
               <h3><i data-icon="checklist" data-size="20"></i>Modelos prontos</h3>
-              <p>Quatro modelos de partida, prontos para usar. Duplique, ajuste itens, tipos e prazos.</p>
+              <p>Quatro modelos de partida, prontos para usar. Duplique e ajuste itens, tipos e prazos.</p>
             </article>
             <article class="an-card card--feature reveal">
-              <span class="an-badge an-badge-success">Disponível</span>
               <h3><i data-icon="verified_user" data-size="20"></i>Arquivo conferido</h3>
-              <p>Recusa PDF com script, planilha com macro e arquivo disfarçado. A foto chega sem localização e sem metadados.</p>
+              <p>Recusa PDF com script, planilha com macro e arquivo disfarçado. A foto chega sem localização.</p>
             </article>
             <article class="an-card card--feature reveal">
-              <span class="an-badge an-badge-success">Disponível</span>
               <h3><i data-icon="dashboard" data-size="20"></i>Painel “Hoje”</h3>
-              <p>O que vence hoje, o que atrasou e o que está pronto para revisar. Aceite ou peça correção em um clique.</p>
+              <p>O que vence hoje, o que atrasou e o que está pronto para revisar, com aceite em um clique.</p>
             </article>
             <article class="an-card card--feature reveal">
-              <span class="an-badge an-badge-success">Disponível</span>
               <h3><i data-icon="send" data-size="20"></i>Lembretes que cobram sozinhos</h3>
-              <p>Só o que falta, por e-mail, em dia útil e no horário do seu escritório. Param sozinhos quando o cliente conclui. O WhatsApp sai pronto, com um clique.</p>
+              <p>Só o que falta, por e-mail, em dia útil. Param quando o cliente conclui. O WhatsApp sai pronto, com um clique.</p>
             </article>
             <article class="an-card card--feature reveal">
-              <span class="an-badge an-badge-success">Disponível</span>
-              <h3><i data-icon="folder_open" data-size="20"></i>Pacote em ZIP e protocolo</h3>
-              <p>Baixe tudo de uma vez, com nomes padronizados, e entregue ao cliente um protocolo em PDF do que foi recebido.</p>
+              <h3><i data-icon="folder_open" data-size="20"></i>ZIP e protocolo</h3>
+              <p>Baixe tudo de uma vez, com nomes padronizados, e entregue ao cliente um protocolo em PDF.</p>
             </article>
+          </div>
+
+          <div class="trust">
+            <h3 class="trust__title">Documento de cliente é coisa séria.</h3>
+            <ul class="trust__list">
+              <li><i data-icon="key" data-size="22"></i>Link com chave aleatória que você revoga quando quiser</li>
+              <li><i data-icon="lock" data-size="22"></i>Um escritório nunca enxerga os dados de outro</li>
+              <li><i data-icon="description" data-size="22"></i>Cada acesso e cada download ficam registrados</li>
+              <li><i data-icon="verified_user" data-size="22"></i>Servidores em São Paulo e nenhum rastreador no link do cliente</li>
+            </ul>
           </div>
         </div>
       </section>
 
-      <!-- ====================================================== CALCULADORA -->
-      <section class="section" id="calculadora" aria-labelledby="calc-titulo">
+      <!-- ====================================================== CALCULADORA (compacta) -->
+      <section class="section section--sunken" id="calculadora" aria-labelledby="calc-titulo">
         <div class="container calc">
           <div class="calc__intro">
             <p class="eyebrow">Faça a sua conta</p>
             <h2 id="calc-titulo">Quanto tempo o seu escritório gasta cobrando documento?</h2>
-            <p class="section__lead">
-              Troque pelos seus números. É uma conta simples, só com o que você informar: o TeMandei não promete eliminar esse
-              tempo, mas atacar a parte de cobrar e organizar.
-            </p>
+            <p class="section__lead">Troque pelos seus números. É uma conta simples, só com o que você informar.</p>
           </div>
           <div class="an-card calc__card">
             <form class="calc__form" id="calc" novalidate>
@@ -296,30 +186,12 @@
               </div>
               <div class="an-field slider-field">
                 <div class="slider-field__head">
-                  <label class="an-field-label" for="calc-cobrancas">Cobranças por cliente, por mês</label>
-                  <output class="slider-field__value" for="calc-cobrancas" id="calc-cobrancas-valor"></output>
-                </div>
-                <input class="slider" id="calc-cobrancas" type="range" min="0" max="10" step="1" value="3" aria-describedby="calc-cobrancas-dica" />
-                <div class="slider-field__scale" aria-hidden="true"><span>0</span><span>10</span></div>
-              <span class="an-field-hint" id="calc-cobrancas-dica">Quantas vezes você precisa pedir de novo.</span>
-              </div>
-              <div class="an-field slider-field">
-                <div class="slider-field__head">
-                  <label class="an-field-label" for="calc-minutos">Minutos por cobrança</label>
+                  <label class="an-field-label" for="calc-minutos">Minutos por cliente, por mês</label>
                   <output class="slider-field__value" for="calc-minutos" id="calc-minutos-valor"></output>
                 </div>
-                <input class="slider" id="calc-minutos" type="range" min="0" max="30" step="1" value="5" aria-describedby="calc-minutos-dica" />
-                <div class="slider-field__scale" aria-hidden="true"><span>0</span><span>30</span></div>
-              <span class="an-field-hint" id="calc-minutos-dica">Achar a conversa, conferir o que chegou, escrever.</span>
-              </div>
-              <div class="an-field slider-field">
-                <div class="slider-field__head">
-                  <label class="an-field-label" for="calc-organizar">Minutos para guardar os arquivos, por cliente</label>
-                  <output class="slider-field__value" for="calc-organizar" id="calc-organizar-valor"></output>
-                </div>
-                <input class="slider" id="calc-organizar" type="range" min="0" max="60" step="5" value="10" aria-describedby="calc-organizar-dica" />
-                <div class="slider-field__scale" aria-hidden="true"><span>0</span><span>60</span></div>
-              <span class="an-field-hint" id="calc-organizar-dica">Baixar, renomear, pôr na pasta certa.</span>
+                <input class="slider" id="calc-minutos" type="range" min="0" max="90" step="5" value="25" aria-describedby="calc-minutos-dica" />
+                <div class="slider-field__scale" aria-hidden="true"><span>0</span><span>90</span></div>
+                <span class="an-field-hint" id="calc-minutos-dica">Pedir, lembrar, conferir e guardar os arquivos.</span>
               </div>
               <div class="an-field slider-field">
                 <div class="slider-field__head">
@@ -336,47 +208,15 @@
               <span class="calc__money">ou <b id="calc-reais">R$ 24.000</b> por ano em tempo de equipe.</span>
               <span class="calc__note" id="calc-nota">É quase uma semana de trabalho de uma pessoa, todo mês.</span>
               <a class="an-btn an-btn-md an-btn-primary" href="/cadastrar" data-href-fundador="#lista"><i data-icon="arrow_forward" data-size="18"></i>Quero recuperar parte desse tempo</a>
+              <span class="calc__aviso">O TeMandei não promete eliminar esse tempo: ataca a parte de cobrar e organizar.</span>
             </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ====================================================== SEGURANÇA -->
-      <section class="section section--sunken" id="seguranca" aria-labelledby="seg-titulo">
-        <div class="container">
-          <header class="section__head">
-            <p class="eyebrow">Segurança</p>
-            <h2 id="seg-titulo">Documento de cliente é coisa séria.</h2>
-            <p class="section__lead">O que os seus clientes enviam é sensível. O TeMandei foi desenhado com isso em mente desde o primeiro dia.</p>
-          </header>
-          <div class="grid grid--4 reveal-group">
-            <article class="an-card card--plain reveal">
-              <i data-icon="key" data-size="24"></i>
-              <h3>Link com chave aleatória</h3>
-              <p>Guardamos só o resumo da chave. Sem o link, ninguém abre. Se vazar, você gera outro e o antigo morre.</p>
-            </article>
-            <article class="an-card card--plain reveal">
-              <i data-icon="lock" data-size="24"></i>
-              <h3>Escritórios isolados</h3>
-              <p>O banco de dados impede um escritório de enxergar dados de outro, mesmo se houver um erro no código.</p>
-            </article>
-            <article class="an-card card--plain reveal">
-              <i data-icon="description" data-size="24"></i>
-              <h3>Cada acesso fica registrado</h3>
-              <p>Quem abriu a solicitação e quem baixou cada arquivo, com data e hora, num histórico que ninguém apaga.</p>
-            </article>
-            <article class="an-card card--plain reveal">
-              <i data-icon="verified_user" data-size="24"></i>
-              <h3>Sem rastreador no link</h3>
-              <p>A página do seu cliente não carrega nada de fora: nem fontes, nem estatística, nem anúncio.</p>
-            </article>
           </div>
         </div>
       </section>
 
       <!-- ====================================================== PREÇO -->
       <!-- Duas versões, escolhidas pelo servidor (temandei.signup.require-founder-code): cadastro fechado = oferta de fundador; aberto = os planos.
-           Para forçar no front: data-precos="fundador" ou "planos" aqui, ou ?precos=planos na URL. "auto" segue o servidor. -->
+           O modo BASE é o dos planos. Para forçar no front: data-precos="fundador" ou "planos" aqui, ou ?precos=fundador na URL. "auto" segue o servidor. -->
       <section class="section" id="preco" aria-label="Preço" data-precos="auto" data-estado="carregando">
         <div class="container pricing" data-preco-modo="fundador" hidden>
           <div class="pricing__text">
@@ -413,7 +253,7 @@
       </section>
 
       <!-- ====================================================== PERGUNTAS -->
-      <section class="section section--sunken" id="perguntas" aria-labelledby="faq-titulo">
+      <section class="section section--tight" id="perguntas" aria-labelledby="faq-titulo">
         <div class="container container--narrow">
           <header class="section__head">
             <p class="eyebrow">Perguntas</p>
@@ -438,7 +278,7 @@
             </details>
             <details>
               <summary>E o WhatsApp, é automático?</summary>
-              <p>Por enquanto é de um clique: o sistema deixa a mensagem pronta e abre o WhatsApp para você enviar. Os lembretes automáticos saem por e-mail. O envio automático pelo WhatsApp fica para depois, na ordem em que os fundadores pedirem.</p>
+              <p>Por enquanto é de um clique: o sistema deixa a mensagem pronta e abre o WhatsApp para você enviar. Os lembretes automáticos saem por e-mail. O envio automático pelo WhatsApp fica para depois, na ordem em que os <span data-so="aberto">escritórios</span><span data-so="fundador" hidden>fundadores</span> pedirem.</p>
             </details>
             <details>
               <summary>E se alguém enviar um arquivo com vírus?</summary>
@@ -452,20 +292,16 @@
         </div>
       </section>
 
-      <!-- ====================================================== LISTA -->
+      <!-- ====================================================== CONTATO (chamada final + 3 campos) -->
       <section class="section section--cta" id="lista" aria-labelledby="lista-titulo">
         <div class="container waitlist">
           <div class="waitlist__text">
             <img class="waitlist__icon" src="icon.svg" alt="" width="64" height="64" />
-            <p class="eyebrow"><span data-so="aberto">Fale com a gente</span><span data-so="fundador" hidden>Lista de fundadores</span></p>
+            <p class="eyebrow"><span data-so="aberto">Pronto para começar?</span><span data-so="fundador" hidden>Lista de fundadores</span></p>
             <h2 id="lista-titulo"><span data-so="aberto">Prefere conversar antes de começar?</span><span data-so="fundador" hidden>Entre na lista e peça o seu acesso.</span></h2>
-            <p class="section__lead" data-so="aberto">Deixe o seu contato. As perguntas ao lado nos ajudam a entender o seu escritório antes de qualquer conversa. Se já quiser testar, <a href="/cadastrar">comece o teste grátis</a>.</p>
-            <p class="section__lead" data-so="fundador" hidden>As perguntas ao lado nos ajudam a entender o seu escritório antes de qualquer conversa.</p>
-            <ol class="mini-steps" data-so="aberto">
-              <li><b>Você deixa o seu contato.</b> Leva um minuto.</li>
-              <li><b>Nós respondemos por texto</b> para entender como o seu escritório cobra hoje.</li>
-              <li><b>Ajudamos a começar</b> e, se quiser, importamos a sua planilha de clientes.</li>
-            </ol>
+            <p class="section__lead" data-so="aberto"><span data-dias-gratis>14</span> dias grátis, sem cartão e sem fidelidade. Comece agora, ou deixe o seu contato que respondemos por texto.</p>
+            <p class="section__lead" data-so="fundador" hidden>Deixe o seu contato e respondemos por texto, para entender o seu escritório antes de qualquer conversa.</p>
+            <a class="an-btn an-btn-lg an-btn-primary waitlist__cta" href="/cadastrar" data-so="aberto"><i data-icon="send" data-size="20"></i>Começar teste grátis</a>
             <ol class="mini-steps" data-so="fundador" hidden>
               <li><b>Você entra na lista.</b> Leva um minuto.</li>
               <li><b>Nós respondemos por texto</b> para entender como o seu escritório cobra hoje.</li>
@@ -490,41 +326,6 @@
                   <label class="an-field-label" for="w-whatsapp">WhatsApp <span class="optional">(opcional)</span></label>
                   <input class="an-input" id="w-whatsapp" name="whatsapp" type="tel" autocomplete="tel" inputmode="tel" maxlength="30" />
                 </div>
-                <div class="grid grid--2">
-                  <div class="an-field">
-                    <label class="an-field-label" for="w-equipe">Tamanho da equipe</label>
-                    <select class="an-input" id="w-equipe" name="equipe" required>
-                      <option value="">Escolha</option>
-                      <option value="SOZINHO">Só eu</option>
-                      <option value="DE_2_A_5">2 a 5 pessoas</option>
-                      <option value="DE_6_A_10">6 a 10 pessoas</option>
-                      <option value="MAIS_DE_10">Mais de 10 pessoas</option>
-                    </select>
-                  </div>
-                  <div class="an-field">
-                    <label class="an-field-label" for="w-clientes">Clientes que você atende</label>
-                    <select class="an-input" id="w-clientes" name="clientes" required>
-                      <option value="">Escolha</option>
-                      <option value="ATE_50">Até 50</option>
-                      <option value="DE_51_A_150">51 a 150</option>
-                      <option value="DE_151_A_300">151 a 300</option>
-                      <option value="MAIS_DE_300">Mais de 300</option>
-                    </select>
-                  </div>
-                </div>
-                <fieldset class="an-field fieldset">
-                  <legend class="an-field-label">Como você cobra documento hoje?</legend>
-                  <div class="options">
-                    <label class="check--inline"><input type="checkbox" name="comoCobra" value="WHATSAPP" />WhatsApp</label>
-                    <label class="check--inline"><input type="checkbox" name="comoCobra" value="EMAIL" />E-mail</label>
-                    <label class="check--inline"><input type="checkbox" name="comoCobra" value="PLANILHA" />Planilha de controle</label>
-                    <label class="check--inline"><input type="checkbox" name="comoCobra" value="FERRAMENTA" />Uma ferramenta</label>
-                  </div>
-                </fieldset>
-                <div class="an-field">
-                  <label class="an-field-label" for="w-ferramenta">Qual ferramenta usa hoje? <span class="optional">(opcional)</span></label>
-                  <input class="an-input" id="w-ferramenta" name="ferramenta" maxlength="100" />
-                </div>
 
                 <div class="hp" aria-hidden="true">
                   <label for="w-website">Não preencha este campo</label>
@@ -540,10 +341,10 @@
                   </span>
                 </label>
                 <p class="lgpd-note">
-                  <b>Seus dados (LGPD).</b> O TeMandei usa nome, e-mail, WhatsApp e as respostas acima só para entrar em contato sobre
-                  <span data-so="aberto">o TeMandei</span><span data-so="fundador" hidden>o acesso de fundador</span>, com a sua autorização. Não compartilhamos com ninguém. Guardamos até a conversa terminar ou até
-                  você pedir para sair; você também pode pedir uma cópia, a correção ou a exclusão dos dados, respondendo a qualquer
-                  mensagem nossa. Veja a <a href="/legal/privacidade">Política de Privacidade</a>.
+                  <b>Seus dados (LGPD).</b> Usamos nome, e-mail e WhatsApp só para entrar em contato sobre
+                  <span data-so="aberto">o TeMandei</span><span data-so="fundador" hidden>o acesso de fundador</span>, com a sua autorização. Não compartilhamos com
+                  ninguém. Você pode pedir uma cópia, a correção ou a exclusão dos dados respondendo a qualquer mensagem nossa. Veja a
+                  <a href="/legal/privacidade">Política de Privacidade</a>.
                 </p>
 
                 <button class="an-btn an-btn-lg an-btn-primary an-btn-block" type="submit" id="waitlist-enviar">
@@ -561,6 +362,9 @@
         </div>
       </section>
     </main>
+
+    <!-- Botão fixo só no celular: aparece depois do início e some perto do formulário final (landing.js) -->
+    <a class="an-btn an-btn-lg an-btn-primary sticky-cta" id="cta-fixo" href="/cadastrar" data-href-fundador="#lista"><span data-so="aberto">Começar teste grátis</span><span data-so="fundador" hidden>Entrar na lista</span></a>
 
     <footer class="site-footer">
       <div class="container site-footer__bar">
