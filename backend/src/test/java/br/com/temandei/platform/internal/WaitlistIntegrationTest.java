@@ -65,6 +65,23 @@ class WaitlistIntegrationTest extends PostgresTestBase {
     }
 
     @Test
+    void theShortFormWithOnlyNameEmailWhatsappAndConsentIsAcceptedAndTheOptionalAnswersStayEmpty() throws SQLException {
+        String email = email();
+        Map<String, Object> short_ = new HashMap<>();
+        short_.put("nome", "Beatriz Lima");
+        short_.put("email", email);
+        short_.put("whatsapp", "(11) 90000-0000");
+        short_.put("consentimento", true);
+
+        ApiClient.Response response = new ApiClient(port).post("/api/public/lista-de-espera", short_, null);
+
+        assertThat(response.status()).as(response.raw()).isEqualTo(201);
+        assertThat(sqlString("select tamanho_equipe is null and faixa_clientes is null and ferramenta is null "
+                + "from lista_espera where email = '" + email + "'")).isEqualTo("t");
+        assertThat(sqlString("select whatsapp from lista_espera where email = '" + email + "'")).isEqualTo("(11) 90000-0000");
+    }
+
+    @Test
     void joiningTwiceWithTheSameEmailAnswersTheSameAndKeepsOneRow() throws SQLException {
         String email = email();
         ApiClient client = new ApiClient(port);

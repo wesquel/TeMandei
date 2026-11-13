@@ -66,7 +66,7 @@ class WaitlistController {
                 .param("id", UUID.randomUUID()).param("nome", input.nome().trim())
                 .param("email", input.email().trim().toLowerCase(Locale.ROOT))
                 .param("whats", blankToNull(input.whatsapp()), Types.VARCHAR)
-                .param("equipe", input.equipe()).param("clientes", input.clientes())
+                .param("equipe", blankToNull(input.equipe()), Types.VARCHAR).param("clientes", blankToNull(input.clientes()), Types.VARCHAR)
                 .param("como", "{" + String.join(",", how) + "}")
                 .param("ferr", blankToNull(input.ferramenta()), Types.VARCHAR)
                 .param("origem", blankToNull(input.origem()), Types.VARCHAR)
@@ -86,8 +86,8 @@ class WaitlistController {
                 + "Nome: " + input.nome().trim() + "\n"
                 + "E-mail: " + input.email().trim().toLowerCase(Locale.ROOT) + "\n"
                 + "WhatsApp: " + (blankToNull(input.whatsapp()) == null ? "-" : input.whatsapp().trim()) + "\n"
-                + "Equipe: " + input.equipe() + "\n"
-                + "Clientes: " + input.clientes() + "\n"
+                + "Equipe: " + (blankToNull(input.equipe()) == null ? "-" : input.equipe()) + "\n"
+                + "Clientes: " + (blankToNull(input.clientes()) == null ? "-" : input.clientes()) + "\n"
                 + "Como cobra hoje: " + (how.isEmpty() ? "-" : String.join(", ", how)) + "\n"
                 + "Ferramenta: " + (blankToNull(input.ferramenta()) == null ? "-" : input.ferramenta().trim()) + "\n"
                 + "Origem: " + (blankToNull(input.origem()) == null ? "-" : input.origem().trim()) + "\n\n"
