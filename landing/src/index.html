@@ -48,7 +48,7 @@
         <div class="site-header__actions">
           <button class="icon-btn" type="button" id="theme-toggle" aria-label="Usar tema claro"><span class="when-dark"><i data-icon="light_mode" data-size="20"></i></span><span class="when-light"><i data-icon="dark_mode" data-size="20"></i></span></button>
           <a class="link-quiet" href="/entrar">Entrar</a>
-          <a class="an-btn an-btn-sm an-btn-primary" href="#lista">Entrar na lista</a>
+          <a class="an-btn an-btn-sm an-btn-primary" href="/cadastrar" data-href-fundador="#lista"><span data-so="aberto">Começar teste grátis</span><span data-so="fundador" hidden>Entrar na lista</span></a>
         </div>
       </div>
     </header>
@@ -65,13 +65,13 @@
               celular, sem criar conta, e envia cada item no lugar certo.
             </p>
             <div class="hero__cta">
-              <a class="an-btn an-btn-lg an-btn-primary" href="#lista"><i data-icon="send" data-size="20"></i>Quero entrar na lista</a>
+              <a class="an-btn an-btn-lg an-btn-primary" href="/cadastrar" data-href-fundador="#lista"><i data-icon="send" data-size="20"></i><span data-so="aberto">Começar teste grátis</span><span data-so="fundador" hidden>Quero entrar na lista</span></a>
               <a class="an-btn an-btn-lg an-btn-secondary" href="#como-funciona">Ver como funciona</a>
             </div>
             <ul class="checks" aria-label="Em resumo">
               <li><i data-icon="check_circle" data-size="20"></i>Seu cliente não cria conta nem instala nada</li>
               <li><i data-icon="check_circle" data-size="20"></i>Importe sua planilha de clientes e comece no mesmo dia</li>
-              <li><i data-icon="check_circle" data-size="20"></i><span data-dias-gratis>30</span> dias grátis, sem cartão de crédito</li>
+              <li><i data-icon="check_circle" data-size="20"></i><span data-dias-gratis>14</span> dias grátis, sem cartão de crédito</li>
             </ul>
           </div>
 
@@ -210,7 +210,7 @@
           <header class="section__head">
             <p class="eyebrow">O que muda no seu dia</p>
             <h2 id="muda-titulo">Menos conversa, mais certeza do que chegou.</h2>
-            <p class="section__lead">Tudo isto já funciona hoje. O que vem depois, como o envio automático pelo WhatsApp, entra na ordem em que os fundadores pedirem.</p>
+            <p class="section__lead">Tudo isto já funciona hoje. O que vem depois, como o envio automático pelo WhatsApp, entra na ordem em que os <span data-so="aberto">escritórios</span><span data-so="fundador" hidden>fundadores</span> pedirem.</p>
           </header>
           <div class="grid grid--3 reveal-group">
             <article class="an-card card--feature reveal">
@@ -309,7 +309,7 @@
               <strong class="calc__hours" id="calc-horas">33 horas por mês</strong>
               <span class="calc__money">ou <b id="calc-reais">R$ 24.000</b> por ano em tempo de equipe.</span>
               <span class="calc__note" id="calc-nota">É quase uma semana de trabalho de uma pessoa, todo mês.</span>
-              <a class="an-btn an-btn-md an-btn-primary" href="#lista"><i data-icon="arrow_forward" data-size="18"></i>Quero recuperar parte desse tempo</a>
+              <a class="an-btn an-btn-md an-btn-primary" href="/cadastrar" data-href-fundador="#lista"><i data-icon="arrow_forward" data-size="18"></i>Quero recuperar parte desse tempo</a>
             </div>
           </div>
         </div>
@@ -352,7 +352,7 @@
       <!-- Duas versões, escolhidas pelo servidor (temandei.signup.require-founder-code): cadastro fechado = oferta de fundador; aberto = os planos.
            Para forçar no front: data-precos="fundador" ou "planos" aqui, ou ?precos=planos na URL. "auto" segue o servidor. -->
       <section class="section" id="preco" aria-label="Preço" data-precos="auto" data-estado="carregando">
-        <div class="container pricing" data-preco-modo="fundador">
+        <div class="container pricing" data-preco-modo="fundador" hidden>
           <div class="pricing__text">
             <p class="eyebrow">Preço</p>
             <h2 id="preco-titulo">Quem entra primeiro paga menos.</h2>
@@ -375,13 +375,13 @@
             <a class="an-btn an-btn-lg an-btn-primary an-btn-block" href="#lista">Garantir uma vaga de fundador</a>
           </article>
         </div>
-        <div class="container" data-preco-modo="planos" hidden>
+        <div class="container" data-preco-modo="planos">
           <header class="section__head">
             <p class="eyebrow">Preço</p>
             <h2 id="preco-planos-titulo">Um plano para o tamanho do seu escritório.</h2>
-            <p class="section__lead">Comece com <b>14 dias grátis</b>, sem cartão de crédito. Sem fidelidade: se cancelar, você leva os arquivos.</p>
+            <p class="section__lead">Comece com <b><span data-dias-gratis>14</span> dias grátis</b>, sem cartão de crédito. Sem fidelidade: se cancelar, você leva os arquivos.</p>
           </header>
-          <div class="plans-public" id="planos-lista" role="list" aria-labelledby="preco-planos-titulo"></div>
+          <div class="plans-public" id="planos-lista" role="list" aria-labelledby="preco-planos-titulo"><p>Carregando os planos… Se demorar, <a href="#lista">fale com a gente</a>.</p></div>
           <p class="pricing__was">Cliente ativo é o que teve solicitação no mês. Passou do limite do plano, você tem uma folga de 10% antes de ser avisado do bloqueio de clientes novos.</p>
         </div>
       </section>
@@ -408,7 +408,7 @@
             </details>
             <details>
               <summary>Posso trazer os meus clientes que já tenho?</summary>
-              <p>Pode. Importe uma planilha CSV escolhendo as colunas, veja a prévia e valide antes de gravar. No plano fundador, nós fazemos a importação por você.</p>
+              <p>Pode. Importe uma planilha CSV escolhendo as colunas, veja a prévia e valide antes de gravar. <span data-so="aberto">Se preferir, fale com a gente e ajudamos na importação.</span><span data-so="fundador" hidden>No plano fundador, nós fazemos a importação por você.</span></p>
             </details>
             <details>
               <summary>E o WhatsApp, é automático?</summary>
@@ -420,7 +420,7 @@
             </details>
             <details>
               <summary>Posso cancelar quando quiser?</summary>
-              <p>Pode. São <span data-dias-gratis>30</span> dias grátis sem cartão, e depois, sem fidelidade. Se cancelar, você leva os arquivos.</p>
+              <p>Pode. São <span data-dias-gratis>14</span> dias grátis sem cartão, e depois, sem fidelidade. Se cancelar, você leva os arquivos.</p>
             </details>
           </div>
         </div>
@@ -431,10 +431,16 @@
         <div class="container waitlist">
           <div class="waitlist__text">
             <img class="waitlist__icon" src="icon.svg" alt="" width="64" height="64" />
-            <p class="eyebrow">Lista de fundadores</p>
-            <h2 id="lista-titulo">Entre na lista e peça o seu acesso.</h2>
-            <p class="section__lead">As perguntas ao lado nos ajudam a entender o seu escritório antes de qualquer conversa.</p>
-            <ol class="mini-steps">
+            <p class="eyebrow"><span data-so="aberto">Fale com a gente</span><span data-so="fundador" hidden>Lista de fundadores</span></p>
+            <h2 id="lista-titulo"><span data-so="aberto">Prefere conversar antes de começar?</span><span data-so="fundador" hidden>Entre na lista e peça o seu acesso.</span></h2>
+            <p class="section__lead" data-so="aberto">Deixe o seu contato. As perguntas ao lado nos ajudam a entender o seu escritório antes de qualquer conversa. Se já quiser testar, <a href="/cadastrar">comece o teste grátis</a>.</p>
+            <p class="section__lead" data-so="fundador" hidden>As perguntas ao lado nos ajudam a entender o seu escritório antes de qualquer conversa.</p>
+            <ol class="mini-steps" data-so="aberto">
+              <li><b>Você deixa o seu contato.</b> Leva um minuto.</li>
+              <li><b>Nós respondemos por texto</b> para entender como o seu escritório cobra hoje.</li>
+              <li><b>Ajudamos a começar</b> e, se quiser, importamos a sua planilha de clientes.</li>
+            </ol>
+            <ol class="mini-steps" data-so="fundador" hidden>
               <li><b>Você entra na lista.</b> Leva um minuto.</li>
               <li><b>Nós respondemos por texto</b> para entender como o seu escritório cobra hoje.</li>
               <li><b>Liberamos o acesso de fundador</b> e importamos a sua planilha de clientes.</li>
@@ -502,27 +508,28 @@
                 <label class="check">
                   <input type="checkbox" name="consentimento" required />
                   <span>
-                    Aceito que usem estes dados só para falar comigo sobre o TeMandei. Posso pedir para sair da lista a qualquer
-                    momento, respondendo a qualquer mensagem.
+                    Aceito que usem estes dados só para falar comigo sobre o TeMandei. Posso pedir para
+                    <span data-so="aberto">parar de receber contato</span><span data-so="fundador" hidden>sair da lista</span> a qualquer momento,
+                    respondendo a qualquer mensagem.
                   </span>
                 </label>
                 <p class="lgpd-note">
-                  <b>Seus dados (LGPD).</b> O TeMandei usa nome, e-mail, WhatsApp e as respostas acima só para entrar em contato sobre o
-                  acesso de fundador, com a sua autorização. Não compartilhamos com ninguém. Guardamos até a conversa terminar ou até
+                  <b>Seus dados (LGPD).</b> O TeMandei usa nome, e-mail, WhatsApp e as respostas acima só para entrar em contato sobre
+                  <span data-so="aberto">o TeMandei</span><span data-so="fundador" hidden>o acesso de fundador</span>, com a sua autorização. Não compartilhamos com ninguém. Guardamos até a conversa terminar ou até
                   você pedir para sair; você também pode pedir uma cópia, a correção ou a exclusão dos dados, respondendo a qualquer
                   mensagem nossa. Veja a <a href="/legal/privacidade">Política de Privacidade</a>.
                 </p>
 
                 <button class="an-btn an-btn-lg an-btn-primary an-btn-block" type="submit" id="waitlist-enviar">
-                  <i data-icon="send" data-size="20"></i>Quero ser fundador
+                  <i data-icon="send" data-size="20"></i><span data-so="aberto">Quero conversar</span><span data-so="fundador" hidden>Quero ser fundador</span>
                 </button>
               </div>
             </form>
 
             <div class="success" id="waitlist-ok" hidden tabindex="-1">
               <span class="empty-state__icon"><i data-icon="check_circle" data-size="30"></i></span>
-              <h3>Você está na lista.</h3>
-              <p>Vamos responder por texto em breve, para entender o seu escritório e liberar o acesso de fundador.</p>
+              <h3><span data-so="aberto">Recebemos o seu contato.</span><span data-so="fundador" hidden>Você está na lista.</span></h3>
+              <p><span data-so="aberto">Vamos responder por texto em breve, para entender o seu escritório e ajudar você a começar.</span><span data-so="fundador" hidden>Vamos responder por texto em breve, para entender o seu escritório e liberar o acesso de fundador.</span></p>
             </div>
           </div>
         </div>

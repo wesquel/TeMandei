@@ -1,6 +1,6 @@
 /*
- * Landing page no navegador: o que ela promete, a calculadora, o formulário da lista de fundadores (mensagens de erro,
- * envio, gravação no banco) e a leitura no celular.
+ * Landing page no navegador: o que ela promete (nos dois modos: cadastro aberto com planos, ou lista de fundadores), a calculadora,
+ * o formulário de contato (mensagens de erro, envio, gravação no banco) e a leitura no celular.
  *
  * Pré-requisitos: `make up`, o backend (perfil local) e `make landing` (http://localhost:4300).
  * Uso:  node e2e/flow-landing.mjs     (LANDING muda o endereço; SHOTS salva capturas de tela)
@@ -11,6 +11,12 @@ import { execFileSync } from 'node:child_process';
 const LANDING = process.env.LANDING ?? 'http://localhost:4300';
 const SHOTS = process.env.SHOTS;
 const email = `lead-${Date.now()}@escritorio.com`;
+// A página inteira segue o servidor: cadastro aberto = planos e "Fale com a gente"; cadastro fechado = oferta e lista de fundadores.
+const estadoCadastro = await (await fetch(LANDING + '/api/public/cadastro')).json();
+const abertoNoServidor = estadoCadastro.exigeCodigoFundador === false;
+const TXT = abertoNoServidor
+  ? { acao: 'Começar teste grátis', href: '/cadastrar', enviar: 'Quero conversar', ok: 'Recebemos o seu contato' }
+  : { acao: 'Entrar na lista', href: '#lista', enviar: 'Quero ser fundador', ok: 'Você está na lista' };
 
 const results = [];
 function check(name, ok, extra = '') {
@@ -38,8 +44,14 @@ await desktop.goto(LANDING + '/?utm_source=teste-e2e');
 await desktop.getByRole('heading', { level: 1 }).waitFor();
 check('o título diz o propósito do produto', (await desktop.getByRole('heading', { level: 1 }).innerText()).includes('Pare de cobrar documento'));
 check('o título da aba e a descrição existem', (await desktop.title()).startsWith('TeMandei') && (await desktop.locator('meta[name="description"]').getAttribute('content')).length > 60);
-check('a ação principal leva ao formulário', (await desktop.getByRole('link', { name: 'Quero entrar na lista' }).getAttribute('href')) === '#lista');
 await desktop.waitForSelector('#preco:not([data-estado])'); // o bloco de preço espera o servidor dizer qual versão mostrar
+check(`a ação principal segue o servidor (${abertoNoServidor ? 'cadastro' : 'lista de fundadores'})`,
+  (await desktop.getByRole('link', { name: TXT.acao }).first().getAttribute('href')) === TXT.href);
+{
+  const corpo = await desktop.locator('body').innerText();
+  check(abertoNoServidor ? 'no cadastro aberto, a página não fala em fundador nem em lista' : 'no cadastro fechado, a página fala em fundador e em lista',
+    abertoNoServidor ? !/fundador/i.test(corpo) && !corpo.includes('Entrar na lista') : corpo.includes('Quero ser fundador') && corpo.includes('Entrar na lista'));
+}
 const headings = await desktop.getByRole('heading', { level: 2 }).allInnerTexts();
 check('as seções contam a história (problema, passos, o que muda, conta, segurança, preço, perguntas, lista)', headings.length === 8, `${headings.length} títulos`);
 await shot(desktop, '40-landing');
@@ -89,7 +101,7 @@ await first.locator('summary').click();
 check('as perguntas abrem e mostram a resposta', await first.evaluate((el) => el.open));
 
 // formulário: erros de preenchimento
-const send = desktop.getByRole('button', { name: 'Quero ser fundador' });
+const send = desktop.getByRole('button', { name: TXT.enviar });
 await send.click();
 check('sem nome, pede o nome', (await desktop.locator('#waitlist-erro').innerText()) === 'Informe o seu nome.');
 await desktop.locator('#w-nome').fill('Ana Souza');
@@ -110,7 +122,7 @@ check('sem aceitar o uso dos dados, não envia', (await desktop.locator('#waitli
 await desktop.getByLabel(/Aceito que usem/).check();
 await send.click();
 await desktop.locator('#waitlist-ok').waitFor({ state: 'visible' });
-check('ao enviar, a página confirma que a pessoa está na lista', (await desktop.locator('#waitlist-ok').innerText()).includes('Você está na lista'));
+check('ao enviar, a página confirma o contato', (await desktop.locator('#waitlist-ok').innerText()).includes(TXT.ok));
 check('o formulário some depois de enviar', await desktop.locator('#waitlist').isHidden());
 await shot(desktop, '41-landing-lista-ok');
 
@@ -122,8 +134,6 @@ check('a página não chamou nenhum domínio externo', external.length === 0, ex
 
 // ------------------------------------------------------------- preço: oferta de fundador ou planos
 // Quem decide é o servidor (cadastro fechado = fundador; aberto = planos), e dá para forçar no front (?precos=...).
-const estadoCadastro = await (await fetch(LANDING + '/api/public/cadastro')).json();
-const abertoNoServidor = estadoCadastro.exigeCodigoFundador === false;
 async function abrirPreco(query) {
   await desktop.goto(`${LANDING}/${query}#preco`);
   await desktop.waitForSelector('#preco:not([data-estado])');
@@ -132,6 +142,10 @@ async function abrirPreco(query) {
     planos: await desktop.locator('[data-preco-modo="planos"]').isVisible(),
     cartoes: await desktop.locator('.plan-card').count(),
     dias: await desktop.locator('[data-dias-gratis]').evaluateAll((els) => [...new Set(els.map((e) => e.textContent))].join(',')),
+    // a página inteira troca junto com o preço: botão do cabeçalho e seção de contato/lista
+    cta: (await desktop.locator('.site-header__actions .an-btn').innerText()).trim(),
+    ctaHref: await desktop.locator('.site-header__actions .an-btn').getAttribute('href'),
+    contato: (await desktop.locator('#lista-titulo').innerText()).trim(),
   };
 }
 const automatico = await abrirPreco('');
@@ -142,8 +156,12 @@ check('?precos=planos mostra os três planos, sem a oferta de fundador, e o test
 const primeiro = await desktop.locator('.plan-card').first().innerText();
 check('os planos vêm da tabela: nome, preço e limites do Essencial', primeiro.includes('Essencial') && primeiro.includes('R$') && primeiro.includes('49') && primeiro.includes('50 clientes') && primeiro.includes('5 GB'), primeiro.replace(/\s+/g, ' '));
 check('cada plano leva ao cadastro', (await desktop.locator('.plan-card a').first().getAttribute('href')) === '/cadastrar');
+check('no modo planos a página toda é do cadastro aberto (botão do topo e seção "Fale com a gente")',
+  planos.cta === 'Começar teste grátis' && planos.ctaHref === '/cadastrar' && planos.contato.startsWith('Prefere conversar'), JSON.stringify(planos));
 const fundador = await abrirPreco('?precos=fundador');
 check('?precos=fundador mostra a oferta de fundador e o teste grátis de 30 dias', fundador.fundador && !fundador.planos && fundador.dias === '30', JSON.stringify(fundador));
+check('no modo fundador a página toda volta à lista de fundadores (botão do topo e seção da lista)',
+  fundador.cta === 'Entrar na lista' && fundador.ctaHref === '#lista' && fundador.contato.startsWith('Entre na lista'), JSON.stringify(fundador));
 await desktop.goto(LANDING + '/');
 
 // -------------------------------------------------------------------------------- celular
@@ -155,7 +173,7 @@ await phone.evaluate(() => document.querySelectorAll('.reveal').forEach((e) => e
 await phone.waitForTimeout(700);
 const overflow = await phone.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
 check('a landing não estoura a largura no celular', !overflow);
-check('no celular, a ação principal continua à vista no topo', await phone.getByRole('link', { name: 'Entrar na lista' }).first().isVisible());
+check('no celular, a ação principal continua à vista no topo', await phone.getByRole('link', { name: TXT.acao }).first().isVisible());
 await shot(phone, '42-landing-celular');
 
 // ---------------------------------------------------------- quem já está logado vai direto ao painel

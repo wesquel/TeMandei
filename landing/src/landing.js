@@ -1,4 +1,4 @@
-/* Landing page do TeMandei: cabeçalho, entrada suave, calculadora e formulário da lista de fundadores. Sem bibliotecas. */
+/* Landing page do TeMandei: cabeçalho, entrada suave, calculadora e formulário de contato. Sem bibliotecas. */
 (function () {
   'use strict';
 
@@ -69,10 +69,10 @@
       // sem backend ou sem sessão: a landing segue normal
     });
 
-  // ------------------------------------------------------- preço: oferta de fundador ou planos
-  // Quem decide é o servidor (temandei.signup.require-founder-code): cadastro fechado = oferta de fundador; aberto = os planos, com os
-  // preços da tabela (/api/public/planos). Para forçar daqui: data-precos="fundador|planos" na seção #preco, ou ?precos=planos na URL.
-  // Se algo falhar, vale a oferta de fundador (a versão segura). O teste grátis do cadastro aberto é de 14 dias; o do fundador, 30.
+  // ------------------------------------------------------- modo da página: cadastro aberto (planos) ou fundador; o preço e os textos seguem o servidor
+  // O modo BASE é o cadastro aberto com planos (preços da tabela, /api/public/planos). A oferta de fundador só aparece quando o servidor
+  // (temandei.signup.require-founder-code, decidido pelo dono do produto) diz que exige código. Se o servidor não responder, fica o modo base.
+  // Para forçar daqui: data-precos="fundador|planos" na seção #preco, ou ?precos=fundador na URL. O teste grátis do cadastro aberto é de 14 dias; o do fundador, 30.
   var preco = document.getElementById('preco');
   if (preco) {
     var forcado = new URLSearchParams(window.location.search).get('precos') || preco.getAttribute('data-precos') || 'auto';
@@ -87,6 +87,18 @@
         el.textContent = modo === 'planos' ? '14' : '30';
       });
       preco.removeAttribute('data-estado');
+    };
+
+    // A página inteira segue o mesmo modo do preço. O HTML vem escrito para o cadastro ABERTO (é o que buscadores e quem está sem JavaScript
+    // leem); no modo fundador, aparecem os blocos data-so="fundador", somem os data-so="aberto" e os links com data-href-fundador trocam de destino.
+    var aplicarModo = function (modo) {
+      document.querySelectorAll('[data-so]').forEach(function (el) {
+        el.hidden = el.getAttribute('data-so') !== modo;
+      });
+      document.querySelectorAll('[data-href-fundador]').forEach(function (el) {
+        if (!el.hasAttribute('data-href-aberto')) el.setAttribute('data-href-aberto', el.getAttribute('href'));
+        el.setAttribute('href', el.getAttribute(modo === 'fundador' ? 'data-href-fundador' : 'data-href-aberto'));
+      });
     };
 
     var elemento = function (tag, classe, texto) {
@@ -128,19 +140,21 @@
           return response.ok ? response.json() : null;
         })
         .then(function (estado) {
-          return estado && estado.exigeCodigoFundador === false ? 'planos' : 'fundador';
+          // o padrão é o cadastro aberto com planos; só o servidor dizendo que exige código muda para a oferta de fundador
+          return estado && estado.exigeCodigoFundador === true ? 'fundador' : 'planos';
         })
         .catch(function () {
-          return 'fundador';
+          return 'planos';
         });
     };
 
-    // se o servidor demorar, mostra a oferta de fundador e corrige quando a resposta chegar
+    // se o servidor demorar, mostra os planos (o texto de espera já está no HTML) e corrige quando a resposta chegar
     window.setTimeout(function () {
-      if (preco.getAttribute('data-estado') === 'carregando') mostrarPreco('fundador');
+      if (preco.getAttribute('data-estado') === 'carregando') mostrarPreco('planos');
     }, 1500);
 
     decidir().then(function (modo) {
+      aplicarModo(modo === 'planos' ? 'aberto' : 'fundador');
       if (modo !== 'planos') {
         mostrarPreco('fundador');
         return;
@@ -155,7 +169,16 @@
           mostrarPreco('planos');
         })
         .catch(function () {
-          mostrarPreco('fundador');
+          // sem a tabela de preços a página continua no cadastro aberto, com um aviso no lugar dos planos
+          var lista = document.getElementById('planos-lista');
+          lista.textContent = '';
+          var aviso = elemento('p', null, 'Não conseguimos carregar os planos agora. ');
+          var link = elemento('a', null, 'Fale com a gente');
+          link.href = '#lista';
+          aviso.appendChild(link);
+          aviso.appendChild(document.createTextNode(' e passamos os valores.'));
+          lista.appendChild(aviso);
+          mostrarPreco('planos');
         });
     });
   }
@@ -218,7 +241,7 @@
   });
   recalc();
 
-  // ------------------------------------------------------------ lista de fundadores
+  // ------------------------------------------------------------ formulário "Fale com a gente" (a tabela segue se chamando lista_espera)
   var form = document.getElementById('waitlist');
   var errorBox = document.getElementById('waitlist-erro');
   var okBox = document.getElementById('waitlist-ok');
@@ -263,7 +286,7 @@
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.email)) return showError('Informe um e-mail válido.');
     if (!payload.equipe) return showError('Conte o tamanho da sua equipe.');
     if (!payload.clientes) return showError('Conte quantos clientes você atende.');
-    if (!payload.consentimento) return showError('Para entrar na lista, aceite que usemos seus dados para falar com você.');
+    if (!payload.consentimento) return showError('Para enviar, aceite que usemos seus dados para falar com você.');
 
     submit.disabled = true;
     fetch('/api/public/lista-de-espera', {
