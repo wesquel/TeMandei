@@ -40,6 +40,11 @@ ficam num volume local e que S3, mais de uma instância e banco gerenciado são 
   autodiscover dela dentro da zona do Route 53 (`infra/mail.tf`). O SPF da raiz fica **só com a Umbler**; o SES usa um domínio de
   retorno próprio (`envio.temandei.com.br`) com o SPF dele, e o DMARC aceita o subdomínio (alinhamento relaxado), então não é preciso
   juntar os dois num registro. Só pode existir um SPF por nome.
+- **Atualização (2026-11-23): a máquina passa a ser `t4g.small` (2 GB) com 1 GB de swap.** Em 08/11 ela foi reduzida pelo console para
+  `t4g.micro` (1 GB, sem swap), fora do Terraform. Em 19/11 o kernel matou o Java por falta de memória duas vezes; o contêiner do backend
+  ficou "Up (unhealthy)" sem processo dentro, então o Docker não o reiniciou, e o site e o cadastro ficaram fora do ar até 23/11 (o alarme
+  `temandei-site-fora-do-ar` disparou em 19/11). Na `small` sobra cerca de 1 GB livre com tudo no ar. A `micro` não serve: o backend
+  (limite de 1100 MB) e o Postgres não cabem juntos em 1 GB. Trocar o tipo só pelo Terraform (`tipo_instancia`), nunca pelo console.
 - **Atualização (2026-11-09): resolvido.** A caixa `contato@temandei.com.br` na Umbler recebe e envia corretamente (confirmado pelo responsável). O DNS público
   confere com `infra/mail.tf`: MX nos quatro servidores da Umbler, SPF `include:spf.umbler.com`, DMARC `p=none` e o MX de `envio.` apontando para o SES.
 - O DMARC começa em `p=none`, com relatórios para `dmarc@temandei.com.br`. A caixa grátis da Umbler é excluída após 30 dias sem

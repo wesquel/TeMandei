@@ -67,7 +67,7 @@ await shot('01-entrar');
 // a marca no alto da tela de entrada leva de volta à landing
 check('a marca da tela de entrada é um link para o site', (await page.locator('[data-voltar-ao-site]').count()) === 1);
 await page.locator('[data-voltar-ao-site]').click();
-await page.getByRole('heading', { level: 1, name: /Pare de cobrar documento/ }).waitFor();
+await page.getByRole('heading', { level: 1, name: /organizados e sem retrabalho/ }).waitFor();
 check('clicar na marca abre a landing', !page.url().includes('/entrar'));
 await page.goBack();
 await page.getByRole('heading', { name: 'Entrar', level: 1 }).waitFor();

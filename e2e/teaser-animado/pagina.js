@@ -16,12 +16,15 @@ const jan = (t, a, b, f = 0.3) => Math.min(pr(t, a, a + f), 1 - pr(t, b - f, b))
 const LEG = [
   [T.c1[0], T.c1[1], '', 'Fim de mês: correndo atrás de documento no WhatsApp'],
   [T.c2[0], T.c2[1], '1', 'Você pede os documentos por um link'],
-  [T.c3[0], T.c3[1], '2', 'O cliente abre no celular, sem senha'],
+  [T.c3[0], T.c3[1], '2', 'O cliente abre no celular, por um link seguro'],
   [T.c4[0], T.c4[1], '2', 'Ele envia cada documento e vê o que falta'],
   [T.c5[0], T.c5[1], '', 'Quem esquece recebe um lembrete por e-mail'],
   [T.c6[0], T.c6[1], '3', 'Você recebe tudo organizado em um ZIP'],
-  [T.c7[0], T.c7[1], '', 'Trazer os clientes é só importar a planilha'],
-  [T.c8[0], T.c8[1], '', 'Não é para você? Cancele e leve os seus arquivos'],
+  [T.c7[0], T.c7[1], '', 'Modelos prontos: use com um clique'],
+  [T.c8[0], T.c8[1], '', 'Crie o seu com itens prontos da biblioteca'],
+  [T.c9[0], T.c9[1], '', 'Convide a equipe pelo e-mail'],
+  [T.c10[0], T.c10[1], '', 'Trazer os clientes é só importar a planilha'],
+  [T.c11[0], T.c11[1], '', 'Não é para você? Cancele e leve os seus arquivos'],
 ];
 let legAtual = -1;
 function legenda(t) {
@@ -64,7 +67,7 @@ const vibra = (t, instantes) => {
 };
 
 function cenaEscritorio(t) {
-  const vis = Math.max(jan(t, -1, T.c2[1] + 0.4, 0.4), jan(t, T.c6[0] - 0.4, T.c8[1] + 0.4, 0.4));
+  const vis = Math.max(jan(t, -1, T.c2[1] + 0.4, 0.4), jan(t, T.c6[0] - 0.4, T.c11[1] + 0.4, 0.4));
   op($('esc'), vis);
   if (vis <= 0) return;
   const p = eio(pr(t, T.desloca1, T.desloca1 + 0.7));
@@ -294,11 +297,84 @@ function cenaSeis(t) {
   }
 }
 
-/** cena 7: a planilha cai na área de importação, os clientes aparecem e o botão confirma */
+/** cena 7: os modelos já vêm prontos; um clique em "Usar este modelo" cria a cópia */
+function cenaModelos(t) {
+  const c = $('cardM');
+  const ent = eo(pr(t, T.cardM, T.cardM + 0.5));
+  const sai = pr(t, T.c7[1] - 0.2, T.c7[1] + 0.3);
+  op(c, ent * (1 - sai));
+  if (ent <= 0 || sai >= 1) return;
+  tf(c, 530 + (1 - ent) * 90, 600);
+  T.modelosLinhas.forEach((a, k) => {
+    const q = eo(pr(t, a, a + 0.3));
+    const el = $('cm-r' + k); op(el, q); tf(el, 0, (1 - q) * 14);
+  });
+  const pulso = Math.max(0, 1 - Math.abs(t - T.cliqueM) / 0.14);
+  tf($('cm-usar'), 363, 243, 0, 1 - 0.06 * pulso, 363, 243);
+  mostra($('cm-sel'), t >= T.cliqueM);
+  const ok = pr(t, T.copiaM, T.copiaM + 0.3);
+  const toast = $('cm-toast'); op(toast, ok); tf(toast, 0, (1 - ok) * 16);
+}
+
+/** cena 8: criar o seu modelo; itens da biblioteca entram um a um e mais um é digitado */
+function cenaCriar(t) {
+  const c = $('cardC');
+  const ent = eo(pr(t, T.cardC, T.cardC + 0.5));
+  const sai = pr(t, T.c8[1] - 0.25, T.c8[1] + 0.2);
+  op(c, ent * (1 - sai));
+  if (ent <= 0 || sai >= 1) return;
+  tf(c, 530 + (1 - ent) * 90, 600);
+  T.itensC.forEach((a, k) => {
+    const q = eo(pr(t, a, a + 0.3));
+    const el = $('cc-i' + k); op(el, q); tf(el, 0, (1 - q) * 12);
+  });
+  const texto = 'Comprovante de despesas';
+  const digitando = t >= T.digitaC[0] && t < T.itemDigitado;
+  const n = Math.floor(clamp((t - T.digitaC[0]) / (T.digitaC[1] - T.digitaC[0]), 0, 1) * texto.length);
+  $('cc-digita').textContent = digitando ? texto.slice(0, n) : '';
+  mostra($('cc-vazio'), !digitando);
+  const caret = $('cc-caret');
+  const largura = $('cc-digita').getComputedTextLength ? $('cc-digita').getComputedTextLength() : 0;
+  caret.setAttribute('x', 46 + largura + 3);
+  mostra(caret, digitando && Math.floor(t * 4) % 2 === 0);
+  const q4 = eo(pr(t, T.itemDigitado, T.itemDigitado + 0.3));
+  const el4 = $('cc-i3'); op(el4, q4); tf(el4, 0, (1 - q4) * 12);
+  const pulso = Math.max(0, 1 - Math.abs(t - T.cliqueC) / 0.14);
+  tf($('cc-botao'), 240, 583, 0, 1 - 0.05 * pulso, 240, 583);
+  const ok = pr(t, T.criadoC, T.criadoC + 0.25);
+  op($('cc-ok'), ok);
+  tf($('cc-ok-c'), 240, 230, 0, Math.max(0.01, eb(pr(t, T.criadoC + 0.05, T.criadoC + 0.5))));
+}
+
+/** cena 9: convidar a equipe; o e-mail é digitado, o papel escolhido e a pessoa aparece na lista */
+function cenaEquipe(t) {
+  const c = $('cardE');
+  const ent = eo(pr(t, T.cardE, T.cardE + 0.5));
+  const sai = pr(t, T.c9[1] - 0.25, T.c9[1] + 0.2);
+  op(c, ent * (1 - sai));
+  if (ent <= 0 || sai >= 1) return;
+  tf(c, 530 + (1 - ent) * 90, 600);
+  const email = 'carlos@escritorio.com';
+  const n = Math.floor(clamp((t - T.digitaE[0]) / (T.digitaE[1] - T.digitaE[0]), 0, 1) * email.length);
+  $('ce-email').textContent = email.slice(0, n);
+  const caret = $('ce-caret');
+  const largura = $('ce-email').getComputedTextLength ? $('ce-email').getComputedTextLength() : 0;
+  caret.setAttribute('x', 46 + largura + 3);
+  mostra(caret, t >= T.digitaE[0] - 0.1 && t < T.papelE && Math.floor(t * 4) % 2 === 0);
+  mostra($('ce-escolha'), t < T.papelE);
+  const qp = eb(pr(t, T.papelE, T.papelE + 0.35));
+  const papel = $('ce-papel'); op(papel, t >= T.papelE ? 1 : 0); tf(papel, 40, 319, 0, Math.max(0.01, qp), 40, 319);
+  const pulso = Math.max(0, 1 - Math.abs(t - T.cliqueE) / 0.14);
+  tf($('ce-botao'), 240, 403, 0, 1 - 0.05 * pulso, 240, 403);
+  const qn = eo(pr(t, T.conviteE, T.conviteE + 0.35));
+  const nova = $('ce-nova'); op(nova, qn); tf(nova, 0, (1 - qn) * 16);
+}
+
+/** cena 10: a planilha cai na área de importação, os clientes aparecem e o botão confirma */
 function cenaSete(t) {
   const c = $('card7');
   const ent = eo(pr(t, T.card7, T.card7 + 0.5));
-  const sai = pr(t, T.c7[1] - 0.2, T.c7[1] + 0.3);
+  const sai = pr(t, T.c10[1] - 0.2, T.c10[1] + 0.3);
   op(c, ent * (1 - sai));
   if (ent <= 0 || sai >= 1) return;
   tf(c, 530 + (1 - ent) * 90, 600);
@@ -323,7 +399,7 @@ function cenaSete(t) {
 function cenaOito(t) {
   const c = $('card8');
   const ent = eo(pr(t, T.card8, T.card8 + 0.5));
-  const sai = pr(t, T.c8[1] - 0.3, T.c8[1] + 0.2);
+  const sai = pr(t, T.c11[1] - 0.3, T.c11[1] + 0.2);
   op(c, ent * (1 - sai));
   const z = $('zip8');
   const voo = pr(t, T.zip8[0], T.zip8[1]);
@@ -355,11 +431,14 @@ function cenaOito(t) {
 
 function quadro(t) {
   legenda(t);
-  op($('painel'), 1 - pr(t, T.c8[1] - 0.3, T.c8[1] + 0.3));
+  op($('painel'), 1 - pr(t, T.c11[1] - 0.3, T.c11[1] + 0.3));
   // elementos que só vivem em certas cenas começam ocultos e cada função liga o que precisa
   cenaEscritorio(t);
   cenaSalao(t);
   cenaSeis(t);
+  cenaModelos(t);
+  cenaCriar(t);
+  cenaEquipe(t);
   cenaSete(t);
   cenaOito(t);
   cenaFecho(t);

@@ -13,7 +13,7 @@ no console à mão não tem histórico e não se reproduz. As decisões estão n
 | `outputs.tf` | Os 4 servidores de nome e o id da zona |
 | `mail.tf` | E-mail humano na Umbler (MX, autodiscover, SPF) e o DMARC em modo de observação |
 | `ses.tf` | A identidade do domínio no SES com DKIM, o domínio de retorno `envio.<dominio>` e os registros dele |
-| `servidor.tf` | A máquina (EC2 t4g.medium ARM com Ubuntu 24.04 LTS, disco gp3 cifrado, IP fixo), o firewall (só 80 e 443), o papel dela (SSM + leitura de `/temandei/prod/env`) e os registros A do domínio |
+| `servidor.tf` | A máquina (EC2 t4g.small ARM com 1 GB de swap com Ubuntu 24.04 LTS, disco gp3 cifrado, IP fixo), o firewall (só 80 e 443), o papel dela (SSM + leitura de `/temandei/prod/env`) e os registros A do domínio |
 | `servidor-inicial.sh` | Roda uma vez quando a máquina liga pela primeira vez: instala Docker, Compose e a AWS CLI e cria `/opt/temandei` |
 
 | `github.tf` | O acesso do workflow Deploy à AWS sem chave guardada (OIDC): o provedor do GitHub e o papel `temandei-prod-deploy`, que só o repositório e o ambiente `production` assumem |

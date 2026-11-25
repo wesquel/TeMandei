@@ -52,9 +52,9 @@ variable "email_dos_alarmes" {
 }
 
 variable "tipo_instancia" {
-  description = "Tipo da máquina de produção. t4g.medium = 2 vCPU ARM e 4 GB (ADR 0036); reavaliar para small só com a memória medida."
+  description = "Tipo da máquina de produção. t4g.small = 2 vCPU ARM e 2 GB, com 1 GB de swap (ADR 0036, atualização de 2026-11-23). NÃO usar t4g.micro: com 1 GB o Java é morto por falta de memória."
   type        = string
-  default     = "t4g.medium"
+  default     = "t4g.small"
 }
 
 variable "zona_de_disponibilidade" {

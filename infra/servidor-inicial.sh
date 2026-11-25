@@ -15,6 +15,18 @@ JSON
 systemctl enable docker
 systemctl restart docker
 
+# Swap de 1 GB: um pico de memória do Java passa a ir para o disco em vez de o kernel matar o processo (em 19/11/2026, numa t4g.micro sem swap,
+# isso derrubou o backend por 4 dias). swappiness baixo: o disco só entra quando a RAM acaba de fato.
+if ! swapon --show | grep -q /swapfile; then
+  fallocate -l 1G /swapfile
+  chmod 600 /swapfile
+  mkswap /swapfile
+  swapon /swapfile
+fi
+grep -q '^/swapfile ' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
+echo 'vm.swappiness=10' > /etc/sysctl.d/90-temandei-swap.conf
+sysctl -p /etc/sysctl.d/90-temandei-swap.conf
+
 # Compose v2 como plugin do Docker. Confere o checksum publicado pelo próprio projeto.
 COMPOSE_VERSAO="v2.40.3"
 BASE="https://github.com/docker/compose/releases/download/${COMPOSE_VERSAO}"

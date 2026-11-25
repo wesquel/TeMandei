@@ -42,7 +42,7 @@ const desktop = await (await browser.newContext({ viewport: { width: 1280, heigh
 watch(desktop);
 await desktop.goto(LANDING + '/?utm_source=teste-e2e');
 await desktop.getByRole('heading', { level: 1 }).waitFor();
-check('o título diz o propósito do produto', (await desktop.getByRole('heading', { level: 1 }).innerText()).includes('Pare de cobrar documento'));
+check('o título diz o propósito do produto', (await desktop.getByRole('heading', { level: 1 }).innerText()).includes('organizados e sem retrabalho'));
 check('o título da aba e a descrição existem', (await desktop.title()).startsWith('TeMandei') && (await desktop.locator('meta[name="description"]').getAttribute('content')).length > 60);
 await desktop.waitForSelector('#preco:not([data-estado])'); // o bloco de preço espera o servidor dizer qual versão mostrar
 check(`a ação principal segue o servidor (${abertoNoServidor ? 'cadastro' : 'lista de fundadores'})`,

@@ -63,7 +63,7 @@ const zipg = (id) => `<g id="${id}" style="display:none"><rect x="-62" y="-78" w
   ${txt(0, 60, 'ZIP', { tam: 30, peso: 800, cor: '#fff', ancora: 'middle' })}</g>`;
 
 const casca = (id, w, h) => `<g id="${id}" style="display:none"><rect width="${w}" height="${h}" rx="38" fill="#fff" filter="url(#sombra)"/>`;
-const linha = (x, y, w, h = 56) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="16" fill="${COR.fundo}" stroke="${COR.suave2}" stroke-width="2"/>`;
+const linha = (x, y, w, h = 56, r = 16) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${COR.fundo}" stroke="${COR.suave2}" stroke-width="2"/>`;
 const marca = (id, y, linhaTxt) => `<g id="${id}">
   <rect x="28" y="${y}" width="424" height="64" rx="18" fill="${COR.fundo}" stroke="${COR.suave2}" stroke-width="2"/>
   <circle id="${id}-c" cx="410" cy="${y + 32}" r="18" fill="${COR.suave2}"/><path id="${id}-v" d="M401 ${y + 32} l7 7 l13 -14" stroke="#fff" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="0"/>
@@ -110,7 +110,7 @@ const cenario = `
   <rect id="balcao" x="40" y="1380" width="1000" height="200" rx="40" fill="#fff" filter="url(#sombra)"/>
   <g id="sem-senha" style="display:none"><circle r="52" fill="#fff" stroke="${COR.suave2}" stroke-width="3" filter="url(#sombra)"/>
     <path d="M-13 -4 v-14 a13 13 0 0 1 26 0 v14" stroke="${COR.muted}" stroke-width="6" fill="none"/><rect x="-20" y="-4" width="40" height="32" rx="7" fill="${COR.muted}"/>
-    <path d="M-38 -38 L38 38" stroke="#D6342C" stroke-width="8" stroke-linecap="round"/></g>
+    <circle cx="34" cy="34" r="17" fill="${COR.ok}" stroke="#fff" stroke-width="3"/><path d="M26 34 l6 6 l11 -13" stroke="#fff" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
   <g id="fala" style="display:none"><path d="M60 120 L30 176 L130 120Z" fill="#fff" stroke="${COR.suave2}" stroke-width="3" stroke-linejoin="round"/>
     <rect width="330" height="130" rx="34" fill="#fff" stroke="${COR.suave2}" stroke-width="3" filter="url(#sombra)"/><rect x="40" y="114" width="100" height="14" fill="#fff"/>
     ${txt(165, 58, 'Ah, é só', { tam: 38, peso: 500, ancora: 'middle' })}${txt(165, 100, 'abrir o link!', { tam: 38, peso: 500, ancora: 'middle' })}</g>
@@ -179,6 +179,43 @@ ${casca('card8', 480, 620)}
     <g id="c8-ok-c" transform="translate(240 220)"><circle r="62" fill="${COR.suave}"/><path d="M-30 -8 h60 v44 h-60z M-30 -8 l30 -26 l30 26" stroke="${COR.primaria}" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
     ${txt(240, 340, 'Assinatura cancelada', { tam: 32, peso: 700, ancora: 'middle' })}${txt(240, 388, 'Você tem 30 dias para levar tudo', { tam: 24, cor: COR.muted, ancora: 'middle' })}
     <rect x="28" y="470" width="424" height="70" rx="35" fill="${COR.primaria}"/>${txt(240, 516, 'Baixar tudo em ZIP', { tam: 28, peso: 500, cor: '#fff', ancora: 'middle' })}</g></g>
+<!-- ================= cena 7: modelos prontos, um clique ================= -->
+${casca('cardM', 480, 620)}
+  <g transform="translate(28 26)">${logo(56)}</g>${txt(100, 66, 'Biblioteca de modelos', { tam: 29, peso: 700 })}
+  ${[['IRPF 2027', '12 itens'], ['Fechamento mensal', '8 itens'], ['Admissão', '7 itens'], ['Abertura de empresa', '8 itens']].map(([n, s], k) => `<g id="cm-r${k}" style="display:none"><g transform="translate(0 ${120 + k * 86})">${linha(28, 0, 424, 74)}
+    ${txt(48, 33, n, { tam: 21, peso: 500 })}${txt(48, 59, s, { tam: 18, cor: COR.muted })}
+    <g ${k === 1 ? 'id="cm-usar"' : ''}><rect x="290" y="15" width="146" height="44" rx="22" fill="${COR.primaria}"/>${txt(363, 43, 'Usar este modelo', { tam: 15, peso: 500, cor: '#fff', ancora: 'middle' })}</g></g></g>`).join('')}
+  <rect id="cm-sel" x="28" y="206" width="424" height="74" rx="16" fill="none" stroke="${COR.primaria}" stroke-width="4" style="display:none"/>
+  <g id="cm-toast" style="display:none"><rect x="28" y="486" width="424" height="66" rx="18" fill="#DDF5E8" stroke="${COR.ok}" stroke-width="2"/>
+    <circle cx="66" cy="519" r="15" fill="${COR.ok}"/><path d="M59 519 l5 5 l10 -11" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    ${txt(94, 528, 'Pronto: esta é a sua cópia', { tam: 23, peso: 500, cor: COR.ok })}</g>
+  ${txt(240, 596, '4 modelos prontos para começar', { tam: 20, cor: COR.muted, ancora: 'middle' })}</g>
+
+<!-- ================= cena 8: criar o seu modelo ================= -->
+${casca('cardC', 480, 620)}
+  <g transform="translate(28 26)">${logo(56)}</g>${txt(100, 66, 'Novo modelo', { tam: 31, peso: 700 })}
+  ${txt(28, 130, 'Nome', { tam: 22, cor: COR.muted })}${linha(28, 144, 424, 60)}${txt(46, 184, 'Fechamento do meu escritório', { tam: 25 })}
+  ${txt(28, 244, 'Itens do modelo', { tam: 22, cor: COR.muted })}
+  ${['Extrato bancário', 'Notas fiscais', 'Folha de pagamento', 'Comprovante de despesas'].map((n, k) => `<g id="cc-i${k}" style="display:none"><g transform="translate(0 ${258 + k * 58})">${linha(28, 0, 424, 50, 14)}
+    <rect x="42" y="11" width="28" height="28" rx="8" fill="${COR.primaria}"/><path d="M48 25 l6 6 l11 -12" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>${txt(84, 33, n, { tam: 23 })}${k < 3 ? txt(436, 32, 'biblioteca', { tam: 15, cor: COR.muted, ancora: 'end' }) : txt(436, 32, 'meu item', { tam: 15, cor: COR.primaria, ancora: 'end' })}</g></g>`).join('')}
+  ${linha(28, 494, 424, 50, 14)}${txt(46, 527, 'Adicionar item…', { tam: 22, cor: COR.muted, id: 'cc-vazio' })}${txt(46, 527, '', { tam: 22, id: 'cc-digita' })}<rect id="cc-caret" x="46" y="506" width="3" height="28" fill="${COR.primaria}" style="display:none"/>
+  <g id="cc-botao"><rect x="28" y="556" width="424" height="54" rx="27" fill="${COR.primaria}"/>${txt(240, 592, 'Salvar modelo', { tam: 25, peso: 500, cor: '#fff', ancora: 'middle' })}</g>
+  <g id="cc-ok" style="display:none"><rect x="0" y="100" width="480" height="520" rx="38" fill="#fff"/>
+    <g id="cc-ok-c" transform="translate(240 230)"><circle r="62" fill="#DDF5E8"/><path d="M-26 2 l18 18 l36 -40" stroke="${COR.ok}" stroke-width="12" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+    ${txt(240, 350, 'Modelo criado', { tam: 34, peso: 700, ancora: 'middle' })}${txt(240, 398, 'Pronto para pedir aos clientes', { tam: 24, cor: COR.muted, ancora: 'middle' })}</g></g>
+
+<!-- ================= cena 9: convidar a equipe ================= -->
+${casca('cardE', 480, 620)}
+  <g transform="translate(28 26)">${logo(56)}</g>${txt(100, 66, 'Equipe', { tam: 31, peso: 700 })}
+  ${txt(28, 128, 'Convidar pessoa', { tam: 26, peso: 700 })}
+  ${txt(28, 172, 'E-mail', { tam: 21, cor: COR.muted })}${linha(28, 184, 424, 58)}${txt(46, 222, '', { tam: 23, id: 'ce-email' })}<rect id="ce-caret" x="46" y="198" width="3" height="30" fill="${COR.primaria}" style="display:none"/>
+  ${txt(28, 278, 'Papel', { tam: 21, cor: COR.muted })}${linha(28, 290, 424, 58)}${txt(46, 328, 'Escolha', { tam: 23, cor: COR.muted, id: 'ce-escolha' })}
+  <g id="ce-papel" style="display:none"><rect x="40" y="299" width="196" height="40" rx="20" fill="${COR.suave}"/>${txt(58, 327, 'Colaborador', { tam: 23, peso: 500, cor: COR.primaria })}</g>
+  <g id="ce-botao"><rect x="28" y="372" width="424" height="62" rx="31" fill="${COR.primaria}"/>${txt(240, 412, 'Enviar convite', { tam: 26, peso: 500, cor: '#fff', ancora: 'middle' })}</g>
+  ${txt(28, 484, 'Quem tem acesso', { tam: 21, cor: COR.muted })}
+  <g>${linha(28, 496, 424, 56)}<circle cx="64" cy="524" r="17" fill="${COR.suave2}"/>${txt(64, 531, 'AS', { tam: 16, peso: 700, cor: COR.primaria, ancora: 'middle' })}${txt(92, 531, 'Ana Souza', { tam: 22, peso: 500 })}${txt(436, 530, 'Administradora', { tam: 17, cor: COR.muted, ancora: 'end' })}</g>
+  <g id="ce-nova" style="display:none"><g transform="translate(0 62)">${linha(28, 496, 424, 56).replace('fill="' + COR.fundo + '"', 'fill="#DDF5E8"')}<circle cx="64" cy="524" r="17" fill="${COR.ok}"/>${txt(64, 531, 'CA', { tam: 16, peso: 700, cor: '#fff', ancora: 'middle' })}${txt(92, 524, 'carlos@escritorio.com', { tam: 19, peso: 500 })}${txt(92, 546, 'Colaborador · convite enviado', { tam: 14, cor: COR.ok })}</g></g></g>
+
 ${zipg('zip8')}
 <g id="faiscas8">${[...Array(8)].map((_, k) => `<circle id="fb${k}" r="9" fill="${k % 2 ? '#8A94E8' : COR.primaria}" style="display:none"/>`).join('')}</g>
 
