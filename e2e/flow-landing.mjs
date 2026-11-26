@@ -155,7 +155,7 @@ check(`o preço segue o servidor (${abertoNoServidor ? 'cadastro aberto: planos'
 const planos = await abrirPreco('?precos=planos');
 check('?precos=planos mostra os três planos, sem a oferta de fundador, e o teste grátis vira 14 dias', planos.planos && !planos.fundador && planos.cartoes >= 3 && planos.dias === '14', JSON.stringify(planos));
 const primeiro = await desktop.locator('.plan-card').first().innerText();
-check('os planos vêm da tabela: nome, preço e limites do Essencial', primeiro.includes('Essencial') && primeiro.includes('R$') && primeiro.includes('49') && primeiro.includes('50 clientes') && primeiro.includes('5 GB'), primeiro.replace(/\s+/g, ' '));
+check('os planos vêm da tabela: nome, preço, limite de clientes, sem falar de usuários nem de armazenamento (ADR 0040)', primeiro.includes('Essencial') && primeiro.includes('R$') && primeiro.includes('49') && primeiro.includes('50 clientes') && !primeiro.includes('sem limite') && !primeiro.includes('GB') && !primeiro.includes('usuários'), primeiro.replace(/\s+/g, ' '));
 check('cada plano leva ao cadastro', (await desktop.locator('.plan-card a').first().getAttribute('href')) === '/cadastrar');
 check('no modo planos a página toda é do cadastro aberto (botão do topo e seção "Fale com a gente")',
   planos.cta === 'Começar teste grátis' && planos.ctaHref === '/cadastrar' && planos.contato.startsWith('Prefere conversar'), JSON.stringify(planos));

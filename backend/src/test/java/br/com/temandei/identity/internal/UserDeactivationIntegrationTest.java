@@ -30,7 +30,7 @@ import org.springframework.context.annotation.Import;
  * Semana 9: desativar e reativar usuarios da equipe. Desativar encerra as sessoes na hora, impede o login (so depois de acertar a
  * senha), libera a vaga do plano e some das listas de avisos; reativar confere a vaga de novo.
  */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = "temandei.billing.limit-users-and-storage=true") // ADR 0040: aqui o plano limita usuarios
 @Import(RecordingEmailConfig.class)
 class UserDeactivationIntegrationTest extends PostgresTestBase {
 

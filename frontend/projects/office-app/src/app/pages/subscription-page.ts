@@ -100,7 +100,7 @@ type Recurso = 'clientes' | 'usuarios' | 'armazenamento';
             <span class="text-muted">{{ 'assinatura.usoMes' | transloco: { mes: mes(s.uso.competencia) } }}</span>
           </div>
           <div class="usage-grid">
-            @for (r of recursos; track r) {
+            @for (r of recursosComLimite(); track r) {
               <div class="usage usage--tile" [class.usage--warn]="medidor(r).nivel === 'AVISO'" [class.usage--limit]="medidor(r).nivel === 'NO_LIMITE' || medidor(r).nivel === 'ACIMA'">
                 <div class="usage__head">
                   <span class="usage__label">{{ 'assinatura.recurso.' + r | transloco }}</span>
@@ -220,8 +220,10 @@ type Recurso = 'clientes' | 'usuarios' | 'armazenamento';
                 }
                 <ul class="plan__list">
                   <li>{{ 'assinatura.limiteClientes' | transloco: { n: p.clientesAtivos } }}</li>
-                  <li>{{ 'assinatura.limiteUsuarios' | transloco: { n: p.usuarios } }}</li>
-                  <li>{{ 'assinatura.limiteArmazenamento' | transloco: { n: gb(p) } }}</li>
+                  @if (p.usuarios != null && p.armazenamentoMb != null) {
+                    <li>{{ 'assinatura.limiteUsuarios' | transloco: { n: p.usuarios } }}</li>
+                    <li>{{ 'assinatura.limiteArmazenamento' | transloco: { n: gb(p) } }}</li>
+                  }
                 </ul>
                 @if (admin()) {
                   @if (s.status === 'CANCELADA') {
@@ -293,7 +295,11 @@ export class SubscriptionPage implements OnInit {
     return contatoLink(this.i18n.translate('contato.assunto'));
   }
 
-  protected readonly recursos: Recurso[] = ['clientes', 'usuarios', 'armazenamento'];
+  /** Os medidores que existem: usuários e armazenamento só aparecem quando os planos limitam isso (ADR 0040). */
+  protected recursosComLimite(): Recurso[] {
+    const uso = this.a()?.uso;
+    return (['clientes', 'usuarios', 'armazenamento'] as Recurso[]).filter((r) => uso?.[r] != null);
+  }
   protected readonly a = signal<Assinatura | null>(null);
   protected readonly erro = signal('');
   protected readonly sucesso = signal('');
@@ -322,7 +328,7 @@ export class SubscriptionPage implements OnInit {
   }
 
   protected medidor(r: Recurso): Medidor {
-    return this.a()!.uso[r];
+    return this.a()!.uso[r]!;
   }
 
   protected valor(r: Recurso): string {
@@ -338,7 +344,7 @@ export class SubscriptionPage implements OnInit {
   }
 
   protected gb(plano: Plano): number {
-    return Math.round((plano.armazenamentoMb / 1024) * 10) / 10;
+    return Math.round(((plano.armazenamentoMb ?? 0) / 1024) * 10) / 10;
   }
 
   /** "2026-10" vira "10/2026". */

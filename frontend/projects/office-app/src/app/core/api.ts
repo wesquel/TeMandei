@@ -867,8 +867,9 @@ export interface Plano {
   nome: string;
   precoCentavos: number;
   clientesAtivos: number;
-  usuarios: number;
-  armazenamentoMb: number;
+  /** Nulos (ou ausentes) enquanto os planos não limitam usuários e armazenamento (ADR 0040). */
+  usuarios?: number | null;
+  armazenamentoMb?: number | null;
   /** O que ESTE escritório paga (desconto de fundador vigente); nulo se não há desconto. `precoCentavos` é sempre o da tabela. */
   precoComDescontoCentavos: number | null;
 }
@@ -897,7 +898,7 @@ export interface Assinatura {
   trialAte: string | null;
   diasDeTrial: number | null;
   proximoVencimento: string | null;
-  uso: { clientes: Medidor; usuarios: Medidor; armazenamento: Medidor; competencia: string };
+  uso: { clientes: Medidor; usuarios?: Medidor | null; armazenamento?: Medidor | null; competencia: string };
   planos: Plano[];
   eventos: { tipo: string; ocorridoEm: string; resultado: string }[];
   /** Já existe assinatura no Asaas. */

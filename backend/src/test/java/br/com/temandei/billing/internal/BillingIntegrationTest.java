@@ -66,6 +66,8 @@ class BillingIntegrationTest extends PostgresTestBase {
         registry.add("temandei.billing.asaas.api-key", () -> AsaasStub.API_KEY);
         registry.add("temandei.billing.asaas.base-url", ASAAS::baseUrl);
         registry.add("temandei.billing.asaas.webhook-token", () -> AsaasStub.WEBHOOK_TOKEN);
+        // estes testes exercitam os limites de usuarios e armazenamento por plano (ADR 0040: desligados por padrao)
+        registry.add("temandei.billing.limit-users-and-storage", () -> "true");
     }
 
     @LocalServerPort

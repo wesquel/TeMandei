@@ -83,6 +83,8 @@ temandei:
     require-founder-code: ${TEMANDEI_SIGNUP_REQUIRE_FOUNDER_CODE:true}
   billing:
     trial-days: ${TEMANDEI_TRIAL_DAYS:14}
+    # ADR 0040: por padrao os planos nao limitam usuarios nem armazenamento (so clientes ativos); true volta a limitar
+    limit-users-and-storage: ${TEMANDEI_BILLING_LIMIT_USERS_AND_STORAGE:false}
     founder-trial-days: ${TEMANDEI_FOUNDER_TRIAL_DAYS:30}
     founder-codes: ${TEMANDEI_FOUNDER_CODES:}
     asaas:

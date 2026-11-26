@@ -44,7 +44,8 @@ class SubscriptionService {
     private static final ZoneId GATEWAY_ZONE = ZoneId.of("America/Sao_Paulo");
 
     /** {@code precoComDescontoCentavos}: o que ESTE escritorio paga (nulo se nao ha desconto vigente); {@code precoCentavos} e sempre o da tabela. */
-    record PlanView(String codigo, String nome, int precoCentavos, int clientesAtivos, int usuarios, int armazenamentoMb,
+    /** {@code usuarios} e {@code armazenamentoMb} sao nulos quando os planos nao limitam isso (ADR 0040). */
+    record PlanView(String codigo, String nome, int precoCentavos, int clientesAtivos, Integer usuarios, Integer armazenamentoMb,
                     Integer precoComDescontoCentavos) {
     }
 
@@ -55,7 +56,7 @@ class SubscriptionService {
     record DiscountView(int percentual, int meses, Instant ate, boolean vigente) {
     }
 
-    /** Um medidor de uso. {@code nivel}: OK, AVISO (80%+), NO_LIMITE (100%+) ou ACIMA (passou da tolerancia). */
+    /** Um medidor de uso (os de usuarios e armazenamento so existem quando os planos limitam isso; senao ficam nulos).  {@code nivel}: OK, AVISO (80%+), NO_LIMITE (100%+) ou ACIMA (passou da tolerancia). */
     record Meter(long usado, long limite, int percentual, String nivel) {
     }
 
@@ -83,18 +84,20 @@ class SubscriptionService {
     private final TransactionTemplate tx;
     private final Clock clock;
     private final FounderService founders;
+    private final BillingLimits limits;
     private final int trialDays;
     private final int founderTrialDays;
     private final int founderDiscountPercent;
     private final int founderDiscountMonths;
 
     SubscriptionService(BillingStore store, GatewayStore gatewayStore, GatewayProcessor processor, PaymentGateway gateway,
-                        PlatformTransactionManager txManager, Clock clock, FounderService founders,
+                        PlatformTransactionManager txManager, Clock clock, FounderService founders, BillingLimits limits,
                         @Value("${temandei.billing.trial-days:14}") int trialDays,
                         @Value("${temandei.billing.founder-trial-days:30}") int founderTrialDays,
                         @Value("${temandei.billing.founder-discount-percent:50}") int founderDiscountPercent,
                         @Value("${temandei.billing.founder-discount-months:12}") int founderDiscountMonths) {
         this.founders = founders;
+        this.limits = limits;
         this.trialDays = trialDays;
         this.founderTrialDays = founderTrialDays;
         this.founderDiscountPercent = founderDiscountPercent;
@@ -153,15 +156,15 @@ class SubscriptionService {
             YearMonth month = YearMonth.from(now.atZone(zoneOf(office)));
             Usage usage = new Usage(
                     meter(store.activeClients(office, month.toString()), plan.clientesAtivos()),
-                    meter(store.users(office) + store.pendingInvites(office, null, now), plan.usuarios()),
-                    meterStorage(store.storageBytes(office), plan.storageBytes()), month.toString());
+                    limits.usersAndStorage() ? meter(store.users(office) + store.pendingInvites(office, null, now), plan.usuarios()) : null,
+                    limits.usersAndStorage() ? meterStorage(store.storageBytes(office), plan.storageBytes()) : null, month.toString());
             Long trialDays = SubscriptionRules.TRIAL.equals(sub.status()) && sub.trialAte() != null
                     ? daysLeft(now, sub.trialAte()) : null;
             Discount discount = store.discount(office);
             DiscountView discountView = discount.percent() > 0
                     ? new DiscountView(discount.percent(), founderDiscountMonths, discount.until(), discount.active(now)) : null;
-            return new SubscriptionView(sub.status(), SubscriptionRules.writable(sub.status()), planView(plan, discount, now), sub.trialAte(), trialDays,
-                    sub.proximoVencimento(), usage, store.plans().stream().map(p -> planView(p, discount, now)).toList(),
+            return new SubscriptionView(sub.status(), SubscriptionRules.writable(sub.status()), planView(plan, discount, now, limits.usersAndStorage()), sub.trialAte(), trialDays,
+                    sub.proximoVencimento(), usage, store.plans().stream().map(p -> planView(p, discount, now, limits.usersAndStorage())).toList(),
                     store.events(office, 15).stream().map(e -> new EventView(e.tipo(), e.ocorridoEm(), e.resultado())).toList(),
                     sub.gatewayId() != null, store.isFounder(office),
                     store.billingDocument(office).map(TaxId::format).orElse(null), gateway.configured(), discountView);
@@ -370,8 +373,9 @@ class SubscriptionService {
         Instant now = clock.instant();
         YearMonth month = YearMonth.from(now.atZone(zoneOf(office)));
         long clients = store.activeClients(office, month.toString());
-        long users = store.users(office) + store.pendingInvites(office, null, now);
-        long bytes = store.storageBytes(office);
+        boolean limited = limits.usersAndStorage();
+        long users = limited ? store.users(office) + store.pendingInvites(office, null, now) : 0;
+        long bytes = limited ? store.storageBytes(office) : 0;
         if (clients > target.clientesAtivos() || users > target.usuarios() || bytes > target.storageBytes()) {
             throw ApiException.conflict("USO_ACIMA_DO_PLANO", "O uso atual não cabe no plano " + target.nome() + " ("
                     + clients + " clientes ativos no mês, " + users + " usuário(s) e convite(s), " + (bytes / (1024 * 1024))
@@ -424,15 +428,15 @@ class SubscriptionService {
         return new Meter(used, limit, percent, level);
     }
 
-    /** O plano como a tabela publica (sem desconto de ninguem). */
-    static PlanView planView(BillingStore.Plan plan) {
-        return planView(plan, Discount.NONE, Instant.EPOCH);
+    /** O plano como a tabela publica (sem desconto de ninguem). {@code limited}: os planos limitam usuarios e armazenamento? (ADR 0040) */
+    static PlanView planView(BillingStore.Plan plan, boolean limited) {
+        return planView(plan, Discount.NONE, Instant.EPOCH, limited);
     }
 
-    static PlanView planView(BillingStore.Plan plan, Discount discount, Instant now) {
+    static PlanView planView(BillingStore.Plan plan, Discount discount, Instant now, boolean limited) {
         Integer discounted = discount.active(now) ? discount.apply(plan.precoCentavos(), now) : null;
-        return new PlanView(plan.codigo(), plan.nome(), plan.precoCentavos(), plan.clientesAtivos(), plan.usuarios(), plan.armazenamentoMb(),
-                discounted);
+        return new PlanView(plan.codigo(), plan.nome(), plan.precoCentavos(), plan.clientesAtivos(), limited ? plan.usuarios() : null,
+                limited ? plan.armazenamentoMb() : null, discounted);
     }
 
     private <T> T inOffice(UUID office, Supplier<T> action) {

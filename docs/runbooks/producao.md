@@ -58,6 +58,7 @@ não mostra um Secret depois de salvo.
 | `TEMANDEI_SIGNUP_REQUIRE_FOUNDER_CODE` | não | `true` (**cadastro fechado**); `false` abre para todos |
 | `TEMANDEI_FOUNDER_CODES` | não | códigos separados por vírgula, **um por escritório** (`node tools/gen-prod-secrets.mjs --codigo-fundador 3`). É uma Variable de propósito: dá para ver e editar a lista de convites emitidos. |
 | `TEMANDEI_TRIAL_DAYS` / `TEMANDEI_FOUNDER_TRIAL_DAYS` | não | `14` / `30` |
+| `TEMANDEI_BILLING_LIMIT_USERS_AND_STORAGE` | não | `false` (padrão): os planos **não** limitam usuários nem armazenamento, só clientes ativos (ADR 0040). `true` volta a limitar. |
 | `TEMANDEI_ASAAS_BASE_URL` | não | `https://api.asaas.com/v3` (produção) |
 | `TEMANDEI_OPERATOR_EMAIL` | não | quem recebe o aviso de cada pessoa nova na lista de espera |
 | `TEMANDEI_API_MEMORY` | não | `1100m` (limite do contêiner do backend; suba com a máquina) |

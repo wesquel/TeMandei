@@ -176,6 +176,30 @@ describe('SubscriptionPage', () => {
     expect(root().textContent).toContain('Só administradores trocam de plano');
   });
 
+  it('com os limites de usuários e armazenamento ligados, mostra os três medidores e os limites de cada plano (ADR 0040)', async () => {
+    await abrir(assinatura({ planos: [essencial, profissional] }));
+
+    expect(root().querySelectorAll('.usage').length).toBe(3);
+    expect(root().textContent).toContain('Até 2 usuários');
+    expect(root().textContent).toContain('5 GB de armazenamento');
+    expect(root().textContent).not.toContain('sem limite');
+  });
+
+  it('sem esses limites (o padrão), mostra só o medidor de clientes e não fala de usuários nem de armazenamento nos planos (ADR 0040)', async () => {
+    const semLimite = { codigo: 'ESSENCIAL', nome: 'Essencial', precoCentavos: 4900, clientesAtivos: 50, precoComDescontoCentavos: null };
+    const outro = { codigo: 'PROFISSIONAL', nome: 'Profissional', precoCentavos: 9900, clientesAtivos: 150, precoComDescontoCentavos: null };
+    await abrir(assinatura({ plano: semLimite, planos: [semLimite, outro], uso: { clientes: medidor, competencia: '2026-10' } }));
+
+    expect(root().querySelectorAll('.usage').length).toBe(1);
+    expect(root().textContent).not.toContain('Armazenamento');
+    expect(root().textContent).not.toContain('GB de armazenamento');
+    expect(root().querySelectorAll('.plan').length).toBe(2);
+    expect(root().querySelectorAll('.plan__list').length).toBe(2);
+    expect(root().textContent).not.toContain('sem limite'); // não promete nada: só deixa de mostrar
+    expect(root().textContent).not.toContain('usuários');
+    root().querySelectorAll('.plan__list').forEach((lista) => expect(lista.querySelectorAll('li').length).toBe(1)); // só o limite de clientes
+  });
+
   it('mostra o selo de fundador', async () => {
     await abrir(assinatura({ fundador: true }));
 

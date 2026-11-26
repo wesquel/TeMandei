@@ -1223,7 +1223,7 @@
         },
         "s3": {
           "titulo": "3. Planos, teste grátis e pagamento",
-          "texto": "O cadastro começa com 14 dias de teste grátis, sem cartão. Depois, a assinatura de um plano é cobrada todo mês por meio de um gateway de pagamento. Cada plano tem limites de clientes ativos no mês, de usuários e de armazenamento, que você vê na tela Assinatura; avisamos ao chegar a 80% e a 100% e damos uma folga de 10% antes de impedir a inclusão de clientes novos no mês.\n\nSe o pagamento atrasar, a conta fica só para consulta e exportação (não cria solicitações e os lembretes ficam parados) até o pagamento ser confirmado. Os clientes do escritório continuam podendo enviar o que já foi pedido."
+          "texto": "O cadastro começa com 14 dias de teste grátis, sem cartão. Depois, a assinatura de um plano é cobrada todo mês por meio de um gateway de pagamento. Cada plano tem um limite de clientes ativos no mês, que você vê na tela Assinatura; avisamos ao chegar a 80% e a 100% e damos uma folga de 10% antes de impedir a inclusão de clientes novos no mês.\n\nSe o pagamento atrasar, a conta fica só para consulta e exportação (não cria solicitações e os lembretes ficam parados) até o pagamento ser confirmado. Os clientes do escritório continuam podendo enviar o que já foi pedido."
         },
         "s4": {
           "titulo": "4. Cancelamento",
@@ -1496,7 +1496,7 @@
     "assinatura": {
       "uso": {
         "titulo": "Quanto do plano você já usou",
-        "texto": "Clientes ativos no mês (os que tiveram solicitação), usuários e armazenamento. A barra muda de cor ao passar de 80% do limite."
+        "texto": "Clientes ativos no mês (os que tiveram solicitação). A barra muda de cor ao passar de 80% do limite."
       },
       "situacao": {
         "titulo": "Em que pé está a assinatura",
@@ -1508,7 +1508,7 @@
       },
       "planos": {
         "titulo": "Compare e troque de plano",
-        "texto": "Cada plano mostra os limites de clientes, usuários e armazenamento, e o plano em uso aparece marcado. Só administradores trocam de plano."
+        "texto": "Cada plano mostra o limite de clientes ativos, e o plano em uso aparece marcado. Só administradores trocam de plano."
       },
       "historico": {
         "titulo": "O que já aconteceu",

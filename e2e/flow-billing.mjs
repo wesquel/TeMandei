@@ -96,12 +96,13 @@ await admin.getByRole('link', { name: 'Assinatura' }).click();
 await admin.getByRole('heading', { name: 'Assinatura', level: 1 }).waitFor();
 await admin.getByText('Teste grátis: faltam 14 dia(s).').waitFor();
 check('o escritório novo começa em teste grátis de 14 dias, sem cartão', (await admin.locator('.an-badge', { hasText: 'Teste grátis' }).count()) === 1);
-check('mostra o uso do plano ("1 de 2" usuários, "0 de 50" clientes)', await (async () => {
+check('mostra só o uso de clientes ("0 de 50"); usuários e armazenamento não têm limite (ADR 0040)', await (async () => {
   const text = await admin.locator('.usage').first().innerText();
   const all = (await admin.locator('.usage').allInnerTexts()).join(' ');
-  return text.includes('0 de 50') && all.includes('1 de 2');
+  return text.includes('0 de 50') && (await admin.locator('.usage').count()) === 1 && !all.includes('Armazenamento') && !all.includes('Usuários');
 })());
-check('lista os três planos com preço e limites', (await admin.locator('.plan').count()) === 3 && (await admin.locator('.plan').first().innerText()).includes('R$'));
+check('lista os três planos com preço e limite de clientes, sem falar de usuários nem de armazenamento',
+  (await admin.locator('.plan').count()) === 3 && (await admin.locator('.plan').first().innerText()).includes('R$') && !(await admin.locator('.plan').first().innerText()).includes('GB'));
 check('o plano atual aparece marcado', (await admin.locator('.plan--current', { hasText: 'Essencial' }).count()) === 1);
 
 // ------------------------------------------------------------------ trocar de plano

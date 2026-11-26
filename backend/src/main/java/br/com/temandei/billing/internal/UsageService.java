@@ -47,15 +47,17 @@ class UsageService implements PlanGuard, InvitePolicy {
     private final MessageSource messages;
     private final PublicUrls urls;
     private final Clock clock;
+    private final BillingLimits limits;
 
     UsageService(BillingStore store, OfficeUsers officeUsers, EmailSender emailSender, MessageSource messages, PublicUrls urls,
-                 Clock clock) {
+                 Clock clock, BillingLimits limits) {
         this.store = store;
         this.officeUsers = officeUsers;
         this.emailSender = emailSender;
         this.messages = messages;
         this.urls = urls;
         this.clock = clock;
+        this.limits = limits;
     }
 
     // ----------------------------------------------------------------------------------------- acesso
@@ -128,6 +130,9 @@ class UsageService implements PlanGuard, InvitePolicy {
     @Override
     public void checkCanInvite(EscritorioId office, String email) {
         requireWritable(office);
+        if (!limits.usersAndStorage()) {
+            return; // ADR 0040: os planos nao limitam usuarios
+        }
         BillingStore.Plan plan = planOf(office);
         if (plan == null) {
             return;
@@ -145,6 +150,9 @@ class UsageService implements PlanGuard, InvitePolicy {
     /** Limite "mole" (ADR 0039): so avisa os administradores; quem esta enviando arquivos nunca e barrado. */
     @Override
     public void registerStorage(EscritorioId office, long additionalBytes) {
+        if (!limits.usersAndStorage()) {
+            return; // ADR 0040: os planos nao limitam armazenamento
+        }
         BillingStore.Plan plan = planOf(office);
         if (plan == null) {
             return;
@@ -156,6 +164,9 @@ class UsageService implements PlanGuard, InvitePolicy {
 
     /** Acima do teto, o escritorio nao cria solicitacao nova ate liberar espaco; o cliente que ja esta enviando continua. */
     private void requireStorageBelowCeiling(EscritorioId office, BillingStore.Plan plan) {
+        if (!limits.usersAndStorage()) {
+            return;
+        }
         long used = store.storageBytes(office.value());
         if (used > storageCeiling(plan.storageBytes())) {
             throw ApiException.conflict("LIMITE_DE_ARMAZENAMENTO", "O armazenamento do escritório passou muito do limite do plano "

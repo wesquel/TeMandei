@@ -104,8 +104,11 @@
         card.appendChild(valor);
         var itens = elemento('ul', 'plan-card__list');
         itens.appendChild(elemento('li', null, 'Até ' + numero.format(p.clientesAtivos) + ' clientes ativos por mês'));
-        itens.appendChild(elemento('li', null, 'Até ' + numero.format(p.usuarios) + ' usuários'));
-        itens.appendChild(elemento('li', null, numero.format(p.armazenamentoMb / 1024) + ' GB de armazenamento'));
+        // usuários e armazenamento só vêm preenchidos se os planos os limitarem (ADR 0040); senão a landing não fala disso (nem promete "sem limite")
+        if (p.usuarios != null && p.armazenamentoMb != null) {
+          itens.appendChild(elemento('li', null, 'Até ' + numero.format(p.usuarios) + ' usuários'));
+          itens.appendChild(elemento('li', null, numero.format(p.armazenamentoMb / 1024) + ' GB de armazenamento'));
+        }
         card.appendChild(itens);
         var cta = elemento('a', 'an-btn an-btn-md an-btn-primary', 'Começar teste grátis');
         cta.href = '/cadastrar';

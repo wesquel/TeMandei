@@ -46,7 +46,8 @@ class BillingWithoutGatewayIntegrationTest extends PostgresTestBase {
         assertThat(plans.body().get(0).path("codigo").asString("")).isEqualTo("ESSENCIAL");
         assertThat(plans.body().get(0).path("precoCentavos").asInt()).isEqualTo(4900);
         assertThat(plans.body().get(0).path("clientesAtivos").asInt()).isEqualTo(50);
-        assertThat(plans.body().get(0).path("armazenamentoMb").asInt()).isEqualTo(5120);
+        assertThat(plans.body().get(0).path("armazenamentoMb").isNull() || plans.body().get(0).path("armazenamentoMb").isMissingNode())
+                .as("os planos nao limitam armazenamento (ADR 0040)").isTrue();
         assertThat(plans.body().get(1).path("precoCentavos").asInt()).isGreaterThan(plans.body().get(0).path("precoCentavos").asInt());
     }
 
