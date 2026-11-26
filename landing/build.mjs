@@ -46,7 +46,7 @@ css += readFileSync(join(design, 'anil', 'brand.css'), 'utf8') + '\n';
 // a landing usa partes do que antes era um arquivo só (alertas, marca, etiquetas): carrega o do painel também
 css += readFileSync(join(design, 'anil', 'office.css'), 'utf8');
 writeFileSync(join(dist, 'assets', 'design.css'), css);
-cpSync(join(src, 'tema.js'), join(dist, 'tema.js')); // tema do aparelho (a landing não usa o theme-init.js do painel)
+cpSync(join(src, 'tema.js'), join(dist, 'assets', 'tema.js')); // tema do aparelho; fica em assets/ porque o Nginx só serve da landing o que está lá (o resto cai no painel)
 
 // ------------------------------------------------------------------------- ícones e HTML
 const icons = {};
